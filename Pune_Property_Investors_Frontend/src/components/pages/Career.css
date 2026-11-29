@@ -95,7 +95,7 @@
 }
 
 .career-hero__breadcrumbs .current {
-    color: #c49866;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -137,7 +137,7 @@
 .career-hero__title .career-hero__title-accent {
     display: block;
     font-style: italic;
-    color: #c49866;
+    color: #C9A961;
     font-weight: 600;
     margin-top: 6px;
 }
@@ -174,7 +174,7 @@
 }
 
 .career-hero__btn--primary {
-    background: linear-gradient(135deg, #c49866 0%, #a77a48 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #C9A961 100%);
     color: #ffffff;
     box-shadow: 0 4px 18px rgba(167, 122, 72, 0.4);
 }
@@ -268,7 +268,7 @@
     padding: 5px 14px;
     border-radius: 9999px;
     background: rgba(186, 135, 74, 0.12);
-    color: #ba874a;
+    color: #C9A961;
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.8px;
@@ -288,7 +288,7 @@
 
 .career-section-heading em {
     font-style: italic;
-    color: #ba874a;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -345,7 +345,7 @@
     padding: 3px 9px;
     border-radius: 4px;
     background: rgba(186, 135, 74, 0.1);
-    color: #ba874a;
+    color: #C9A961;
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.8px;
@@ -473,7 +473,7 @@
 }
 
 .career-culture-list .check-icon {
-    color: #ba874a;
+    color: #C9A961;
     flex-shrink: 0;
     margin-top: 2px;
 }
@@ -528,7 +528,7 @@
 
 .career-process-card:hover {
     background: #ffffff;
-    border-color: #ba874a;
+    border-color: #C9A961;
     box-shadow: 0 10px 30px rgba(186, 135, 74, 0.12);
     transform: translateY(-3px);
 }
@@ -537,7 +537,7 @@
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
     font-size: 1.8rem;
     font-weight: 800;
-    color: #ba874a;
+    color: #C9A961;
     margin-bottom: 12px;
     line-height: 1;
 }
@@ -596,8 +596,8 @@
 }
 
 .career-email-link:hover {
-    border-color: #ba874a;
-    color: #ba874a;
+    border-color: #C9A961;
+    color: #C9A961;
 }
 
 /* Filter Matrix */
@@ -688,7 +688,7 @@
 
 .career-loc-pill.active {
     background: rgba(186, 135, 74, 0.14);
-    color: #ba874a;
+    color: #C9A961;
     border-color: #dfb77e;
     font-weight: 700;
 }
@@ -720,7 +720,7 @@
 }
 
 .career-search-input:focus {
-    border-color: #ba874a;
+    border-color: #C9A961;
     box-shadow: 0 0 0 3px rgba(186, 135, 74, 0.12);
 }
 
@@ -868,7 +868,7 @@
 }
 
 .career-meta-tag .meta-icon {
-    color: #ba874a;
+    color: #C9A961;
 }
 
 .career-meta-tag--gender {
@@ -957,7 +957,7 @@
 }
 
 .career-action-btn--apply:hover {
-    background: #ba874a;
+    background: #0E948A;
     transform: translateY(-2px);
     box-shadow: 0 4px 14px rgba(186, 135, 74, 0.35);
 }
@@ -1028,7 +1028,7 @@
 }
 
 .career-faq-q .faq-icon {
-    color: #ba874a;
+    color: #C9A961;
     flex-shrink: 0;
     margin-top: 2px;
 }
@@ -1121,7 +1121,7 @@
 }
 
 .helpline-btn--email {
-    background: linear-gradient(135deg, #c49866 0%, #a77a48 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #C9A961 100%);
     color: #ffffff;
     box-shadow: 0 4px 18px rgba(167, 122, 72, 0.4);
 }
@@ -1201,7 +1201,7 @@
     padding: 3px 9px;
     border-radius: 4px;
     background: rgba(186, 135, 74, 0.12);
-    color: #ba874a;
+    color: #C9A961;
     font-size: 0.7rem;
     font-weight: 800;
     letter-spacing: 0.8px;
@@ -1260,7 +1260,7 @@
 
 .modal-input:focus {
     background: #ffffff;
-    border-color: #ba874a;
+    border-color: #C9A961;
     box-shadow: 0 0 0 3px rgba(186, 135, 74, 0.12);
 }
 
@@ -1286,7 +1286,7 @@
 }
 
 .modal-submit-btn:hover:not(:disabled) {
-    background: #ba874a;
+    background: #0E948A;
 }
 
 .modal-submit-btn:disabled {

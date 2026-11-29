@@ -23,6 +23,7 @@ const PUNE_LOCALITIES = [
     "Baner",
     "Bavdhan",
     "Charholi",
+    "Charoli",
     "Dhanori",
     "Gahunje",
     "Hadapsar",

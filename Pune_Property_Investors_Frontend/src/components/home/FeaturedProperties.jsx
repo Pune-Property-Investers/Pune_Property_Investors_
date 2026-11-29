@@ -405,7 +405,7 @@ export default function FeaturedProperties({ previewData }) {
             ? fetchedProperties
             : Array.isArray(previewData?.items) && previewData.items.length > 0
             ? previewData.items
-            : featuredPuneProjects;
+            : [];
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
@@ -424,10 +424,6 @@ export default function FeaturedProperties({ previewData }) {
             setActiveIndex(0);
         }
     }, [totalSlides, activeIndex]);
-
-    if (totalSlides === 0) {
-        return null;
-    }
 
     const handlePrevProject = (e) => {
         if (e && e.stopPropagation) e.stopPropagation();
@@ -548,6 +544,10 @@ export default function FeaturedProperties({ previewData }) {
         window.addEventListener("mouseup", onMouseUp);
     };
 
+    if (totalSlides === 0) {
+        return null;
+    }
+
     return (
         <section
             className="pune-projects-showcase-section"
@@ -557,13 +557,9 @@ export default function FeaturedProperties({ previewData }) {
             <div className="pune-projects-showcase-container">
                 {/* Section Header (Curated Asset Classes Style) */}
                 <div className="pune-projects-header">
-                    <div className="pune-projects-eyebrow-wrap">
-                        <span className="pune-projects-eyebrow-line" />
-                        <span className="pune-projects-eyebrow">
-                            <Sparkles size={13} /> {previewData?.eyebrow || "CURATED ASSET CLASSES"}
-                        </span>
-                        <span className="pune-projects-eyebrow-line" />
-                    </div>
+                    <span className="pune-projects-eyebrow">
+                        {previewData?.eyebrow || "CURATED ASSET CLASSES"}
+                    </span>
 
                     <h2 className="pune-projects-title">
                         {previewData?.heading ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { Sparkles } from "lucide-react";
 import { developerService } from "../../services/developer.service";
 import "./DeveloperLogos.css";
 
@@ -57,9 +58,8 @@ function DeveloperTrack({ reverse = false, items = developers }) {
     return (
         <div className="developer-track-window">
             <div
-                className={`developer-track ${
-                    reverse ? "developer-track--reverse" : ""
-                }`}
+                className={`developer-track ${reverse ? "developer-track--reverse" : ""
+                    }`}
             >
                 {repeatedDevelopers.map((developer, index) => (
                     <DeveloperCard
@@ -108,24 +108,16 @@ export default function DeveloperLogos({ previewData }) {
         <section className="developer-logos-section">
             <div className="developer-logos-heading">
                 <span className="developer-logos-eyebrow">
-                    {previewData?.eyebrow || "OUR TRUSTED NETWORK"}
+                    {previewData?.eyebrow || "CHANNEL PARTNERSHIPS"}
                 </span>
 
                 <h2>
-                    {previewData?.heading ? (
-                        previewData.heading
-                    ) : (
-                        <>
-                            Leading Real Estate <span>Developers</span>
-                        </>
-                    )}
+                    {previewData?.heading || "Authorized Partner With Top Builders"}
                 </h2>
 
                 <p>
                     {previewData?.subtitle || "Explore trusted developers and quality properties across Pune."}
                 </p>
-
-                <div className="developer-heading-line" />
             </div>
 
             <div className="developer-logos-rows">

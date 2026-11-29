@@ -19,96 +19,105 @@
 }
 
 /* ==========================================================================
-   HEADER ROW
+   CENTERED EDITORIAL HEADING (Curated Showcase Home Page Style)
    ========================================================================== */
-.upcoming-header-row {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
-    margin-bottom: 18px;
-}
 
-.upcoming-header-text {
-    flex: 1;
-    max-width: 740px;
+.upcoming-heading {
+    text-align: center;
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
 }
 
 .upcoming-eyebrow-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    gap: clamp(8px, 1.2vw, 14px);
     margin-bottom: 8px;
 }
 
 .upcoming-eyebrow-line {
-    width: 40px;
+    width: clamp(28px, 4vw, 45px);
     height: 1.5px;
-    background: linear-gradient(90deg, #c49866, transparent);
+    background: linear-gradient(90deg, transparent, #0E948A);
+}
+
+.upcoming-eyebrow-line:last-child {
+    background: linear-gradient(90deg, #0E948A, transparent);
 }
 
 .upcoming-eyebrow {
     font-family: var(--font-sans), "Inter", sans-serif;
-    font-size: 11px;
-    font-weight: 800;
+    font-size: clamp(10px, 0.85vw, 12px);
+    font-weight: 700;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #a77a48;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    color: #C9A961;
+    display: inline-block;
+    margin-bottom: 6px;
 }
 
 .upcoming-title {
-    margin: 0 0 10px;
+    margin: 4px 0 clamp(6px, 0.8vw, 10px);
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
-    font-size: clamp(28px, 3.2vw, 40px);
+    font-size: clamp(26px, 3.4vw, 42px);
     font-weight: 700;
     color: #0f172a;
-    line-height: 1.25;
+    line-height: 1.22;
+    letter-spacing: -0.5px;
+    text-align: center;
 }
 
 .upcoming-title span {
-    color: #a77a48;
+    color: #C9A961;
     font-style: italic;
 }
 
 .upcoming-subtitle {
-    margin: 0;
+    margin: 0 auto;
     font-family: var(--font-sans), "Inter", sans-serif;
-    font-size: 14.5px;
-    color: #5d756c;
-    line-height: 1.6;
+    font-size: clamp(13px, 1vw, 15px);
+    color: #64748b;
+    line-height: 1.55;
+    text-align: center;
+    max-width: 640px;
 }
 
-/* YouTube Button in Header */
+/* YouTube Button & Switchers in Header */
 .upcoming-header-actions {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 14px;
+    flex-wrap: wrap;
 }
 
 .upcoming-yt-btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 18px;
+    padding: 8px 18px;
     background: #ffffff;
-    border: 1px solid rgba(196, 152, 102, 0.35);
+    border: 1px solid rgba(14, 148, 138, 0.25);
     border-radius: 9999px;
     font-size: 13px;
     font-weight: 600;
     color: #0f172a;
     text-decoration: none;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-    transition: all 0.22s ease;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .upcoming-yt-btn:hover {
-    background: #0f172a;
+    background: #0E948A;
     color: #ffffff;
-    border-color: #0f172a;
+    border-color: #0E948A;
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.15);
+    box-shadow: 0 6px 18px rgba(14, 148, 138, 0.25);
 }
 
 /* ==========================================================================
@@ -164,7 +173,7 @@
     width: 76px;
     height: 76px;
     border-radius: 50%;
-    background: #c49866;
+    background: #0E948A;
     border: 3px solid rgba(255, 255, 255, 0.8);
     display: flex;
     align-items: center;
@@ -277,13 +286,13 @@
     font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 1.2px;
-    color: #a77a48;
+    color: #C9A961;
     text-transform: uppercase;
     margin-bottom: 4px;
 }
 
 .upcoming-showcase-icon {
-    color: #a77a48;
+    color: #C9A961;
 }
 
 .upcoming-showcase-title {
@@ -456,7 +465,7 @@
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 1.4px;
-    color: #a77a48;
+    color: #C9A961;
     margin-bottom: 6px;
 }
 
@@ -509,7 +518,7 @@
 
 .upcoming-modal__field input:focus,
 .upcoming-modal__select:focus {
-    border-color: #a77a48;
+    border-color: #C9A961;
     background: #ffffff;
     box-shadow: 0 0 0 3px rgba(196, 152, 102, 0.15);
 }
@@ -625,10 +634,7 @@
         padding: 0 14px;
     }
 
-    .upcoming-header-row {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 14px;
+    .upcoming-heading {
         margin-bottom: 18px;
     }
 

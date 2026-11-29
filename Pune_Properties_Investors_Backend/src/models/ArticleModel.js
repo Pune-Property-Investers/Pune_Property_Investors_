@@ -35,7 +35,9 @@ export const ArticleModel = {
     async list(type) {
         if (isDBConnected()) {
             try {
-                const sql = type ? "SELECT * FROM articles WHERE type = ?" : "SELECT * FROM articles";
+                const sql = type
+                    ? "SELECT * FROM articles WHERE type = ? ORDER BY created_at DESC"
+                    : "SELECT * FROM articles ORDER BY created_at DESC";
                 const rows = await query(sql, type ? [type] : []);
                 if (rows && rows.length > 0) return rows;
             } catch (_) {}

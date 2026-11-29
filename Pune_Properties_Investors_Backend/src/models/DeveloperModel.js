@@ -1,7 +1,12 @@
 import { query, isDBConnected } from "../config/db.js";
 
 const fallbackDevelopers = [
-    { id: 1, name: "Shapoorji Pallonji", slug: "shapoorji-pallonji", domain: "shapoorjirealestate.com", logoUrl: "https://www.google.com/s2/favicons?domain=shapoorjirealestate.com&sz=128", website: "https://shapoorjirealestate.com", experienceYears: 158, totalProjects: 35, description: "Global engineering and infrastructure giant with over 150 years of excellence.", isActive: true, displayOrder: 1 },
+    { id: 101, name: "Pride Group", slug: "pride-group", domain: "prideworldcity.com", logoUrl: "https://www.google.com/s2/favicons?domain=prideworldcity.com&sz=128", website: "https://prideworldcity.com", experienceYears: 28, totalProjects: 30, description: "Leading developer shaping landmark townships including Pride World City in Charoli.", isActive: true, displayOrder: 1 },
+    { id: 102, name: "Kamalraj Group", slug: "kamalraj-group", domain: "kamalrajgroup.com", logoUrl: "/images/logos/kamalraj.png", website: "https://kamalrajgroup.com", experienceYears: 20, totalProjects: 18, description: "Prominent PCMC & Pune developer delivering quality gated communities and penthouses.", isActive: true, displayOrder: 2 },
+    { id: 103, name: "Shaligram Group", slug: "shaligram-group", domain: "shaligramgroup.com", logoUrl: "/images/logos/shaligram.png", website: "https://shaligramgroup.com", experienceYears: 22, totalProjects: 24, description: "Builders of modern high-rise lifestyle townships across prime corridors in Pune.", isActive: true, displayOrder: 3 },
+    { id: 104, name: "River Nest Developers", slug: "river-nest-developers", domain: "rivernestcharoli.com", logoUrl: "/images/logos/river-nest.png", website: "https://rivernestcharoli.com", experienceYears: 12, totalProjects: 8, description: "Specialists in scenic riverfront residential developments in North Pune.", isActive: true, displayOrder: 4 },
+    { id: 105, name: "Pioneer Group", slug: "pioneer-group", domain: "pioneergroup.co.in", logoUrl: "https://www.google.com/s2/favicons?domain=pioneergroup.co.in&sz=128", website: "https://pioneergroup.co.in", experienceYears: 15, totalProjects: 12, description: "Developers focused on customer-centric design and value-driven residences.", isActive: true, displayOrder: 5 },
+    { id: 1, name: "Shapoorji Pallonji", slug: "shapoorji-pallonji", domain: "shapoorjirealestate.com", logoUrl: "https://www.google.com/s2/favicons?domain=shapoorjirealestate.com&sz=128", website: "https://shapoorjirealestate.com", experienceYears: 158, totalProjects: 35, description: "Global engineering and infrastructure giant with over 150 years of excellence.", isActive: true, displayOrder: 6 },
     { id: 2, name: "Vilas Javdekar", slug: "vilas-javdekar", domain: "vilasjavdekar.com", logoUrl: "https://www.google.com/s2/favicons?domain=vilasjavdekar.com&sz=128", website: "https://vilasjavdekar.com", experienceYears: 40, totalProjects: 28, description: "Pioneers of architectural trust and sustainable lifestyle homes across Pune.", isActive: true, displayOrder: 2 },
     { id: 3, name: "Pride Purple", slug: "pride-purple", domain: "pridepurpleproperties.com", logoUrl: "https://www.google.com/s2/favicons?domain=pridepurpleproperties.com&sz=128", website: "https://pridepurpleproperties.com", experienceYears: 25, totalProjects: 40, description: "Creators of world-class township communities and commercial business hubs in Pune.", isActive: true, displayOrder: 3 },
     { id: 4, name: "Kohinoor Group", slug: "kohinoor-group", domain: "kohinoorpune.com", logoUrl: "https://www.google.com/s2/favicons?domain=kohinoorpune.com&sz=128", website: "https://kohinoorpune.com", experienceYears: 39, totalProjects: 45, description: "Renowned developer with the Sada Sukhi Raho philosophy delivering quality homes across Pune.", isActive: true, displayOrder: 4 },
@@ -54,7 +59,7 @@ export const DeveloperModel = {
                     sql += " AND is_active = 1";
                 }
 
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 return (rows || []).map(formatDeveloper);
@@ -157,6 +162,7 @@ export const DeveloperModel = {
                 if (payload.description !== undefined) { fields.push("description = ?"); params.push(payload.description); }
                 if (payload.isActive !== undefined) { fields.push("is_active = ?"); params.push(payload.isActive ? 1 : 0); }
                 if (payload.displayOrder !== undefined) { fields.push("display_order = ?"); params.push(payload.displayOrder); }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(id);

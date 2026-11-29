@@ -94,9 +94,9 @@
     gap: 8px;
     padding: 6px 18px;
     background: rgba(10, 8, 7, 0.76);
-    border: 1px solid rgba(214, 179, 106, 0.45);
+    border: 1px solid rgba(14, 148, 138, 0.55);
     border-radius: 9999px;
-    color: #f6d28b;
+    color: #0E948A;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: clamp(11px, 1.2vw, 13px);
     font-weight: 700;
@@ -105,14 +105,14 @@
     margin: 0 auto 14px auto;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 10px rgba(214, 179, 106, 0.18);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 10px rgba(14, 148, 138, 0.28);
     position: relative;
     z-index: 5;
 }
 
 .hero-oyo-eyebrow span {
     display: inline-block;
-    color: #f6d28b;
+    color: #0E948A;
     font-weight: 700;
     letter-spacing: 2.2px;
     white-space: nowrap;
@@ -135,9 +135,12 @@
 }
 
 .hero-oyo-title-sub {
-    color: #f6d28b;
-    font-weight: 700;
-    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.95), 0 1px 4px rgba(0, 0, 0, 0.85);
+    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
+    color: #F0D078;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.95), 0 2px 6px rgba(0, 0, 0, 0.9);
+    filter: none;
+    font-weight: 800;
+    letter-spacing: 0.5px;
 }
 
 /* --------------------------------------------------------------------------
@@ -195,103 +198,108 @@
 }
 
 /* --------------------------------------------------------------------------
-   Floating Glassmorphic Search Card (Desktop/Laptop: Single Line Capsule)
+   Floating Glassmorphic Search Card: Transparent Slim Pill Design
+   Matches curated pill search bar (Image 1 reference):
+   - Fully rounded pill shape (border-radius: 9999px)
+   - Translucent glassmorphism with blur
+   - Slim compact height (40px)
+   - Teal icons, gold micro-labels, crisp white dropdowns
    -------------------------------------------------------------------------- */
 
 .hero-search-card {
-    width: min(94%, 1060px);
+    width: min(94%, 740px);
     margin: 0 auto;
-    background: rgba(14, 11, 9, 0.74);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
-    border: 1px solid rgba(196, 152, 102, 0.32);
-    border-radius: 18px;
+    background: rgba(10, 15, 26, 0.32);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(201, 169, 97, 0.45);
+    border-radius: 24px;
     padding: 8px 10px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
-    display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    gap: 8px;
-    box-sizing: border-box;
-}
-
-/* Individual Field Box */
-.hero-search-card__field {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 52px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
-    padding: 6px 12px 7px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 18px rgba(201, 169, 97, 0.16);
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 2px;
+    gap: 7px;
     box-sizing: border-box;
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.hero-search-card__field:first-of-type {
-    flex: 1.25 1 0;
+/* Individual Transparent Slim Pill Field */
+.hero-search-card__field {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    background: rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(201, 169, 97, 0.35);
+    border-radius: 9999px;
+    padding: 3px 14px;
+    box-sizing: border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 8px rgba(0, 0, 0, 0.16);
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Row 1: Full-Width Location Pill */
+.hero-search-card__field--location {
+    width: 100%;
 }
 
 .hero-search-card__field:hover,
 .hero-search-card__field:focus-within {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(196, 152, 102, 0.6);
-    box-shadow: 0 0 14px rgba(196, 152, 102, 0.2);
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(201, 169, 97, 0.75);
+    box-shadow: 0 0 14px rgba(201, 169, 97, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
 }
 
-.hero-search-card__field--half {
-    flex: 0.95 1 0;
+/* Icons (Signature Teal matching Image 1 search icon) */
+.hero-search-card__icon {
+    color: #0E948A;
+    flex-shrink: 0;
+    filter: drop-shadow(0 1px 3px rgba(14, 148, 138, 0.35));
+}
+
+/* Text & Select Container */
+.hero-search-card__text-group {
+    flex: 1;
     min-width: 0;
-    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
-/* Small Upper Label (Matched with Page Warm Gold Accent) */
+/* Small Upper Label (Gold #F0D078) */
 .hero-search-card__label {
     display: block;
     font-family: var(--font-sans), Inter, sans-serif;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.7px;
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
-    color: #f6d28b;
-    line-height: 1.2;
+    color: #F0D078;
+    line-height: 1;
+    margin: 0 0 1px 0;
     cursor: pointer;
     text-align: left;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-}
-
-/* Input / Select Row */
-.hero-search-card__input-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-}
-
-/* Architectural Bronze/Gold Icons */
-.hero-search-card__icon {
-    color: #c49866;
-    flex-shrink: 0;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 /* Select Dropdown */
 .hero-search-card__select {
-    flex: 1;
+    width: 100%;
     min-width: 0;
-    font-family: var(--font-sans), Inter, sans-serif;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: #ffffff;
     border: none;
     outline: none;
     background: transparent;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #ffffff;
     cursor: pointer;
     padding: 0;
+    line-height: 1.2;
     -webkit-appearance: none;
     appearance: none;
     text-overflow: ellipsis;
@@ -305,51 +313,83 @@
 }
 
 .hero-search-card__select option {
-    background: #181512;
+    background: #0f172a;
     color: #ffffff;
     font-size: 13px;
     font-weight: 500;
 }
 
+/* Pill Badge (Matching Image 1 badge style) */
+.hero-search-card__badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(14, 148, 138, 0.18);
+    border: 1px solid rgba(14, 148, 138, 0.4);
+    color: #5eead4;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: 4px;
+}
+
 /* Chevron Down */
 .hero-search-card__chevron {
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(255, 255, 255, 0.6);
     flex-shrink: 0;
     pointer-events: none;
+    margin-left: 2px;
 }
 
-/* Bottom Split Row (Unwrapped on Desktop/Laptop so all 5 items sit in a single line) */
+/* Row 2: Bottom Row (Budget + Bedrooms + Search Button) */
 .hero-search-card__bottom-row {
-    display: contents;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    width: 100%;
+    gap: 7px;
 }
 
-/* Luxury Architectural Bronze/Gold Search Button (Matched with Brand Palette) */
+.hero-search-card__field--budget {
+    flex: 1.15 1 0;
+}
+
+.hero-search-card__field--bhk {
+    flex: 0.95 1 0;
+}
+
+/* Luxury Slim Pill Search Button */
 .hero-search-card__submit-btn {
     flex: 0 0 auto;
-    min-width: 125px;
-    min-height: 52px;
-    padding: 0 20px;
-    background: linear-gradient(135deg, #c49866 0%, #a77a48 100%);
+    min-width: 110px;
+    min-height: 40px;
+    padding: 0 18px;
+    background: linear-gradient(135deg, #10a89d 0%, #0E948A 50%, #0b7870 100%);
     color: #ffffff;
     border: none;
-    border-radius: 12px;
+    border-radius: 9999px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
+    gap: 6px;
     font-family: var(--font-sans), Inter, sans-serif;
-    font-size: 14.5px;
+    font-size: 13.5px;
     font-weight: 700;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.25px;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(167, 122, 72, 0.45);
+    box-shadow: 0 4px 14px rgba(14, 148, 138, 0.45);
     transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .hero-search-card__submit-btn:hover {
-    background: linear-gradient(135deg, #b38856 0%, #8c6334 100%);
-    box-shadow: 0 8px 24px rgba(167, 122, 72, 0.55);
-    transform: scale(1.02);
+    background: linear-gradient(135deg, #13baad 0%, #10a89d 100%);
+    box-shadow: 0 6px 18px rgba(14, 148, 138, 0.55);
+    transform: translateY(-1px);
 }
 
 .hero-search-card__submit-btn:active {
@@ -417,15 +457,15 @@
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 3;
+    z-index: 5;
     width: 100%;
-    background: transparent;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
-    padding: 14px 0;
+    background: linear-gradient(180deg, rgba(13, 27, 42, 0.92) 0%, rgba(9, 18, 29, 0.98) 100%);
+    border-top: 1.5px solid rgba(240, 208, 120, 0.35);
+    box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    padding: 12px 0;
     overflow: hidden;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     user-select: none;
 }
 
@@ -453,37 +493,42 @@
 .hero-oyo-trust-item {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 0 32px 0 0;
-    margin-right: 32px;
+    gap: 9px;
+    padding: 7px 18px;
+    margin-right: 14px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 13.5px;
-    color: rgba(255, 255, 255, 0.92);
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+    color: #e2edf5;
     white-space: nowrap;
     flex-shrink: 0;
-    position: relative;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.hero-oyo-trust-item:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(240, 208, 120, 0.5);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(240, 208, 120, 0.15);
 }
 
 .hero-oyo-trust-item strong {
     color: #ffffff;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 0.2px;
 }
 
 .hero-oyo-trust-icon {
-    color: #f6d28b;
+    color: #F0D078;
     flex-shrink: 0;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+    filter: drop-shadow(0 0 6px rgba(240, 208, 120, 0.55));
 }
 
 .hero-oyo-trust-divider {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 18px;
-    background: rgba(255, 255, 255, 0.22);
+    display: none;
 }
 
 @keyframes heroTrustMarquee {
@@ -571,9 +616,9 @@
         gap: 6px;
         padding: 5px 14px;
         background: rgba(10, 8, 7, 0.82);
-        border: 1px solid rgba(214, 179, 106, 0.45);
+        border: 1px solid rgba(14, 148, 138, 0.5);
         border-radius: 9999px;
-        color: #f6d28b;
+        color: #0E948A;
         font-size: 10.5px;
         font-weight: 700;
         letter-spacing: 2px;
@@ -632,72 +677,88 @@
         flex-shrink: 0;
     }
 
-    /* Responsive Floating Glassmorphic Search Card (All Options Visible in One Line on Mobile) */
+    /* Responsive Floating Glassmorphic Search Card (Matches Transparent Slim Pill Design on Mobile) */
     .hero-search-card {
-        flex-direction: row;
+        flex-direction: column;
         flex-wrap: nowrap;
         align-items: stretch;
         max-width: 100%;
         width: 100%;
-        padding: 4px 5px;
-        gap: 4px;
-        border-radius: 13px;
+        padding: 6px 8px;
+        gap: 6px;
+        border-radius: 20px;
         overflow: hidden;
     }
 
     .hero-search-card__field {
-        width: auto;
-        flex: 1.05 1 0;
+        width: 100%;
         min-width: 0;
         min-height: 38px;
-        padding: 4px 5px;
-        border-radius: 9px;
-        gap: 1px;
+        padding: 3px 12px;
+        border-radius: 9999px;
+        gap: 6px;
     }
 
-    .hero-search-card__field:first-of-type {
-        flex: 1.25 1 0;
-        min-width: 0;
+    .hero-search-card__field--location {
+        width: 100%;
     }
 
     .hero-search-card__label {
-        font-size: 6.5px;
-        letter-spacing: 0.2px;
+        font-size: 7px;
+        letter-spacing: 0.5px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
 
-    .hero-search-card__input-row {
-        gap: 3px;
+    .hero-search-card__icon {
+        width: 13px;
+        height: 13px;
     }
 
-    .hero-search-card__icon {
-        width: 11px;
-        height: 11px;
+    .hero-search-card__badge {
+        display: inline-flex;
+        font-size: 8.5px;
+        padding: 2px 7px;
+        border-radius: 9999px;
+        white-space: nowrap;
+        margin-left: 2px;
     }
 
     .hero-search-card__chevron {
-        display: none;
+        display: block;
+        width: 12px;
+        height: 12px;
     }
 
     .hero-search-card__select {
-        font-size: 10px;
+        font-size: 11.5px;
         font-weight: 600;
     }
 
     .hero-search-card__bottom-row {
-        display: contents;
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        width: 100%;
+        gap: 6px;
     }
 
-    .hero-search-card__field--half {
-        width: auto !important;
-        max-width: none !important;
-        flex: 0.72 1 0;
+    .hero-search-card__field--budget {
+        flex: 1.15 1 0;
         min-width: 0;
         min-height: 38px;
-        border-radius: 9px;
-        padding: 4px 5px;
+        border-radius: 9999px;
+        padding: 3px 10px;
+        box-sizing: border-box;
+    }
+
+    .hero-search-card__field--bhk {
+        flex: 0.95 1 0;
+        min-width: 0;
+        min-height: 38px;
+        border-radius: 9999px;
+        padding: 3px 10px;
         box-sizing: border-box;
     }
 
@@ -705,19 +766,19 @@
         width: auto !important;
         max-width: none !important;
         flex: 0 0 auto;
-        min-width: 0;
+        min-width: 82px;
         min-height: 38px;
         height: auto;
         align-self: stretch;
-        padding: 0 9px;
-        background: linear-gradient(135deg, #c49866 0%, #a77a48 100%);
+        padding: 0 14px;
+        background: linear-gradient(135deg, #10a89d 0%, #0E948A 50%, #0b7870 100%);
         border: none;
-        border-radius: 9px;
-        box-shadow: 0 4px 12px rgba(167, 122, 72, 0.4);
+        border-radius: 9999px;
+        box-shadow: 0 4px 12px rgba(14, 148, 138, 0.4);
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 4px;
+        gap: 5px;
         cursor: pointer;
         box-sizing: border-box;
         transition: transform 0.15s ease, filter 0.15s ease;
@@ -734,17 +795,17 @@
     .hero-search-card__submit-btn svg {
         color: #ffffff !important;
         stroke: #ffffff !important;
-        width: 12px !important;
-        height: 12px !important;
+        width: 13px !important;
+        height: 13px !important;
         flex-shrink: 0;
     }
 
     .hero-search-card__submit-btn span {
         color: #ffffff !important;
         font-family: var(--font-sans), Inter, sans-serif;
-        font-size: 10.5px;
+        font-size: 11.5px;
         font-weight: 700;
-        letter-spacing: 0.15px;
+        letter-spacing: 0.2px;
         white-space: nowrap;
     }
 
@@ -756,13 +817,14 @@
         right: auto;
         margin-top: auto;
         width: 100%;
-        background: rgba(10, 8, 7, 0.6);
-        border-top: 1px solid rgba(255, 255, 255, 0.14);
-        padding: 11px 0;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        z-index: 3;
+        background: linear-gradient(180deg, rgba(13, 27, 42, 0.95) 0%, rgba(9, 18, 29, 0.99) 100%);
+        border-top: 1.5px solid rgba(240, 208, 120, 0.35);
+        padding: 9px 0;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        z-index: 5;
         overflow: hidden;
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.4);
     }
 
     .hero-oyo-trust-track {
@@ -770,14 +832,14 @@
     }
 
     .hero-oyo-trust-item {
-        padding: 0 20px 0 0;
-        margin-right: 20px;
-        font-size: 12px;
-        gap: 8px;
+        padding: 5px 14px;
+        margin-right: 10px;
+        font-size: 11.5px;
+        gap: 7px;
     }
 
     .hero-oyo-trust-divider {
-        height: 14px;
+        display: none;
     }
 
     /* Video Sound / Pause Controls at Top-Right */
@@ -882,3 +944,4 @@
         font-size: 10px;
     }
 }
+/* updated: search-layout-v2 */

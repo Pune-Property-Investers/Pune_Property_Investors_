@@ -21,7 +21,7 @@
     font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #ba874a;
+    color: #C9A961;
     margin-bottom: 6px;
 }
 
@@ -104,7 +104,7 @@
     align-items: center;
     justify-content: center;
     background: #fbf9f5;
-    color: #ba874a;
+    color: #C9A961;
     border-radius: 50%;
 }
 
@@ -292,7 +292,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #ba874a;
+    background: #0E948A;
     flex-shrink: 0;
     transform: translateY(-2px);
 }
@@ -481,7 +481,7 @@
     align-items: center;
     gap: 4px;
     background: rgba(12, 18, 26, 0.85);
-    color: #ba874a;
+    color: #C9A961;
     border: 1px solid rgba(186, 135, 74, 0.35);
     backdrop-filter: blur(6px);
 }
@@ -574,7 +574,7 @@
 }
 
 .builder-spec svg {
-    color: #ba874a;
+    color: #C9A961;
 }
 
 .builder-spec__dot {

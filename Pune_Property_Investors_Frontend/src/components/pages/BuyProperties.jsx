@@ -20,7 +20,7 @@ import PropertyListingCard from "../properties/PropertyListingCard";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
-import propertyListingsData from "../../data/propertyListingsData.js";
+import { projectService } from "../../services/project.service.js";
 import { usePublishedCms } from "../../services/liveContent";
 import "./BuyProperties.css";
 
@@ -35,10 +35,41 @@ const DEFAULT_FILTERS = {
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const published = usePublishedCms();
-    const sourceProperties =
-        Array.isArray(published?.properties) && published.properties.length > 0
-            ? published.properties
-            : propertyListingsData;
+    const [dbProjects, setDbProjects] = useState([]);
+    const [isLoadingDb, setIsLoadingDb] = useState(true);
+
+    useEffect(() => {
+        let isMounted = true;
+        projectService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted && Array.isArray(list) && list.length > 0) {
+                    setDbProjects(list);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to load projects from DB:", err);
+            })
+            .finally(() => {
+                if (isMounted) setIsLoadingDb(false);
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const sourceProperties = useMemo(() => {
+        if (dbProjects.length > 0) {
+            return dbProjects;
+        }
+        const publishedList = Array.isArray(published?.properties) ? published.properties : [];
+        if (publishedList.length > 0) {
+            return publishedList;
+        }
+        return [];
+    }, [dbProjects, published?.properties]);
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
@@ -228,14 +259,15 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const filteredProperties = useMemo(() => {
         let properties = [...sourceProperties];
 
-        // Location filter.
+        // Location filter (handles both Charoli and Charholi spellings seamlessly).
         if (filters.location && filters.location !== "all") {
+            const filterLoc = filters.location.toLowerCase().replace(/charholi/g, "charoli");
             properties = properties.filter((property) => {
                 const locality = String(
                     property.locality || property.location || ""
-                ).toLowerCase();
+                ).toLowerCase().replace(/charholi/g, "charoli");
 
-                return locality.includes(filters.location.toLowerCase());
+                return locality.includes(filterLoc) || locality.includes(filters.location.toLowerCase());
             });
         }
 
@@ -319,8 +351,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             });
         }
 
-        // Search by property, project, or locality.
-        const query = searchQuery.trim().toLowerCase();
+        // Search by property, project, builder, or locality.
+        const query = searchQuery.trim().toLowerCase().replace(/charholi/g, "charoli");
 
         if (query) {
             properties = properties.filter((property) => {
@@ -328,6 +360,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                     property.title,
                     property.name,
                     property.projectName,
+                    property.developer,
+                    property.brandName,
                     property.location,
                     property.locality,
                     property.city,
@@ -335,7 +369,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                 ]
                     .filter(Boolean)
                     .join(" ")
-                    .toLowerCase();
+                    .toLowerCase()
+                    .replace(/charholi/g, "charoli");
 
                 return searchableText.includes(query);
             });

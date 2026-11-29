@@ -120,25 +120,24 @@ export async function apiRequest(endpoint, options = {}) {
 }
 
 /**
- * Helper that calls the live Express API when NEXT_PUBLIC_API_URL is configured,
- * and falls back to the mock handler only when no backend URL is configured (or on network failure in demo mode).
+ * Helper that calls the live Express API when NEXT_PUBLIC_API_URL is configured.
+ * When the backend is offline or an endpoint fails, it re-throws the error cleanly
+ * so components can display proper error/empty states instead of silently serving mock data.
  */
 export async function withMockFallback(apiCall, mockCall) {
     if (!isBackendConfigured()) {
-        await new Promise((resolve) => setTimeout(resolve, 120));
-        return mockCall();
+        if (typeof mockCall === "function") {
+            return mockCall();
+        }
+        return [];
     }
 
     try {
         return await apiCall();
     } catch (error) {
-        // Re-throw genuine auth or validation errors from a live backend
-        if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-            throw error;
-        }
-        // If backend server is offline locally, allow seamless demo fallback
-        if (typeof window !== "undefined" && window.location.hostname === "localhost") {
-            return mockCall();
+        // Log genuine API errors cleanly
+        if (process.env.NODE_ENV !== "production") {
+            console.warn("[PPI API] Request failed against live backend:", error?.message || error);
         }
         throw error;
     }

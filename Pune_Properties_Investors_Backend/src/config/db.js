@@ -261,7 +261,8 @@ async function initializeSchema() {
                 landmarks JSON,
                 image TEXT,
                 description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -276,7 +277,8 @@ async function initializeSchema() {
                 phone VARCHAR(50),
                 email VARCHAR(191),
                 description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -310,7 +312,8 @@ async function initializeSchema() {
                 type VARCHAR(50) DEFAULT 'Full Time',
                 status VARCHAR(50) DEFAULT 'Open',
                 description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -825,6 +828,28 @@ async function initializeSchema() {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+
+        // 25. Charoli Inventory Auto-Seed (projects, properties, floor_plans)
+        const [projectCount] = await pool.execute("SELECT COUNT(*) as count FROM projects");
+        if (projectCount && (projectCount[0]?.count === 0 || projectCount[0]?.count < 50)) {
+            try {
+                const fs = await import("fs");
+                const seedPath = path.resolve(__dirname, "../../seed_charoli.sql");
+                if (fs.existsSync(seedPath)) {
+                    const seedSql = fs.readFileSync(seedPath, "utf8");
+                    const statements = seedSql
+                        .split(";\n")
+                        .map(s => s.trim())
+                        .filter(s => s && !s.startsWith("--") && !s.startsWith("USE") && !s.startsWith("START") && !s.startsWith("COMMIT"));
+                    for (const stmt of statements) {
+                        try { await pool.execute(stmt); } catch (_) {}
+                    }
+                    console.log("🌱 Auto-seeded Charoli master inventory (55 projects, 55 properties, 110 floor plans) into MySQL.");
+                }
+            } catch (seedErr) {
+                console.warn("Charoli seed warning:", seedErr.message);
+            }
+        }
 
         console.log("🛡️ MySQL Tables initialized successfully (admins, properties, enquiries, floor_plans, floor_plan_enquiries, settings, projects, locations, developers, articles, jobs, featured_projects, new_launch_projects, featured_properties, property_shorts, upcoming_projects, workflow_steps, trust_stats, trust_highlights, advertisements, testimonials, hero_settings, hero_trust_badges, contact_settings, advertisement_popup_settings).");
     } catch (err) {

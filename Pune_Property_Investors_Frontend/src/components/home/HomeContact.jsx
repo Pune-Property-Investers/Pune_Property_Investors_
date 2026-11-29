@@ -8,6 +8,7 @@ import {
     CheckCircle2,
     AlertCircle,
     Loader2,
+    Sparkles,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import { leadService } from "../../services/lead.service";
@@ -165,22 +166,14 @@ export default function HomeContact({ previewData }) {
             aria-label="Start your Pune property journey today"
         >
             <div className="editorial-contact-container">
-                {/* 1. Section Heading at Top */}
+                {/* 1. Section Heading at Top (Matches Curated Showcase Style) */}
                 <div className="editorial-contact-header">
                     <span className="editorial-contact-header__eyebrow">
                         {sectionEyebrow}
                     </span>
                     <h2 className="editorial-contact-header__title">
-                        {sectionTitle.includes("Property Advisors") ? (
-                            <>
-                                {sectionTitle.replace("Property Advisors", "")}
-                                <span>Property Advisors</span>
-                            </>
-                        ) : (
-                            sectionTitle
-                        )}
+                        {sectionTitle}
                     </h2>
-                    <div className="editorial-contact-header__divider" aria-hidden="true" />
                 </div>
 
                 {/* 2. Outer Showcase Frame with Background Image (Desktop Only) */}

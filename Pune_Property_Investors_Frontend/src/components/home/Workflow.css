@@ -9,11 +9,16 @@
     margin: 0 auto;
 }
 
-/* Heading */
+/* Heading (Matches Curated Showcase Style) */
 
 .workflow-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
-    margin-bottom: 38px;
+    max-width: 720px;
+    margin: 0 auto clamp(20px, 2.5vw, 38px);
+    padding: 0 12px;
     opacity: 0;
     transform: translateY(20px);
     transition:
@@ -21,33 +26,58 @@
         transform 0.8s ease;
 }
 
-.workflow-eyebrow {
-    display: inline-block;
-    color: #a77a48;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1.8px;
+.workflow-eyebrow-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.2vw, 14px);
     margin-bottom: 8px;
 }
 
-.workflow-heading h2 {
-    margin: 0 0 10px;
-    color: #0f172a;
-    font-family: "Playfair Display", Georgia, serif;
-    font-size: 34px;
+.workflow-eyebrow-line {
+    width: clamp(28px, 4vw, 45px);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #0E948A);
+}
+
+.workflow-eyebrow-line:last-child {
+    background: linear-gradient(90deg, #0E948A, transparent);
+}
+
+.workflow-eyebrow {
+    color: #C9A961;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 6px;
+}
+
+.workflow-heading h2 {
+    margin: 4px 0 clamp(6px, 0.8vw, 10px);
+    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
+    font-size: clamp(26px, 3.4vw, 42px);
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.5px;
+    color: #0f172a;
+    text-align: center;
 }
 
 .workflow-heading h2 span {
-    color: #a77a48;
+    color: #C9A961;
 }
 
 .workflow-heading>p {
-    max-width: 600px;
+    max-width: 620px;
     margin: 0 auto;
-    color: #737a75;
-    font-size: 15px;
-    line-height: 1.7;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: clamp(13px, 1vw, 15px);
+    color: #64748b;
+    line-height: 1.6;
+    text-align: center;
 }
 
 /* Workflow layout */
@@ -87,7 +117,7 @@
     padding: 7px;
     margin: 0 auto 18px;
 
-    border: 3px dotted #a77a48;
+    border: 3px dotted #C9A961;
     border-radius: 50%;
 
     transition:
@@ -169,7 +199,7 @@
     position: absolute;
     top: 43px;
     right: -19px;
-    color: #a77a48;
+    color: #C9A961;
     opacity: 0.85;
 }
 
@@ -260,7 +290,7 @@
         height: clamp(38px, 10vw, 54px);
         padding: 2px;
         margin: 0 auto 6px;
-        border: 2px dotted #a77a48;
+        border: 2px dotted #C9A961;
         display: flex;
         align-items: center;
         justify-content: center;

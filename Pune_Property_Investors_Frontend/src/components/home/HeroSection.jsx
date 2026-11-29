@@ -286,7 +286,7 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
 
                 {/* Eyebrow */}
                 <span className="hero-oyo-eyebrow">
-                    <Sparkles size={13} style={{ color: "#d6b36a" }} />
+                    <Sparkles size={13} style={{ color: "#0E948A" }} />
                     <span>{heroEyebrow}</span>
                 </span>
 
@@ -325,7 +325,7 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                 )}
 
                 {/* =========================================
-                    PROPERTY SEARCH CARD
+                    PROPERTY SEARCH CARD (Transparent Slim Pill Design - Matches Curated Search Bar)
                 ========================================= */}
 
                 {showSearchCard && (
@@ -333,23 +333,20 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                         className="hero-search-card"
                         onSubmit={handleSearch}
                     >
+                        {/* 1. Full-Width Top Container: LOCATION IN PUNE */}
+                        <div className="hero-search-card__field hero-search-card__field--location">
+                            <MapPin
+                                className="hero-search-card__icon"
+                                size={15}
+                            />
 
-                        {/* Location */}
-                        <div className="hero-search-card__field">
-
-                            <label
-                                htmlFor="search-location"
-                                className="hero-search-card__label"
-                            >
-                                LOCATION IN PUNE
-                            </label>
-
-                            <div className="hero-search-card__input-row">
-
-                                <MapPin
-                                    className="hero-search-card__icon"
-                                    size={16}
-                                />
+                            <div className="hero-search-card__text-group">
+                                <label
+                                    htmlFor="search-location"
+                                    className="hero-search-card__label"
+                                >
+                                    LOCATION IN PUNE
+                                </label>
 
                                 <select
                                     id="search-location"
@@ -371,124 +368,72 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                             </option>
                                         ))}
                                 </select>
-
-                                <ChevronDown
-                                    className="hero-search-card__chevron"
-                                    size={14}
-                                />
-
                             </div>
+
+                            <span className="hero-search-card__badge">30+ Localities</span>
+
+                            <ChevronDown
+                                className="hero-search-card__chevron"
+                                size={13}
+                            />
                         </div>
 
-                        {/* Property Type */}
-                        <div className="hero-search-card__field">
-
-                            <label
-                                htmlFor="search-type"
-                                className="hero-search-card__label"
-                            >
-                                PROPERTY TYPE
-                            </label>
-
-                            <div className="hero-search-card__input-row">
-
-                                <Building2
-                                    className="hero-search-card__icon"
-                                    size={16}
-                                />
-
-                                <select
-                                    id="search-type"
-                                    value={propertyType}
-                                    onChange={(e) =>
-                                        setPropertyType(e.target.value)
-                                    }
-                                    className="hero-search-card__select"
-                                >
-                                    <option value="Residential">
-                                        All Types
-                                    </option>
-
-                                    {propertyTypes.map((item) => (
-                                        <option
-                                            key={item.value}
-                                            value={item.value}
-                                        >
-                                            {item.label}
-                                        </option>
-                                    ))}
-                                </select>
-
-                                <ChevronDown
-                                    className="hero-search-card__chevron"
-                                    size={14}
-                                />
-
-                            </div>
-                        </div>
-
-                        {/* Budget */}
-                        <div className="hero-search-card__field">
-
-                            <label
-                                htmlFor="search-budget"
-                                className="hero-search-card__label"
-                            >
-                                BUDGET
-                            </label>
-
-                            <div className="hero-search-card__input-row">
-
+                        {/* 2. Bottom Row: Budget + Bedrooms + Search Button */}
+                        <div className="hero-search-card__bottom-row">
+                            {/* Budget */}
+                            <div className="hero-search-card__field hero-search-card__field--budget">
                                 <IndianRupee
+                                    className="hero-search-card__icon"
+                                    size={14}
+                                />
+
+                                <div className="hero-search-card__text-group">
+                                    <label
+                                        htmlFor="search-budget"
+                                        className="hero-search-card__label"
+                                    >
+                                        BUDGET
+                                    </label>
+
+                                    <select
+                                        id="search-budget"
+                                        value={budget}
+                                        onChange={(e) =>
+                                            setBudget(e.target.value)
+                                        }
+                                        className="hero-search-card__select"
+                                    >
+                                        {budgetOptions.map((item) => (
+                                            <option
+                                                key={item.value}
+                                                value={item.value}
+                                            >
+                                                {item.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <ChevronDown
+                                    className="hero-search-card__chevron"
+                                    size={13}
+                                />
+                            </div>
+
+                            {/* Bedrooms (BHK) */}
+                            <div className="hero-search-card__field hero-search-card__field--bhk">
+                                <Bed
                                     className="hero-search-card__icon"
                                     size={15}
                                 />
 
-                                <select
-                                    id="search-budget"
-                                    value={budget}
-                                    onChange={(e) =>
-                                        setBudget(e.target.value)
-                                    }
-                                    className="hero-search-card__select"
-                                >
-                                    {budgetOptions.map((item) => (
-                                        <option
-                                            key={item.value}
-                                            value={item.value}
-                                        >
-                                            {item.label}
-                                        </option>
-                                    ))}
-                                </select>
-
-                                <ChevronDown
-                                    className="hero-search-card__chevron"
-                                    size={14}
-                                />
-
-                            </div>
-                        </div>
-
-                        {/* Bedrooms and Search Button */}
-                        <div className="hero-search-card__bottom-row">
-
-                            {/* Bedrooms */}
-                            <div className="hero-search-card__field hero-search-card__field--half">
-
-                                <label
-                                    htmlFor="search-bhk"
-                                    className="hero-search-card__label"
-                                >
-                                    BEDROOMS
-                                </label>
-
-                                <div className="hero-search-card__input-row">
-
-                                    <Bed
-                                        className="hero-search-card__icon"
-                                        size={16}
-                                    />
+                                <div className="hero-search-card__text-group">
+                                    <label
+                                        htmlFor="search-bhk"
+                                        className="hero-search-card__label"
+                                    >
+                                        BEDROOMS
+                                    </label>
 
                                     <select
                                         id="search-bhk"
@@ -511,13 +456,12 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                                 </option>
                                             ))}
                                     </select>
-
-                                    <ChevronDown
-                                        className="hero-search-card__chevron"
-                                        size={14}
-                                    />
-
                                 </div>
+
+                                <ChevronDown
+                                    className="hero-search-card__chevron"
+                                    size={13}
+                                />
                             </div>
 
                             {/* Search Button */}
@@ -527,13 +471,11 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                 aria-label="Search properties"
                             >
                                 <Search
-                                    size={18}
+                                    size={15}
                                     strokeWidth={2.4}
                                 />
-
                                 <span>Search</span>
                             </button>
-
                         </div>
                     </form>
                 )}

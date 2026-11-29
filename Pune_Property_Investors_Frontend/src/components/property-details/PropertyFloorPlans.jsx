@@ -567,10 +567,10 @@ function BlueprintSvg({ plan }) {
             <rect width="540" height="360" fill={`url(#grid-${plan.id})`} />
 
             {/* Outer Wall Boundary */}
-            <rect x="20" y="20" width="500" height="320" rx="4" fill="#ffffff" stroke="#ad7c48" strokeWidth="2.2" strokeDasharray="6 3" />
+            <rect x="20" y="20" width="500" height="320" rx="4" fill="#ffffff" stroke="#C9A961" strokeWidth="2.2" strokeDasharray="6 3" />
 
             {/* Living & Dining */}
-            <rect x="40" y="40" width="230" height="150" rx="3" fill="#f7f5f0" stroke="#ad7c48" strokeWidth="2.2" />
+            <rect x="40" y="40" width="230" height="150" rx="3" fill="#f7f5f0" stroke="#C9A961" strokeWidth="2.2" />
             <text x="155" y="105" textAnchor="middle" className="svg-room-title">Living & Dining</text>
             <text x="155" y="125" textAnchor="middle" className="svg-room-dim">{plan.rooms?.[0]?.size || "20'0\" × 12'0\""}</text>
 
@@ -579,11 +579,11 @@ function BlueprintSvg({ plan }) {
             <text x="155" y="233" textAnchor="middle" className="svg-room-title svg-room-title--green">Sun Deck / Balcony</text>
 
             {/* Kitchen */}
-            <rect x="40" y="265" width="230" height="60" rx="2" fill="#faf7f2" stroke="#ad7c48" strokeWidth="1.8" />
+            <rect x="40" y="265" width="230" height="60" rx="2" fill="#faf7f2" stroke="#C9A961" strokeWidth="1.8" />
             <text x="155" y="300" textAnchor="middle" className="svg-room-title">Kitchen & Utility</text>
 
             {/* Master Bedroom */}
-            <rect x="285" y="40" width="215" height="135" rx="3" fill="#f8f5ee" stroke="#ad7c48" strokeWidth="2.2" />
+            <rect x="285" y="40" width="215" height="135" rx="3" fill="#f8f5ee" stroke="#C9A961" strokeWidth="2.2" />
             <text x="392" y="100" textAnchor="middle" className="svg-room-title">Master Suite</text>
             <text x="392" y="120" textAnchor="middle" className="svg-room-dim">{plan.rooms?.[1]?.size || "14'0\" × 11'0\""}</text>
 
@@ -595,15 +595,15 @@ function BlueprintSvg({ plan }) {
                 </>
             ) : is3Bhk ? (
                 <>
-                    <rect x="285" y="185" width="105" height="140" rx="2" fill="#faf7f0" stroke="#ad7c48" strokeWidth="1.8" />
+                    <rect x="285" y="185" width="105" height="140" rx="2" fill="#faf7f0" stroke="#C9A961" strokeWidth="1.8" />
                     <text x="337" y="250" textAnchor="middle" className="svg-room-title" style={{ fontSize: "10px" }}>Bedroom 2</text>
 
-                    <rect x="395" y="185" width="105" height="140" rx="2" fill="#faf7f0" stroke="#ad7c48" strokeWidth="1.8" />
+                    <rect x="395" y="185" width="105" height="140" rx="2" fill="#faf7f0" stroke="#C9A961" strokeWidth="1.8" />
                     <text x="447" y="250" textAnchor="middle" className="svg-room-title" style={{ fontSize: "10px" }}>Bedroom 3</text>
                 </>
             ) : (
                 <>
-                    <rect x="285" y="185" width="130" height="140" rx="2" fill="#faf7f0" stroke="#ad7c48" strokeWidth="1.8" />
+                    <rect x="285" y="185" width="130" height="140" rx="2" fill="#faf7f0" stroke="#C9A961" strokeWidth="1.8" />
                     <text x="350" y="250" textAnchor="middle" className="svg-room-title">Bedroom 2</text>
 
                     <rect x="420" y="185" width="80" height="140" rx="2" fill="#f1f5f3" stroke="#8fa89b" strokeWidth="1.6" />
@@ -613,8 +613,8 @@ function BlueprintSvg({ plan }) {
 
             {/* North Compass Indicator */}
             <g transform="translate(480, 52)">
-                <circle cx="0" cy="0" r="11" fill="#ffffff" stroke="#ad7c48" strokeWidth="1" />
-                <polygon points="0,-8 -3,0 3,0" fill="#ad7c48" />
+                <circle cx="0" cy="0" r="11" fill="#ffffff" stroke="#C9A961" strokeWidth="1" />
+                <polygon points="0,-8 -3,0 3,0" fill="#C9A961" />
                 <polygon points="0,8 -3,0 3,0" fill="#cbb292" />
                 <text x="0" y="-9" textAnchor="middle" fontSize="6.5" fontWeight="bold" fill="#0f2622">N</text>
             </g>
@@ -1091,7 +1091,7 @@ export default function PropertyFloorPlans({ property, onEnquire, selectedBhk = 
                                     {leadModalIntent === "preview" ? <Lock size={20} /> : <FaWhatsapp size={22} />}
                                 </div>
                                 <div>
-                                    <span className="modal__eyebrow" style={{ color: leadModalIntent === "preview" ? "#F4D58A" : "#dcfce7" }}>
+                                    <span className="modal__eyebrow" style={{ color: leadModalIntent === "preview" ? "#E8D5A3" : "#dcfce7" }}>
                                         {leadModalIntent === "preview" ? "DETAILS REQUIRED FOR PREVIEW" : "INSTANT WHATSAPP DELIVERY"}
                                     </span>
                                     <h3 className="modal__title" style={{ fontSize: "17.5px" }}>

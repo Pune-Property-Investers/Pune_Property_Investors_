@@ -1,738 +1,1017 @@
--- ==============================================================================
--- PUNE PROPERTY INVESTORS (PPI INFRA) — COMPREHENSIVE PRODUCTION DATABASE SCHEMA
--- Database: ppi_development / ppi_infra
--- Engine: InnoDB | Charset: utf8mb4 | Collation: utf8mb4_unicode_ci
--- Covers: Containers 1 through 17, Authentication, Inventory, CRM, and Site Settings
--- ==============================================================================
+    -- ==============================================================================
+    -- PUNE PROPERTY INVESTORS (PPI INFRA) — COMPREHENSIVE PRODUCTION DATABASE SCHEMA
+    -- Database: ppi_development / ppi_infra
+    -- Engine: InnoDB | Charset: utf8mb4 | Collation: utf8mb4_unicode_ci
+    -- Covers: Containers 1 through 17, Authentication, Inventory, CRM, and Site Settings
+    -- ==============================================================================
 
-CREATE DATABASE IF NOT EXISTS `ppi_development` 
-CHARACTER SET utf8mb4 
-COLLATE utf8mb4_unicode_ci;
+    CREATE DATABASE IF NOT EXISTS `ppi_development` 
+    CHARACTER SET utf8mb4 
+    COLLATE utf8mb4_unicode_ci;
 
-USE `ppi_development`;
+    USE `ppi_development`;
 
--- ------------------------------------------------------------------------------
--- 1. ADMINS TABLE
--- Purpose: Authentication & Authorization for PPI Admin CMS
--- Stores hashed passwords (bcrypt), roles, and contact info for administrators.
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `admins` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(120) NOT NULL,
-    `email` VARCHAR(191) NOT NULL UNIQUE,
-    `password_hash` VARCHAR(255) NOT NULL,
-    `role` ENUM('SUPER_ADMIN', 'ADMIN', 'SALES_MANAGER', 'AGENT') DEFAULT 'ADMIN',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_admin_email` (`email`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 1. ADMINS TABLE
+    -- Purpose: Authentication & Authorization for PPI Admin CMS
+    -- Stores hashed passwords (bcrypt), roles, and contact info for administrators.
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `admins` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(120) NOT NULL,
+        `email` VARCHAR(191) NOT NULL UNIQUE,
+        `password_hash` VARCHAR(255) NOT NULL,
+        `role` ENUM('SUPER_ADMIN', 'ADMIN', 'SALES_MANAGER', 'AGENT') DEFAULT 'ADMIN',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_admin_email` (`email`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 2. PROPERTIES TABLE
--- Purpose: Complete property inventory for residential, commercial & plots
--- Stores titles, slugs, prices, specs, amenities, media, and verification tags.
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `properties` (
-    `id` VARCHAR(64) PRIMARY KEY,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `title` VARCHAR(255) NOT NULL,
-    `developer` VARCHAR(150) NOT NULL,
-    `location` VARCHAR(200) NOT NULL,
-    `locality` VARCHAR(100) NOT NULL,
-    `city` VARCHAR(100) DEFAULT 'Pune',
-    `property_category` ENUM('residential', 'commercial', 'plot', 'luxury') DEFAULT 'residential',
-    `property_type` VARCHAR(60) DEFAULT 'Apartment',
-    `purpose` ENUM('buy', 'rent', 'lease') DEFAULT 'buy',
-    `price` VARCHAR(100) NOT NULL,
-    `numeric_price` BIGINT DEFAULT 0,
-    `bhk` JSON,
-    `area` VARCHAR(100),
-    `status` ENUM('Under Construction', 'Ready to Move', 'New Launch') DEFAULT 'Under Construction',
-    `possession` VARCHAR(60),
-    `is_new_launch` BOOLEAN DEFAULT FALSE,
-    `is_featured` BOOLEAN DEFAULT FALSE,
-    `is_trending` BOOLEAN DEFAULT FALSE,
-    `verified` BOOLEAN DEFAULT TRUE,
-    `badge` VARCHAR(100),
-    `image` TEXT NOT NULL,
-    `images` JSON,
-    `video_url` TEXT,
-    `description` TEXT,
-    `amenities` JSON,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_prop_slug` (`slug`),
-    INDEX `idx_prop_locality` (`locality`),
-    INDEX `idx_prop_category` (`property_category`),
-    INDEX `idx_prop_purpose` (`purpose`),
-    INDEX `idx_prop_status` (`status`),
-    INDEX `idx_prop_price` (`numeric_price`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 2. PROPERTIES TABLE
+    -- Purpose: Complete property inventory for residential, commercial & plots
+    -- Stores titles, slugs, prices, specs, amenities, media, and verification tags.
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `properties` (
+        `id` VARCHAR(64) PRIMARY KEY,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `title` VARCHAR(255) NOT NULL,
+        `developer` VARCHAR(150) NOT NULL,
+        `location` VARCHAR(200) NOT NULL,
+        `locality` VARCHAR(100) NOT NULL,
+        `city` VARCHAR(100) DEFAULT 'Pune',
+        `property_category` ENUM('residential', 'commercial', 'plot', 'luxury') DEFAULT 'residential',
+        `property_type` VARCHAR(60) DEFAULT 'Apartment',
+        `purpose` ENUM('buy', 'rent', 'lease') DEFAULT 'buy',
+        `price` VARCHAR(100) NOT NULL,
+        `numeric_price` BIGINT DEFAULT 0,
+        `bhk` JSON,
+        `area` VARCHAR(100),
+        `status` ENUM('Under Construction', 'Ready to Move', 'New Launch') DEFAULT 'Under Construction',
+        `possession` VARCHAR(60),
+        `is_new_launch` BOOLEAN DEFAULT FALSE,
+        `is_featured` BOOLEAN DEFAULT FALSE,
+        `is_trending` BOOLEAN DEFAULT FALSE,
+        `verified` BOOLEAN DEFAULT TRUE,
+        `badge` VARCHAR(100),
+        `image` TEXT NOT NULL,
+        `images` JSON,
+        `video_url` TEXT,
+        `description` TEXT,
+        `amenities` JSON,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_prop_slug` (`slug`),
+        INDEX `idx_prop_locality` (`locality`),
+        INDEX `idx_prop_category` (`property_category`),
+        INDEX `idx_prop_purpose` (`purpose`),
+        INDEX `idx_prop_status` (`status`),
+        INDEX `idx_prop_price` (`numeric_price`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 3. ENQUIRIES / LEADS TABLE
--- Purpose: CRM Lead generation & pipeline tracking
--- Stores inquiries from website contact forms, WhatsApp clicks, and EMI calculator.
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `enquiries` (
-    `id` VARCHAR(64) PRIMARY KEY,
-    `name` VARCHAR(150) NOT NULL,
-    `phone` VARCHAR(30) NOT NULL,
-    `email` VARCHAR(191),
-    `property_id` VARCHAR(64),
-    `property_title` VARCHAR(255),
-    `locality` VARCHAR(150),
-    `budget` VARCHAR(100),
-    `message` TEXT,
-    `type` ENUM('contact', 'site_visit', 'brochure', 'emi_calculator', 'whatsapp') DEFAULT 'contact',
-    `date` VARCHAR(50),
-    `time` VARCHAR(50),
-    `status` ENUM('New', 'Contacted', 'Site Visit Scheduled', 'Follow Up', 'Closed', 'Archived') DEFAULT 'New',
-    `follow_up_date` DATE,
-    `notes` TEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_enquiry_status` (`status`),
-    INDEX `idx_enquiry_phone` (`phone`),
-    INDEX `idx_enquiry_created` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 3. ENQUIRIES / LEADS TABLE
+    -- Purpose: CRM Lead generation & pipeline tracking
+    -- Stores inquiries from website contact forms, WhatsApp clicks, and EMI calculator.
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `enquiries` (
+        `id` VARCHAR(64) PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL,
+        `phone` VARCHAR(30) NOT NULL,
+        `email` VARCHAR(191),
+        `property_id` VARCHAR(64),
+        `property_title` VARCHAR(255),
+        `locality` VARCHAR(150),
+        `budget` VARCHAR(100),
+        `message` TEXT,
+        `type` ENUM('contact', 'site_visit', 'brochure', 'emi_calculator', 'whatsapp') DEFAULT 'contact',
+        `date` VARCHAR(50),
+        `time` VARCHAR(50),
+        `status` ENUM('New', 'Contacted', 'Site Visit Scheduled', 'Follow Up', 'Closed', 'Archived') DEFAULT 'New',
+        `follow_up_date` DATE,
+        `notes` TEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_enquiry_status` (`status`),
+        INDEX `idx_enquiry_phone` (`phone`),
+        INDEX `idx_enquiry_created` (`created_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 4. LOCATIONS TABLE (Container 1: Browse Locations / Investment Hubs)
--- Purpose: Locality hubs & investment appreciation data across Pune
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `locations` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `slug` VARCHAR(100) NOT NULL UNIQUE,
-    `name` VARCHAR(100) NOT NULL,
-    `tagline` VARCHAR(200),
-    `avg_price_per_sqft` INT DEFAULT 0,
-    `price_growth_rate` VARCHAR(50),
-    `landmarks` JSON,
-    `image` TEXT,
-    `description` TEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 4. LOCATIONS TABLE (Container 1: Browse Locations / Investment Hubs)
+    -- Purpose: Locality hubs & investment appreciation data across Pune
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `locations` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `slug` VARCHAR(100) NOT NULL UNIQUE,
+        `name` VARCHAR(100) NOT NULL,
+        `tagline` VARCHAR(200),
+        `avg_price_per_sqft` INT DEFAULT 0,
+        `price_growth_rate` VARCHAR(50),
+        `landmarks` JSON,
+        `image` TEXT,
+        `description` TEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 5. FLOOR PLANS TABLE
--- Purpose: Architectural configurations and layouts per property
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `floor_plans` (
-    `id` VARCHAR(64) PRIMARY KEY,
-    `property_id` VARCHAR(64),
-    `property_title` VARCHAR(255),
-    `plan_name` VARCHAR(150) NOT NULL,
-    `bhk` VARCHAR(50) NOT NULL,
-    `bhk_category` VARCHAR(50),
-    `config` VARCHAR(100),
-    `carpet_area` INT,
-    `super_area` INT,
-    `balcony_area` INT,
-    `facing` VARCHAR(100),
-    `price` VARCHAR(100),
-    `price_label` VARCHAR(50) DEFAULT 'Starting from',
-    `description` TEXT,
-    `rooms` JSON,
-    `tag` VARCHAR(100),
-    `image_url` TEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_fp_property` (`property_id`),
-    INDEX `idx_fp_bhk` (`bhk`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 5. FLOOR PLANS TABLE
+    -- Purpose: Architectural configurations and layouts per property
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `floor_plans` (
+        `id` VARCHAR(64) PRIMARY KEY,
+        `property_id` VARCHAR(64),
+        `property_title` VARCHAR(255),
+        `plan_name` VARCHAR(150) NOT NULL,
+        `bhk` VARCHAR(50) NOT NULL,
+        `bhk_category` VARCHAR(50),
+        `config` VARCHAR(100),
+        `carpet_area` INT,
+        `super_area` INT,
+        `balcony_area` INT,
+        `facing` VARCHAR(100),
+        `price` VARCHAR(100),
+        `price_label` VARCHAR(50) DEFAULT 'Starting from',
+        `description` TEXT,
+        `rooms` JSON,
+        `tag` VARCHAR(100),
+        `image_url` TEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_fp_property` (`property_id`),
+        INDEX `idx_fp_bhk` (`bhk`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 6. FLOOR PLAN ENQUIRIES TABLE
--- Purpose: Specific inquiries for floor plans via WhatsApp & Website
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `floor_plan_enquiries` (
-    `id` VARCHAR(64) PRIMARY KEY,
-    `property_id` VARCHAR(64),
-    `property_title` VARCHAR(255),
-    `plan_id` VARCHAR(64),
-    `plan_name` VARCHAR(150),
-    `bhk` VARCHAR(50),
-    `carpet_area` VARCHAR(50),
-    `price` VARCHAR(100),
-    `client_name` VARCHAR(150) NOT NULL,
-    `client_phone` VARCHAR(30) NOT NULL,
-    `client_email` VARCHAR(191),
-    `message` TEXT,
-    `channel` VARCHAR(50) DEFAULT 'WhatsApp',
-    `status` VARCHAR(50) DEFAULT 'New',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_fpe_phone` (`client_phone`),
-    INDEX `idx_fpe_property` (`property_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 6. FLOOR PLAN ENQUIRIES TABLE
+    -- Purpose: Specific inquiries for floor plans via WhatsApp & Website
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `floor_plan_enquiries` (
+        `id` VARCHAR(64) PRIMARY KEY,
+        `property_id` VARCHAR(64),
+        `property_title` VARCHAR(255),
+        `plan_id` VARCHAR(64),
+        `plan_name` VARCHAR(150),
+        `bhk` VARCHAR(50),
+        `carpet_area` VARCHAR(50),
+        `price` VARCHAR(100),
+        `client_name` VARCHAR(150) NOT NULL,
+        `client_phone` VARCHAR(30) NOT NULL,
+        `client_email` VARCHAR(191),
+        `message` TEXT,
+        `channel` VARCHAR(50) DEFAULT 'WhatsApp',
+        `status` VARCHAR(50) DEFAULT 'New',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_fpe_phone` (`client_phone`),
+        INDEX `idx_fpe_property` (`property_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 7. SETTINGS TABLE
--- Purpose: Global CMS settings, SEO configuration, profile and general state
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `settings` (
-    `section_key` VARCHAR(64) PRIMARY KEY,
-    `section_data` JSON NOT NULL,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 7. SETTINGS TABLE
+    -- Purpose: Global CMS settings, SEO configuration, profile and general state
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `settings` (
+        `section_key` VARCHAR(64) PRIMARY KEY,
+        `section_data` JSON NOT NULL,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 8. PROJECTS TABLE
--- Purpose: Comprehensive master project directory across Pune
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `projects` (
-    `id` VARCHAR(64) PRIMARY KEY,
-    `name` VARCHAR(255) NOT NULL,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `developer` VARCHAR(150),
-    `location` VARCHAR(200),
-    `locality` VARCHAR(100),
-    `price` VARCHAR(100),
-    `status` VARCHAR(50) DEFAULT 'Under Construction',
-    `publication_status` VARCHAR(50) DEFAULT 'Published',
-    `configurations` VARCHAR(100),
-    `possession_date` VARCHAR(50),
-    `featured` BOOLEAN DEFAULT FALSE,
-    `image` TEXT,
-    `description` TEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 8. PROJECTS TABLE
+    -- Purpose: Comprehensive master project directory across Pune
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `projects` (
+        `id` VARCHAR(64) PRIMARY KEY,
+        `name` VARCHAR(255) NOT NULL,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `developer` VARCHAR(150),
+        `location` VARCHAR(200),
+        `locality` VARCHAR(100),
+        `price` VARCHAR(100),
+        `status` VARCHAR(50) DEFAULT 'Under Construction',
+        `publication_status` VARCHAR(50) DEFAULT 'Published',
+        `configurations` VARCHAR(100),
+        `possession_date` VARCHAR(50),
+        `featured` BOOLEAN DEFAULT FALSE,
+        `image` TEXT,
+        `description` TEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 9. DEVELOPERS TABLE (Container 7: Authorized Partner Builders)
--- Purpose: Builder logos, verified partners, and contact credentials
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `developers` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(150) NOT NULL,
-    `domain` VARCHAR(100),
-    `logo_url` TEXT,
-    `website` TEXT,
-    `phone` VARCHAR(50),
-    `email` VARCHAR(191),
-    `description` TEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 9. DEVELOPERS TABLE (Container 7: Authorized Partner Builders)
+    -- Purpose: Builder logos, verified partners, and contact credentials
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `developers` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL,
+        `domain` VARCHAR(100),
+        `logo_url` TEXT,
+        `website` TEXT,
+        `phone` VARCHAR(50),
+        `email` VARCHAR(191),
+        `description` TEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 10. ARTICLES / BLOGS TABLE
--- Purpose: Real estate research, market insights & investment guides
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `articles` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `type` VARCHAR(50) DEFAULT 'blog',
-    `title` VARCHAR(255) NOT NULL,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `category` VARCHAR(100),
-    `author` VARCHAR(100),
-    `date` VARCHAR(50),
-    `read_time` VARCHAR(50),
-    `status` VARCHAR(50) DEFAULT 'Published',
-    `image` TEXT,
-    `excerpt` TEXT,
-    `content` LONGTEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 10. ARTICLES / BLOGS TABLE
+    -- Purpose: Real estate research, market insights & investment guides
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `articles` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `type` VARCHAR(50) DEFAULT 'blog',
+        `title` VARCHAR(255) NOT NULL,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `category` VARCHAR(100),
+        `author` VARCHAR(100),
+        `date` VARCHAR(50),
+        `read_time` VARCHAR(50),
+        `status` VARCHAR(50) DEFAULT 'Published',
+        `image` TEXT,
+        `excerpt` TEXT,
+        `content` LONGTEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 11. JOBS / CAREERS TABLE
--- Purpose: PPI Infra hiring openings and application tracking
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `jobs` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `title` VARCHAR(255) NOT NULL,
-    `category` VARCHAR(100),
-    `location` VARCHAR(100),
-    `experience` VARCHAR(100),
-    `type` VARCHAR(50) DEFAULT 'Full Time',
-    `status` VARCHAR(50) DEFAULT 'Open',
-    `description` TEXT,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 11. JOBS / CAREERS TABLE
+    -- Purpose: PPI Infra hiring openings and application tracking
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `jobs` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `title` VARCHAR(255) NOT NULL,
+        `category` VARCHAR(100),
+        `location` VARCHAR(100),
+        `experience` VARCHAR(100),
+        `type` VARCHAR(50) DEFAULT 'Full Time',
+        `status` VARCHAR(50) DEFAULT 'Open',
+        `description` TEXT,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 12. FEATURED PROJECTS TABLE (Container 2: Explore Our Featured Projects)
--- Purpose: Flagship high-visibility projects with developer logos and pricing
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `featured_projects` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `name` VARCHAR(255) NOT NULL,
-    `developer` VARCHAR(150) NOT NULL,
-    `logo_url` VARCHAR(255),
-    `domain` VARCHAR(150),
-    `logo_brand` VARCHAR(100),
-    `logo_sub` VARCHAR(100),
-    `location` VARCHAR(200) NOT NULL,
-    `price` VARCHAR(100) NOT NULL,
-    `numeric_price` BIGINT DEFAULT 0,
-    `property_type` VARCHAR(60) DEFAULT 'Residential',
-    `configuration` VARCHAR(150),
-    `subtitle` VARCHAR(255),
-    `area` VARCHAR(100),
-    `status` VARCHAR(60) DEFAULT 'Under Construction',
-    `possession` VARCHAR(60) DEFAULT 'Under Construction',
-    `rera_id` VARCHAR(100) DEFAULT 'RERA Approved',
-    `image_url` TEXT NOT NULL,
-    `badge` VARCHAR(100) DEFAULT 'Featured',
-    `description` TEXT,
-    `amenities` JSON,
-    `display_order` INT DEFAULT 0,
-    `is_active` BOOLEAN DEFAULT TRUE,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_fp_slug` (`slug`),
-    INDEX `idx_fp_developer` (`developer`),
-    INDEX `idx_fp_price` (`numeric_price`),
-    INDEX `idx_fp_order` (`display_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 12. FEATURED PROJECTS TABLE (Container 2: Explore Our Featured Projects)
+    -- Purpose: Flagship high-visibility projects with developer logos and pricing
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `featured_projects` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `name` VARCHAR(255) NOT NULL,
+        `developer` VARCHAR(150) NOT NULL,
+        `logo_url` VARCHAR(255),
+        `domain` VARCHAR(150),
+        `logo_brand` VARCHAR(100),
+        `logo_sub` VARCHAR(100),
+        `location` VARCHAR(200) NOT NULL,
+        `price` VARCHAR(100) NOT NULL,
+        `numeric_price` BIGINT DEFAULT 0,
+        `property_type` VARCHAR(60) DEFAULT 'Residential',
+        `configuration` VARCHAR(150),
+        `subtitle` VARCHAR(255),
+        `area` VARCHAR(100),
+        `status` VARCHAR(60) DEFAULT 'Under Construction',
+        `possession` VARCHAR(60) DEFAULT 'Under Construction',
+        `rera_id` VARCHAR(100) DEFAULT 'RERA Approved',
+        `image_url` TEXT NOT NULL,
+        `badge` VARCHAR(100) DEFAULT 'Featured',
+        `description` TEXT,
+        `amenities` JSON,
+        `display_order` INT DEFAULT 0,
+        `is_active` BOOLEAN DEFAULT TRUE,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_fp_slug` (`slug`),
+        INDEX `idx_fp_developer` (`developer`),
+        INDEX `idx_fp_price` (`numeric_price`),
+        INDEX `idx_fp_order` (`display_order`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 13. NEW LAUNCH PROJECTS TABLE (Container 3: New Launch Projects Showcase)
--- Purpose: Newly released projects with launch offers, EMI schemes & floor plans
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `new_launch_projects` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `name` VARCHAR(255) NOT NULL,
-    `developer` VARCHAR(150) NOT NULL,
-    `developer_logo` VARCHAR(100),
-    `location` VARCHAR(200) NOT NULL,
-    `area_locality` VARCHAR(100),
-    `property_type` VARCHAR(100) DEFAULT 'Luxury Residences',
-    `configuration` VARCHAR(100) DEFAULT '2 & 3 BHK',
-    `area` VARCHAR(100),
-    `price` VARCHAR(100) NOT NULL,
-    `numeric_price` BIGINT DEFAULT 0,
-    `emi` VARCHAR(100),
-    `offer` TEXT,
-    `status` VARCHAR(100) DEFAULT 'Newly Launched',
-    `badge` VARCHAR(100) DEFAULT 'New Launch',
-    `possession` VARCHAR(100) DEFAULT 'Under Construction',
-    `rera_number` VARCHAR(100),
-    `towers` VARCHAR(100),
-    `total_units` VARCHAR(100),
-    `image_url` TEXT NOT NULL,
-    `gallery` JSON,
-    `highlights` JSON,
-    `description` TEXT,
-    `display_order` INT DEFAULT 0,
-    `is_active` BOOLEAN DEFAULT TRUE,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_nlp_slug` (`slug`),
-    INDEX `idx_nlp_developer` (`developer`),
-    INDEX `idx_nlp_locality` (`area_locality`),
-    INDEX `idx_nlp_price` (`numeric_price`),
-    INDEX `idx_nlp_order` (`display_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 13. NEW LAUNCH PROJECTS TABLE (Container 3: New Launch Projects Showcase)
+    -- Purpose: Newly released projects with launch offers, EMI schemes & floor plans
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `new_launch_projects` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `name` VARCHAR(255) NOT NULL,
+        `developer` VARCHAR(150) NOT NULL,
+        `developer_logo` VARCHAR(100),
+        `location` VARCHAR(200) NOT NULL,
+        `area_locality` VARCHAR(100),
+        `property_type` VARCHAR(100) DEFAULT 'Luxury Residences',
+        `configuration` VARCHAR(100) DEFAULT '2 & 3 BHK',
+        `area` VARCHAR(100),
+        `price` VARCHAR(100) NOT NULL,
+        `numeric_price` BIGINT DEFAULT 0,
+        `emi` VARCHAR(100),
+        `offer` TEXT,
+        `status` VARCHAR(100) DEFAULT 'Newly Launched',
+        `badge` VARCHAR(100) DEFAULT 'New Launch',
+        `possession` VARCHAR(100) DEFAULT 'Under Construction',
+        `rera_number` VARCHAR(100),
+        `towers` VARCHAR(100),
+        `total_units` VARCHAR(100),
+        `image_url` TEXT NOT NULL,
+        `gallery` JSON,
+        `highlights` JSON,
+        `description` TEXT,
+        `display_order` INT DEFAULT 0,
+        `is_active` BOOLEAN DEFAULT TRUE,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_nlp_slug` (`slug`),
+        INDEX `idx_nlp_developer` (`developer`),
+        INDEX `idx_nlp_locality` (`area_locality`),
+        INDEX `idx_nlp_price` (`numeric_price`),
+        INDEX `idx_nlp_order` (`display_order`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 14. FEATURED PROPERTIES TABLE (Container 4: Video Walkthrough Showcase)
--- Purpose: Properties with full sample flat video tours & high-res image sets
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `featured_properties` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `name` VARCHAR(255) NOT NULL,
-    `brand_name` VARCHAR(100) NOT NULL,
-    `location` VARCHAR(200) NOT NULL,
-    `locality_name` VARCHAR(100),
-    `youtube_id` VARCHAR(50) NOT NULL,
-    `start_seconds` INT DEFAULT 0,
-    `youtube_url` VARCHAR(255) NOT NULL,
-    `title` VARCHAR(255) NOT NULL,
-    `tagline` TEXT,
-    `completion` VARCHAR(100) DEFAULT 'Under Construction',
-    `completion_sub` VARCHAR(100) DEFAULT 'MahaRERA',
-    `configurations` VARCHAR(100) DEFAULT '2, 3 BHK',
-    `config_sub` VARCHAR(100),
-    `carpet` VARCHAR(100),
-    `carpet_sub` VARCHAR(100),
-    `price` VARCHAR(100) NOT NULL,
-    `price_sub` VARCHAR(100) DEFAULT 'Direct Price',
-    `badge` VARCHAR(100) DEFAULT 'SAMPLE FLAT TOUR',
-    `thumbnail_url` TEXT,
-    `site_images` JSON,
-    `display_order` INT DEFAULT 0,
-    `is_active` BOOLEAN DEFAULT TRUE,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_fp_slug` (`slug`),
-    INDEX `idx_fp_locality` (`locality_name`),
-    INDEX `idx_fp_brand` (`brand_name`),
-    INDEX `idx_fp_order` (`display_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 14. FEATURED PROPERTIES TABLE (Container 4: Video Walkthrough Showcase)
+    -- Purpose: Properties with full sample flat video tours & high-res image sets
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `featured_properties` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `name` VARCHAR(255) NOT NULL,
+        `brand_name` VARCHAR(100) NOT NULL,
+        `location` VARCHAR(200) NOT NULL,
+        `locality_name` VARCHAR(100),
+        `youtube_id` VARCHAR(50) NOT NULL,
+        `start_seconds` INT DEFAULT 0,
+        `youtube_url` VARCHAR(255) NOT NULL,
+        `title` VARCHAR(255) NOT NULL,
+        `tagline` TEXT,
+        `completion` VARCHAR(100) DEFAULT 'Under Construction',
+        `completion_sub` VARCHAR(100) DEFAULT 'MahaRERA',
+        `configurations` VARCHAR(100) DEFAULT '2, 3 BHK',
+        `config_sub` VARCHAR(100),
+        `carpet` VARCHAR(100),
+        `carpet_sub` VARCHAR(100),
+        `price` VARCHAR(100) NOT NULL,
+        `price_sub` VARCHAR(100) DEFAULT 'Direct Price',
+        `badge` VARCHAR(100) DEFAULT 'SAMPLE FLAT TOUR',
+        `thumbnail_url` TEXT,
+        `site_images` JSON,
+        `display_order` INT DEFAULT 0,
+        `is_active` BOOLEAN DEFAULT TRUE,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_fp_slug` (`slug`),
+        INDEX `idx_fp_locality` (`locality_name`),
+        INDEX `idx_fp_brand` (`brand_name`),
+        INDEX `idx_fp_order` (`display_order`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 15. PROPERTY SHORTS / REELS TABLE (Container 5: Vertical Reels & Shorts)
--- Purpose: Mobile-first vertical video reels with duration, price, and likes count
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `property_shorts` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `title` VARCHAR(255) NOT NULL,
-    `display_title` VARCHAR(100),
-    `duration` VARCHAR(20) DEFAULT '1:30',
-    `location` VARCHAR(150) NOT NULL,
-    `price` VARCHAR(100),
-    `configurations` VARCHAR(100),
-    `developer` VARCHAR(150),
-    `youtube_url` TEXT NOT NULL,
-    `youtube_id` VARCHAR(32) NOT NULL,
-    `thumbnail_url` TEXT,
-    `likes_count` INT DEFAULT 0,
-    `description` TEXT,
-    `is_visible` TINYINT(1) DEFAULT 1,
-    `display_order` INT DEFAULT 0,
-    `property_id` VARCHAR(64),
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_ps_slug` (`slug`),
-    INDEX `idx_ps_visible` (`is_visible`),
-    INDEX `idx_ps_order` (`display_order`),
-    INDEX `idx_ps_location` (`location`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 15. PROPERTY SHORTS / REELS TABLE (Container 5: Vertical Reels & Shorts)
+    -- Purpose: Mobile-first vertical video reels with duration, price, and likes count
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `property_shorts` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `title` VARCHAR(255) NOT NULL,
+        `display_title` VARCHAR(100),
+        `duration` VARCHAR(20) DEFAULT '1:30',
+        `location` VARCHAR(150) NOT NULL,
+        `price` VARCHAR(100),
+        `configurations` VARCHAR(100),
+        `developer` VARCHAR(150),
+        `youtube_url` TEXT NOT NULL,
+        `youtube_id` VARCHAR(32) NOT NULL,
+        `thumbnail_url` TEXT,
+        `likes_count` INT DEFAULT 0,
+        `description` TEXT,
+        `is_visible` TINYINT(1) DEFAULT 1,
+        `display_order` INT DEFAULT 0,
+        `property_id` VARCHAR(64),
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_ps_slug` (`slug`),
+        INDEX `idx_ps_visible` (`is_visible`),
+        INDEX `idx_ps_order` (`display_order`),
+        INDEX `idx_ps_location` (`location`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 16. UPCOMING PROJECTS TABLE (Container 6: Pre-Launch Milestone Showcase)
--- Purpose: Upcoming projects preview with MahaRERA applied status & video trailer
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `upcoming_projects` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `slug` VARCHAR(191) NOT NULL UNIQUE,
-    `title` VARCHAR(255) NOT NULL,
-    `brand_subtext` VARCHAR(255),
-    `developer` VARCHAR(150),
-    `location` VARCHAR(200) NOT NULL,
-    `locality` VARCHAR(100),
-    `badge_text` VARCHAR(100) DEFAULT 'GRAND PRE-LAUNCH',
-    `rera_status` VARCHAR(100) DEFAULT 'MahaRERA Applied',
-    `youtube_url` TEXT NOT NULL,
-    `youtube_id` VARCHAR(32) NOT NULL,
-    `video_start_seconds` INT DEFAULT 14,
-    `configurations` VARCHAR(100),
-    `configurations_sub` VARCHAR(150),
-    `price` VARCHAR(100),
-    `price_sub` VARCHAR(150),
-    `launch_timeline` VARCHAR(100),
-    `launch_timeline_sub` VARCHAR(150),
-    `eyebrow` VARCHAR(150),
-    `heading` VARCHAR(255),
-    `subtitle` TEXT,
-    `whatsapp_number` VARCHAR(30) DEFAULT '917398174444',
-    `is_active` TINYINT(1) DEFAULT 1,
-    `is_featured` TINYINT(1) DEFAULT 1,
-    `display_order` INT DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_up_slug` (`slug`),
-    INDEX `idx_up_active` (`is_active`),
-    INDEX `idx_up_featured` (`is_featured`),
-    INDEX `idx_up_order` (`display_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 16. UPCOMING PROJECTS TABLE (Container 6: Pre-Launch Milestone Showcase)
+    -- Purpose: Upcoming projects preview with MahaRERA applied status & video trailer
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `upcoming_projects` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `slug` VARCHAR(191) NOT NULL UNIQUE,
+        `title` VARCHAR(255) NOT NULL,
+        `brand_subtext` VARCHAR(255),
+        `developer` VARCHAR(150),
+        `location` VARCHAR(200) NOT NULL,
+        `locality` VARCHAR(100),
+        `badge_text` VARCHAR(100) DEFAULT 'GRAND PRE-LAUNCH',
+        `rera_status` VARCHAR(100) DEFAULT 'MahaRERA Applied',
+        `youtube_url` TEXT NOT NULL,
+        `youtube_id` VARCHAR(32) NOT NULL,
+        `video_start_seconds` INT DEFAULT 14,
+        `configurations` VARCHAR(100),
+        `configurations_sub` VARCHAR(150),
+        `price` VARCHAR(100),
+        `price_sub` VARCHAR(150),
+        `launch_timeline` VARCHAR(100),
+        `launch_timeline_sub` VARCHAR(150),
+        `eyebrow` VARCHAR(150),
+        `heading` VARCHAR(255),
+        `subtitle` TEXT,
+        `whatsapp_number` VARCHAR(30) DEFAULT '917398174444',
+        `is_active` TINYINT(1) DEFAULT 1,
+        `is_featured` TINYINT(1) DEFAULT 1,
+        `display_order` INT DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_up_slug` (`slug`),
+        INDEX `idx_up_active` (`is_active`),
+        INDEX `idx_up_featured` (`is_featured`),
+        INDEX `idx_up_order` (`display_order`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 17. WORKFLOW STEPS TABLE (Container 8: 7-Step Homebuying Journey)
--- Purpose: Step-by-step verified buying workflow with icons and descriptions
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `workflow_steps` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `step_number` INT NOT NULL,
-    `title` VARCHAR(150) NOT NULL,
-    `description` TEXT NOT NULL,
-    `icon_name` VARCHAR(50) DEFAULT 'MapPin',
-    `is_active` TINYINT(1) DEFAULT 1,
-    `display_order` INT DEFAULT 0,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_ws_order` (`display_order`),
-    INDEX `idx_ws_active` (`is_active`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 17. WORKFLOW STEPS TABLE (Container 8: 7-Step Homebuying Journey)
+    -- Purpose: Step-by-step verified buying workflow with icons and descriptions
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `workflow_steps` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `step_number` INT NOT NULL,
+        `title` VARCHAR(150) NOT NULL,
+        `description` TEXT NOT NULL,
+        `icon_name` VARCHAR(50) DEFAULT 'MapPin',
+        `is_active` TINYINT(1) DEFAULT 1,
+        `display_order` INT DEFAULT 0,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_ws_order` (`display_order`),
+        INDEX `idx_ws_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 18. TRUST STATS TABLE (Container 9: Numbers That Define Our Commitment)
--- Purpose: Live achievement counters (Team Size, Happy Clients, Site Visits, etc.)
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `trust_stats` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `stat_key` VARCHAR(100) NOT NULL UNIQUE,
-    `label` VARCHAR(150) NOT NULL,
-    `target_value` INT NOT NULL DEFAULT 0,
-    `suffix` VARCHAR(20) DEFAULT ' +',
-    `icon_name` VARCHAR(50) DEFAULT 'Users',
-    `display_order` INT DEFAULT 0,
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_ts_order` (`display_order`),
-    INDEX `idx_ts_active` (`is_active`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 18. TRUST STATS TABLE (Container 9: Numbers That Define Our Commitment)
+    -- Purpose: Live achievement counters (Team Size, Happy Clients, Site Visits, etc.)
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `trust_stats` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `stat_key` VARCHAR(100) NOT NULL UNIQUE,
+        `label` VARCHAR(150) NOT NULL,
+        `target_value` INT NOT NULL DEFAULT 0,
+        `suffix` VARCHAR(20) DEFAULT ' +',
+        `icon_name` VARCHAR(50) DEFAULT 'Users',
+        `display_order` INT DEFAULT 0,
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_ts_order` (`display_order`),
+        INDEX `idx_ts_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 19. TRUST HIGHLIGHTS TABLE (Container 10: 100% Trust Bar Highlights)
--- Purpose: Three pillars of PPI Infra (100% Trust, Zero Brokerage, Best Price)
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `trust_highlights` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `highlight_key` VARCHAR(100) NOT NULL UNIQUE,
-    `title` VARCHAR(150) NOT NULL,
-    `line1` VARCHAR(100),
-    `line2` VARCHAR(100),
-    `description` TEXT NOT NULL,
-    `icon_name` VARCHAR(50) DEFAULT 'ShieldCheck',
-    `display_order` INT DEFAULT 0,
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_th_order` (`display_order`),
-    INDEX `idx_th_active` (`is_active`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 19. TRUST HIGHLIGHTS TABLE (Container 10: 100% Trust Bar Highlights)
+    -- Purpose: Three pillars of PPI Infra (100% Trust, Zero Brokerage, Best Price)
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `trust_highlights` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `highlight_key` VARCHAR(100) NOT NULL UNIQUE,
+        `title` VARCHAR(150) NOT NULL,
+        `line1` VARCHAR(100),
+        `line2` VARCHAR(100),
+        `description` TEXT NOT NULL,
+        `icon_name` VARCHAR(50) DEFAULT 'ShieldCheck',
+        `display_order` INT DEFAULT 0,
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_th_order` (`display_order`),
+        INDEX `idx_th_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 20. ADVERTISEMENTS TABLE (Container 11: Sidebar Partner Spotlight)
--- Purpose: Right-hand advertisement video & banner spots on homepage
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `advertisements` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `title` VARCHAR(255) NOT NULL,
-    `eyebrow` VARCHAR(100) DEFAULT 'FEATURED PROPERTY',
-    `type` VARCHAR(50) DEFAULT 'video',
-    `description` TEXT,
-    `video_id` VARCHAR(50),
-    `video_url` TEXT,
-    `image_url` TEXT,
-    `button_text` VARCHAR(100) DEFAULT 'Explore Properties',
-    `button_url` VARCHAR(255) DEFAULT '/properties',
-    `external_url` VARCHAR(255),
-    `display_order` INT DEFAULT 0,
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_ad_type` (`type`),
-    INDEX `idx_ad_order` (`display_order`),
-    INDEX `idx_ad_active` (`is_active`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 20. ADVERTISEMENTS TABLE (Container 11: Sidebar Partner Spotlight)
+    -- Purpose: Right-hand advertisement video & banner spots on homepage
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `advertisements` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `title` VARCHAR(255) NOT NULL,
+        `eyebrow` VARCHAR(100) DEFAULT 'FEATURED PROPERTY',
+        `type` VARCHAR(50) DEFAULT 'video',
+        `description` TEXT,
+        `video_id` VARCHAR(50),
+        `video_url` TEXT,
+        `image_url` TEXT,
+        `button_text` VARCHAR(100) DEFAULT 'Explore Properties',
+        `button_url` VARCHAR(255) DEFAULT '/properties',
+        `external_url` VARCHAR(255),
+        `display_order` INT DEFAULT 0,
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_ad_type` (`type`),
+        INDEX `idx_ad_order` (`display_order`),
+        INDEX `idx_ad_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 21. TESTIMONIALS TABLE (Container 12: Customer Reviews & Client Experiences)
--- Purpose: Verified homebuyer & investor ratings, avatars, and quotes
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `testimonials` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `name` VARCHAR(150) NOT NULL,
-    `role` VARCHAR(100) DEFAULT 'Homebuyer',
-    `location` VARCHAR(100) DEFAULT 'Pune',
-    `rating` TINYINT UNSIGNED DEFAULT 5,
-    `text` TEXT NOT NULL,
-    `avatar_url` VARCHAR(500) NULL,
-    `project_name` VARCHAR(150) NULL,
-    `display_order` INT DEFAULT 0,
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_testimonial_order` (`display_order`),
-    INDEX `idx_testimonial_active` (`is_active`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 21. TESTIMONIALS TABLE (Container 12: Customer Reviews & Client Experiences)
+    -- Purpose: Verified homebuyer & investor ratings, avatars, and quotes
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `testimonials` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `name` VARCHAR(150) NOT NULL,
+        `role` VARCHAR(100) DEFAULT 'Homebuyer',
+        `location` VARCHAR(100) DEFAULT 'Pune',
+        `rating` TINYINT UNSIGNED DEFAULT 5,
+        `text` TEXT NOT NULL,
+        `avatar_url` VARCHAR(500) NULL,
+        `project_name` VARCHAR(150) NULL,
+        `display_order` INT DEFAULT 0,
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_testimonial_order` (`display_order`),
+        INDEX `idx_testimonial_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 22. HERO SETTINGS & TRUST BADGES (Containers 14 & 15: Hero Section Stage)
--- Purpose: Top video background, eyebrow, headings, and scrolling marquee badges
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `hero_settings` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `eyebrow` VARCHAR(150) DEFAULT 'YOUR PROPERTY PARTNER IN PUNE',
-    `heading_line1` VARCHAR(255) DEFAULT 'Find Your Dream Home.',
-    `heading_line2` VARCHAR(255) DEFAULT 'Invest in Your Future',
-    `subtitle` VARCHAR(1000) DEFAULT 'Explore verified residential apartments, luxury villas, and high-yield commercial spaces across Pune with 0% brokerage and guaranteed builder pricing.',
-    `video_url` VARCHAR(1000) DEFAULT 'https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true',
-    `background_image` VARCHAR(500) NULL,
-    `primary_cta_text` VARCHAR(100) DEFAULT 'Explore Verified Properties',
-    `primary_cta_url` VARCHAR(255) DEFAULT '/buy',
-    `show_category_tabs` TINYINT(1) DEFAULT 1,
-    `show_search_card` TINYINT(1) DEFAULT 1,
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 22. HERO SETTINGS & TRUST BADGES (Containers 14 & 15: Hero Section Stage)
+    -- Purpose: Top video background, eyebrow, headings, and scrolling marquee badges
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `hero_settings` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `eyebrow` VARCHAR(150) DEFAULT 'YOUR PROPERTY PARTNER IN PUNE',
+        `heading_line1` VARCHAR(255) DEFAULT 'Find Your Dream Home.',
+        `heading_line2` VARCHAR(255) DEFAULT 'Invest in Your Future',
+        `subtitle` VARCHAR(1000) DEFAULT 'Explore verified residential apartments, luxury villas, and high-yield commercial spaces across Pune with 0% brokerage and guaranteed builder pricing.',
+        `video_url` VARCHAR(1000) DEFAULT 'https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true',
+        `background_image` VARCHAR(500) NULL,
+        `primary_cta_text` VARCHAR(100) DEFAULT 'Explore Verified Properties',
+        `primary_cta_url` VARCHAR(255) DEFAULT '/buy',
+        `show_category_tabs` TINYINT(1) DEFAULT 1,
+        `show_search_card` TINYINT(1) DEFAULT 1,
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `hero_trust_badges` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `badge_key` VARCHAR(50) NOT NULL UNIQUE,
-    `strong_text` VARCHAR(50) NOT NULL,
-    `label_text` VARCHAR(100) NOT NULL,
-    `icon_name` VARCHAR(50) DEFAULT 'ShieldCheck',
-    `display_order` INT DEFAULT 0,
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX `idx_badge_order` (`display_order`),
-    INDEX `idx_badge_active` (`is_active`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    CREATE TABLE IF NOT EXISTS `hero_trust_badges` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `badge_key` VARCHAR(50) NOT NULL UNIQUE,
+        `strong_text` VARCHAR(50) NOT NULL,
+        `label_text` VARCHAR(100) NOT NULL,
+        `icon_name` VARCHAR(50) DEFAULT 'ShieldCheck',
+        `display_order` INT DEFAULT 0,
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX `idx_badge_order` (`display_order`),
+        INDEX `idx_badge_active` (`is_active`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 23. CONTACT SETTINGS TABLE (Container 16: Home Contact Showcase)
--- Purpose: Full-width architectural contact section, office badge, and hotline
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `contact_settings` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `eyebrow` VARCHAR(100) DEFAULT 'GET IN TOUCH',
-    `title` VARCHAR(255) DEFAULT 'Connect With Our Property Advisors',
-    `card_eyebrow` VARCHAR(100) DEFAULT 'PUNE PROPERTY INVESTORS',
-    `card_title` VARCHAR(255) DEFAULT 'Start your Pune property journey today',
-    `card_subtitle` TEXT,
-    `office_location` VARCHAR(255) DEFAULT 'Gera Imperium Alpha, Kharadi',
-    `phone_number` VARCHAR(50) DEFAULT '+91 73981 74444',
-    `whatsapp_number` VARCHAR(50) DEFAULT '917398174444',
-    `background_image` VARCHAR(500) DEFAULT '/images/luxury-villa-bg.jpg',
-    `is_active` TINYINT(1) DEFAULT 1,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 23. CONTACT SETTINGS TABLE (Container 16: Home Contact Showcase)
+    -- Purpose: Full-width architectural contact section, office badge, and hotline
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `contact_settings` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `eyebrow` VARCHAR(100) DEFAULT 'GET IN TOUCH',
+        `title` VARCHAR(255) DEFAULT 'Connect With Our Property Advisors',
+        `card_eyebrow` VARCHAR(100) DEFAULT 'PUNE PROPERTY INVESTORS',
+        `card_title` VARCHAR(255) DEFAULT 'Start your Pune property journey today',
+        `card_subtitle` TEXT,
+        `office_location` VARCHAR(255) DEFAULT 'Gera Imperium Alpha, Kharadi',
+        `phone_number` VARCHAR(50) DEFAULT '+91 73981 74444',
+        `whatsapp_number` VARCHAR(50) DEFAULT '917398174444',
+        `background_image` VARCHAR(500) DEFAULT '/images/luxury-villa-bg.jpg',
+        `is_active` TINYINT(1) DEFAULT 1,
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- ------------------------------------------------------------------------------
--- 24. ADVERTISEMENT POPUP SETTINGS (Container 17: Floating Corner Video Reel)
--- Purpose: Controls floating mini video reel (delay, auto-mute, pinned video, status)
--- ------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `advertisement_popup_settings` (
-    `id` INT AUTO_INCREMENT PRIMARY KEY,
-    `is_enabled` TINYINT(1) DEFAULT 1,
-    `delay_seconds` INT DEFAULT 3,
-    `auto_mute` TINYINT(1) DEFAULT 1,
-    `source_type` VARCHAR(50) DEFAULT 'shorts',
-    `pinned_video_id` VARCHAR(100) NULL,
-    `pinned_title` VARCHAR(255) NULL,
-    `pinned_link` VARCHAR(255) DEFAULT '/shorts',
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    -- ------------------------------------------------------------------------------
+    -- 24. ADVERTISEMENT POPUP SETTINGS (Container 17: Floating Corner Video Reel)
+    -- Purpose: Controls floating mini video reel (delay, auto-mute, pinned video, status)
+    -- ------------------------------------------------------------------------------
+    CREATE TABLE IF NOT EXISTS `advertisement_popup_settings` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `is_enabled` TINYINT(1) DEFAULT 1,
+        `delay_seconds` INT DEFAULT 3,
+        `auto_mute` TINYINT(1) DEFAULT 1,
+        `source_type` VARCHAR(50) DEFAULT 'shorts',
+        `pinned_video_id` VARCHAR(100) NULL,
+        `pinned_title` VARCHAR(255) NULL,
+        `pinned_link` VARCHAR(255) DEFAULT '/shorts',
+        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
--- ==============================================================================
--- INITIAL SEED DATA (PRODUCTION BASELINE)
--- ==============================================================================
+    -- ==============================================================================
+    -- INITIAL SEED DATA (PRODUCTION BASELINE)
+    -- ==============================================================================
 
--- 1. Default Super Admin
-INSERT INTO `admins` (`name`, `email`, `password_hash`, `role`)
-VALUES (
-    'PPI Senior Administrator',
-    'admin@punepropertyinvestor.com',
-    '$2a$10$T8Zg8jS0G7i3mZ3K4l8L4.fP4B6P7w5r6v2u1q9Y2Z1W0X9Y8Z1W0',
-    'SUPER_ADMIN'
-) ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
+    -- 1. Default Super Admin
+    INSERT INTO `admins` (`name`, `email`, `password_hash`, `role`)
+    VALUES (
+        'PPI Senior Administrator',
+        'admin@punepropertyinvestor.com',
+        '$2a$10$T8Zg8jS0G7i3mZ3K4l8L4.fP4B6P7w5r6v2u1q9Y2Z1W0X9Y8Z1W0',
+        'SUPER_ADMIN'
+    ) ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
 
--- 2. Hero Section Settings (Container 14)
-INSERT INTO `hero_settings` (`id`, `eyebrow`, `heading_line1`, `heading_line2`, `subtitle`, `video_url`, `primary_cta_text`, `primary_cta_url`, `show_category_tabs`, `show_search_card`, `is_active`)
-VALUES (
-    1,
-    'YOUR PROPERTY PARTNER IN PUNE',
-    'Find Your Dream Home.',
-    'Invest in Your Future',
-    'Explore verified residential apartments, luxury villas, and high-yield commercial spaces across Pune with 0% brokerage and guaranteed builder pricing.',
-    'https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true',
-    'Explore Verified Properties',
-    '/buy',
-    1, 1, 1
-) ON DUPLICATE KEY UPDATE `id`=VALUES(`id`);
+    -- 2. Hero Section Settings (Container 14)
+    INSERT INTO `hero_settings` (`id`, `eyebrow`, `heading_line1`, `heading_line2`, `subtitle`, `video_url`, `primary_cta_text`, `primary_cta_url`, `show_category_tabs`, `show_search_card`, `is_active`)
+    VALUES (
+        1,
+        'YOUR PROPERTY PARTNER IN PUNE',
+        'Find Your Dream Home.',
+        'Invest in Your Future',
+        'Explore verified residential apartments, luxury villas, and high-yield commercial spaces across Pune with 0% brokerage and guaranteed builder pricing.',
+        'https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true',
+        'Explore Verified Properties',
+        '/buy',
+        1, 1, 1
+    ) ON DUPLICATE KEY UPDATE `id`=VALUES(`id`);
 
--- 3. Hero Trust Badges (Container 15 - Updated 6 Metrics)
-INSERT INTO `hero_trust_badges` (`id`, `badge_key`, `strong_text`, `label_text`, `icon_name`, `display_order`, `is_active`)
-VALUES
-(1, 'establishment', 'Since 2022', 'in Pune', 'ShieldCheck', 1, 1),
-(2, 'rating', '4.9/5', 'Client Rating', 'Star', 2, 1),
-(3, 'brokerage', '0%', 'Brokerage', 'CirclePercent', 3, 1),
-(4, 'happy-families', '20,000+', 'Happy Families', 'Users', 4, 1),
-(5, 'team-size', '200+', 'Team Size', 'Building2', 5, 1),
-(6, 'localities', '30+', 'Pune Localities', 'MapPin', 6, 1)
-ON DUPLICATE KEY UPDATE `strong_text`=VALUES(`strong_text`), `label_text`=VALUES(`label_text`);
+    -- 3. Hero Trust Badges (Container 15 - Updated 6 Metrics)
+    INSERT INTO `hero_trust_badges` (`id`, `badge_key`, `strong_text`, `label_text`, `icon_name`, `display_order`, `is_active`)
+    VALUES
+    (1, 'establishment', 'Since 2022', 'in Pune', 'ShieldCheck', 1, 1),
+    (2, 'rating', '4.9/5', 'Client Rating', 'Star', 2, 1),
+    (3, 'brokerage', '0%', 'Brokerage', 'CirclePercent', 3, 1),
+    (4, 'happy-families', '20,000+', 'Happy Families', 'Users', 4, 1),
+    (5, 'team-size', '200+', 'Team Size', 'Building2', 5, 1),
+    (6, 'localities', '30+', 'Pune Localities', 'MapPin', 6, 1)
+    ON DUPLICATE KEY UPDATE `strong_text`=VALUES(`strong_text`), `label_text`=VALUES(`label_text`);
 
--- 4. Trust Highlights (Container 10)
-INSERT INTO `trust_highlights` (`id`, `highlight_key`, `title`, `line1`, `line2`, `description`, `icon_name`, `display_order`, `is_active`)
-VALUES
-(1, 'trust', '100% TRUST', '100%', 'TRUST', 'Complete Transparency. Confident Decisions.', 'ShieldCheck', 1, 1),
-(2, 'brokerage', 'ZERO BROKERAGE', 'ZERO', 'BROKERAGE', 'No Brokerage. No Hidden Charges.', 'CirclePercent', 2, 1),
-(3, 'price', 'BEST LAUNCH PRICE', 'BEST LAUNCH', 'PRICE', 'Exclusive Launch Offers. Maximum Savings.', 'Sparkles', 3, 1)
-ON DUPLICATE KEY UPDATE `title`=VALUES(`title`);
+    -- 4. Trust Highlights (Container 10)
+    INSERT INTO `trust_highlights` (`id`, `highlight_key`, `title`, `line1`, `line2`, `description`, `icon_name`, `display_order`, `is_active`)
+    VALUES
+    (1, 'trust', '100% TRUST', '100%', 'TRUST', 'Complete Transparency. Confident Decisions.', 'ShieldCheck', 1, 1),
+    (2, 'brokerage', 'ZERO BROKERAGE', 'ZERO', 'BROKERAGE', 'No Brokerage. No Hidden Charges.', 'CirclePercent', 2, 1),
+    (3, 'price', 'BEST LAUNCH PRICE', 'BEST LAUNCH', 'PRICE', 'Exclusive Launch Offers. Maximum Savings.', 'Sparkles', 3, 1)
+    ON DUPLICATE KEY UPDATE `title`=VALUES(`title`);
 
--- 5. Trust Stats (Container 9)
-INSERT INTO `trust_stats` (`id`, `stat_key`, `label`, `target_value`, `suffix`, `icon_name`, `display_order`, `is_active`)
-VALUES
-(1, 'team-size', 'Team Size', 200, ' +', 'Users', 1, 1),
-(2, 'happy-clients', 'Happy Clients', 20000, ' +', 'UserRoundCheck', 2, 1),
-(3, 'site-visits', 'Site Visits', 10000, ' +', 'CarFront', 3, 1),
-(4, 'sqft-sold', 'Sq. Ft Sold Till Date', 900000, ' +', 'Building2', 4, 1),
-(5, 'zero-brokerage', 'Brokerage', 0, ' %', 'CirclePercent', 5, 1)
-ON DUPLICATE KEY UPDATE `target_value`=VALUES(`target_value`);
+    -- 5. Trust Stats (Container 9)
+    INSERT INTO `trust_stats` (`id`, `stat_key`, `label`, `target_value`, `suffix`, `icon_name`, `display_order`, `is_active`)
+    VALUES
+    (1, 'team-size', 'Team Size', 200, ' +', 'Users', 1, 1),
+    (2, 'happy-clients', 'Happy Clients', 20000, ' +', 'UserRoundCheck', 2, 1),
+    (3, 'site-visits', 'Site Visits', 10000, ' +', 'CarFront', 3, 1),
+    (4, 'sqft-sold', 'Sq. Ft Sold Till Date', 900000, ' +', 'Building2', 4, 1),
+    (5, 'zero-brokerage', 'Brokerage', 0, ' %', 'CirclePercent', 5, 1)
+    ON DUPLICATE KEY UPDATE `target_value`=VALUES(`target_value`);
 
--- 6. Workflow Steps (Container 8)
-INSERT INTO `workflow_steps` (`id`, `step_number`, `title`, `description`, `icon_name`, `is_active`, `display_order`)
-VALUES
-(1, 1, 'Select Property', 'Explore verified luxury properties and new launches that match your lifestyle and investment goals.', 'MapPin', 1, 1),
-(2, 2, 'Submit Your Enquiry', 'Tell us your preferred location, configuration, and budget for zero-brokerage VIP assistance.', 'FileText', 1, 2),
-(3, 3, 'Meet Our Expert', 'Receive unbiased advisory, accurate pricing comparisons, and tailored inventory recommendations.', 'Users', 1, 3),
-(4, 4, 'Visit Property', 'Experience curated private site walkthroughs with complimentary chauffeur pickup & drop.', 'Building2', 1, 4),
-(5, 5, 'Buy Property', 'Lock in inaugural launch privileges, early bird payment plans, and direct builder contracts.', 'KeyRound', 1, 5),
-(6, 6, 'Loan Assistance', 'Enjoy instant home loan pre-approvals and lowest interest rate negotiation across 20+ leading banks.', 'Landmark', 1, 6),
-(7, 7, 'Customer Support', 'Ongoing documentation, legal verification, agreement registration, and lifetime handover support.', 'Headset', 1, 7)
-ON DUPLICATE KEY UPDATE `title`=VALUES(`title`);
+    -- 6. Workflow Steps (Container 8)
+    INSERT INTO `workflow_steps` (`id`, `step_number`, `title`, `description`, `icon_name`, `is_active`, `display_order`)
+    VALUES
+    (1, 1, 'Select Property', 'Explore verified luxury properties and new launches that match your lifestyle and investment goals.', 'MapPin', 1, 1),
+    (2, 2, 'Submit Your Enquiry', 'Tell us your preferred location, configuration, and budget for zero-brokerage VIP assistance.', 'FileText', 1, 2),
+    (3, 3, 'Meet Our Expert', 'Receive unbiased advisory, accurate pricing comparisons, and tailored inventory recommendations.', 'Users', 1, 3),
+    (4, 4, 'Visit Property', 'Experience curated private site walkthroughs with complimentary chauffeur pickup & drop.', 'Building2', 1, 4),
+    (5, 5, 'Buy Property', 'Lock in inaugural launch privileges, early bird payment plans, and direct builder contracts.', 'KeyRound', 1, 5),
+    (6, 6, 'Loan Assistance', 'Enjoy instant home loan pre-approvals and lowest interest rate negotiation across 20+ leading banks.', 'Landmark', 1, 6),
+    (7, 7, 'Customer Support', 'Ongoing documentation, legal verification, agreement registration, and lifetime handover support.', 'Headset', 1, 7)
+    ON DUPLICATE KEY UPDATE `title`=VALUES(`title`);
 
--- 7. Developer Partners (Container 7)
-INSERT INTO `developers` (`id`, `name`, `domain`, `logo_url`, `website`, `phone`, `email`, `description`)
-VALUES
-(1, 'Godrej Properties', 'godrejproperties.com', '/images/logos/godrej.svg', 'https://www.godrejproperties.com', '+91 22 6169 8500', 'contact@godrejproperties.com', 'One of India\'s most trusted real estate developers bringing 125-year legacy of excellence to Pune.'),
-(2, 'VTP Realty', 'vtprealty.in', '/images/logos/vtp.png', 'https://www.vtprealty.in', '+91 20 6710 5555', 'sales@vtprealty.in', 'Leading Pune-based developer known for Maximum Livable Area (MLA) designs and integrated townships.'),
-(3, 'Kolte-Patil Developers', 'koltepatil.com', '/images/logos/kolte-patil.jpg', 'https://www.koltepatil.com', '+91 20 6622 4000', 'marketing@koltepatil.com', 'Pioneering developer behind iconic projects and 400-acre Life Republic township in Pune.'),
-(4, 'Sobha Limited', 'sobha.com', '/images/logos/sobha.png', 'https://www.sobha.com', '+91 80 4646 4500', 'enquiry@sobha.com', 'Renowned for backward integrated craftsmanship and German engineering quality standards.'),
-(5, 'Shapoorji Pallonji', 'shapoorjirealestate.com', '/images/logos/shapoorji.svg', 'https://www.shapoorjirealestate.com', '+91 22 6749 0000', 'info@shapoorji.com', '150-year engineering heritage delivering premium homes and smart Joyville communities in Pune.'),
-(6, 'Lodha Group', 'lodhagroup.com', '/images/logos/lodha.png', 'https://www.lodhagroup.in', '+91 22 6133 4400', 'sales@lodhagroup.com', 'India\'s premier luxury developer crafting world-class residences and the 100-acre Belmondo reserve.'),
-(7, 'Kohinoor Group', 'kohinoorpune.com', '/images/logos/kohinoor.png', 'https://www.kohinoorpune.com', '+91 20 6764 1818', 'sales@kohinoorpune.com', 'Sada Sukhi Raho philosophy with 30+ years of trust across prime residential micro-markets in Pune.'),
-(8, 'K Raheja Corp', 'krahejacorp.com', '/images/logos/kraheja.jpg', 'https://www.krahejacorp.com', '+91 22 2656 4000', 'contact@krahejacorp.com', 'Pioneers in luxury hospitality, Grade-A IT parks, and ultra-premium residential towers.')
-ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
+    -- 7. Developer Partners (Container 7)
+    INSERT INTO `developers` (`id`, `name`, `domain`, `logo_url`, `website`, `phone`, `email`, `description`)
+    VALUES
+    (1, 'Godrej Properties', 'godrejproperties.com', '/images/logos/godrej.svg', 'https://www.godrejproperties.com', '+91 22 6169 8500', 'contact@godrejproperties.com', 'One of India\'s most trusted real estate developers bringing 125-year legacy of excellence to Pune.'),
+    (2, 'VTP Realty', 'vtprealty.in', '/images/logos/vtp.png', 'https://www.vtprealty.in', '+91 20 6710 5555', 'sales@vtprealty.in', 'Leading Pune-based developer known for Maximum Livable Area (MLA) designs and integrated townships.'),
+    (3, 'Kolte-Patil Developers', 'koltepatil.com', '/images/logos/kolte-patil.jpg', 'https://www.koltepatil.com', '+91 20 6622 4000', 'marketing@koltepatil.com', 'Pioneering developer behind iconic projects and 400-acre Life Republic township in Pune.'),
+    (4, 'Sobha Limited', 'sobha.com', '/images/logos/sobha.png', 'https://www.sobha.com', '+91 80 4646 4500', 'enquiry@sobha.com', 'Renowned for backward integrated craftsmanship and German engineering quality standards.'),
+    (5, 'Shapoorji Pallonji', 'shapoorjirealestate.com', '/images/logos/shapoorji.svg', 'https://www.shapoorjirealestate.com', '+91 22 6749 0000', 'info@shapoorji.com', '150-year engineering heritage delivering premium homes and smart Joyville communities in Pune.'),
+    (6, 'Lodha Group', 'lodhagroup.com', '/images/logos/lodha.png', 'https://www.lodhagroup.in', '+91 22 6133 4400', 'sales@lodhagroup.com', 'India\'s premier luxury developer crafting world-class residences and the 100-acre Belmondo reserve.'),
+    (7, 'Kohinoor Group', 'kohinoorpune.com', '/images/logos/kohinoor.png', 'https://www.kohinoorpune.com', '+91 20 6764 1818', 'sales@kohinoorpune.com', 'Sada Sukhi Raho philosophy with 30+ years of trust across prime residential micro-markets in Pune.'),
+    (8, 'K Raheja Corp', 'krahejacorp.com', '/images/logos/kraheja.jpg', 'https://www.krahejacorp.com', '+91 22 2656 4000', 'contact@krahejacorp.com', 'Pioneers in luxury hospitality, Grade-A IT parks, and ultra-premium residential towers.')
+    ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
 
--- 8. Customer Testimonials (Container 12)
-INSERT INTO `testimonials` (`id`, `name`, `role`, `location`, `rating`, `text`, `avatar_url`, `project_name`, `display_order`, `is_active`)
-VALUES
-(1, 'Vikram Malhotra', 'First-time Homebuyer', 'Kharadi, Pune', 5, 'PPI helped us secure our dream 3 BHK in Kharadi with zero brokerage and guided us through transparent builder negotiations. Truly exceptional service.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', 'Panchshil Towers', 1, 1),
-(2, 'Dr. Ananya Deshmukh', 'Luxury Villa Buyer', 'Baner, Pune', 5, 'Their in-depth knowledge of Baner-Balewadi developments and swift loan coordination made the whole buying journey completely stress-free.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', 'VTP Earth One', 2, 1),
-(3, 'Rajesh & Sunita Kulkarni', 'NRI Property Investor', 'Hinjewadi, Pune', 5, 'Investing from Dubai was seamless. The PPI team arranged live video walkthroughs, verified RERA documentation, and provided accurate rental yield projections.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', 'Godrej Woodsville', 3, 1),
-(4, 'Amitesh Sengupta', 'Tech Entrepreneur', 'Wakad, Pune', 5, 'Honest advisory without sales pressure. Got pre-launch pricing and complete assistance right up to registration day.', 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80', 'Kohinoor Courtyard', 4, 1)
-ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
+    -- 8. Customer Testimonials (Container 12)
+    INSERT INTO `testimonials` (`id`, `name`, `role`, `location`, `rating`, `text`, `avatar_url`, `project_name`, `display_order`, `is_active`)
+    VALUES
+    (1, 'Vikram Malhotra', 'First-time Homebuyer', 'Kharadi, Pune', 5, 'PPI helped us secure our dream 3 BHK in Kharadi with zero brokerage and guided us through transparent builder negotiations. Truly exceptional service.', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', 'Panchshil Towers', 1, 1),
+    (2, 'Dr. Ananya Deshmukh', 'Luxury Villa Buyer', 'Baner, Pune', 5, 'Their in-depth knowledge of Baner-Balewadi developments and swift loan coordination made the whole buying journey completely stress-free.', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', 'VTP Earth One', 2, 1),
+    (3, 'Rajesh & Sunita Kulkarni', 'NRI Property Investor', 'Hinjewadi, Pune', 5, 'Investing from Dubai was seamless. The PPI team arranged live video walkthroughs, verified RERA documentation, and provided accurate rental yield projections.', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', 'Godrej Woodsville', 3, 1),
+    (4, 'Amitesh Sengupta', 'Tech Entrepreneur', 'Wakad, Pune', 5, 'Honest advisory without sales pressure. Got pre-launch pricing and complete assistance right up to registration day.', 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80', 'Kohinoor Courtyard', 4, 1)
+    ON DUPLICATE KEY UPDATE `name`=VALUES(`name`);
 
--- 9. Contact Settings (Container 16)
-INSERT INTO `contact_settings` (`id`, `eyebrow`, `title`, `card_eyebrow`, `card_title`, `card_subtitle`, `office_location`, `phone_number`, `whatsapp_number`, `background_image`, `is_active`)
-VALUES (
-    1,
-    'GET IN TOUCH',
-    'Connect With Our Property Advisors',
-    'PUNE PROPERTY INVESTORS',
-    'Start your Pune property journey today',
-    'Complete the form and get a personalized list of verified properties within 24 hours.',
-    'Gera Imperium Alpha, Kharadi',
-    '+91 73981 74444',
-    '917398174444',
-    '/images/luxury-villa-bg.jpg',
-    1
-) ON DUPLICATE KEY UPDATE `id`=VALUES(`id`);
+    -- 9. Contact Settings (Container 16)
+    INSERT INTO `contact_settings` (`id`, `eyebrow`, `title`, `card_eyebrow`, `card_title`, `card_subtitle`, `office_location`, `phone_number`, `whatsapp_number`, `background_image`, `is_active`)
+    VALUES (
+        1,
+        'GET IN TOUCH',
+        'Connect With Our Property Advisors',
+        'PUNE PROPERTY INVESTORS',
+        'Start your Pune property journey today',
+        'Complete the form and get a personalized list of verified properties within 24 hours.',
+        'Gera Imperium Alpha, Kharadi',
+        '+91 73981 74444',
+        '917398174444',
+        '/images/luxury-villa-bg.jpg',
+        1
+    ) ON DUPLICATE KEY UPDATE `id`=VALUES(`id`);
 
--- 10. Advertisement Popup Settings (Container 17)
-INSERT INTO `advertisement_popup_settings` (`id`, `is_enabled`, `delay_seconds`, `auto_mute`, `source_type`, `pinned_video_id`, `pinned_title`, `pinned_link`)
-VALUES (
-    1,
-    1,
-    3,
-    1,
-    'shorts',
-    NULL,
-    'Featured Property Reel',
-    '/shorts'
-) ON DUPLICATE KEY UPDATE `id`=VALUES(`id`);
+    -- 10. Advertisement Popup Settings (Container 17)
+    INSERT INTO `advertisement_popup_settings` (`id`, `is_enabled`, `delay_seconds`, `auto_mute`, `source_type`, `pinned_video_id`, `pinned_title`, `pinned_link`)
+    VALUES (
+        1,
+        1,
+        3,
+        1,
+        'shorts',
+        NULL,
+        'Featured Property Reel',
+        '/shorts'
+    ) ON DUPLICATE KEY UPDATE `id`=VALUES(`id`);
 
--- 11. Advertisements Sidebar (Container 11 - Including user-requested shorts)
-INSERT INTO `advertisements` (`id`, `title`, `eyebrow`, `type`, `description`, `video_id`, `video_url`, `image_url`, `button_text`, `button_url`, `display_order`, `is_active`)
-VALUES
-(1, 'Explore Our Featured Property', 'FEATURED PROPERTY', 'video', 'Watch the property video and discover your next home in Pune.', 'PRCOvxoYAzo', 'https://www.youtube.com/watch?v=PRCOvxoYAzo', 'https://img.youtube.com/vi/PRCOvxoYAzo/hqdefault.jpg', 'Explore Properties', '/properties', 1, 1),
-(2, 'Discover Pune Real Estate', 'WATCH ON YOUTUBE', 'video', 'Watch our property video and explore real estate opportunities.', 'Dyb_iyhg-MU', 'https://www.youtube.com/watch?v=Dyb_iyhg-MU', 'https://img.youtube.com/vi/Dyb_iyhg-MU/hqdefault.jpg', 'Watch on YouTube', '/properties', 2, 1),
-(3, 'Exclusive Property Tour', 'FEATURED SHORT', 'video', 'Discover verified residential luxury living in Pune with zero brokerage.', '6EGZJ-RtTqs', 'https://www.youtube.com/shorts/6EGZJ-RtTqs', 'https://img.youtube.com/vi/6EGZJ-RtTqs/hqdefault.jpg', 'Watch Reel', '/shorts', 3, 1)
-ON DUPLICATE KEY UPDATE `title`=VALUES(`title`);
+    -- 11. Advertisements Sidebar (Container 11 - Including user-requested shorts)
+    INSERT INTO `advertisements` (`id`, `title`, `eyebrow`, `type`, `description`, `video_id`, `video_url`, `image_url`, `button_text`, `button_url`, `display_order`, `is_active`)
+    VALUES
+    (1, 'Explore Our Featured Property', 'FEATURED PROPERTY', 'video', 'Watch the property video and discover your next home in Pune.', 'PRCOvxoYAzo', 'https://www.youtube.com/watch?v=PRCOvxoYAzo', 'https://img.youtube.com/vi/PRCOvxoYAzo/hqdefault.jpg', 'Explore Properties', '/properties', 1, 1),
+    (2, 'Discover Pune Real Estate', 'WATCH ON YOUTUBE', 'video', 'Watch our property video and explore real estate opportunities.', 'Dyb_iyhg-MU', 'https://www.youtube.com/watch?v=Dyb_iyhg-MU', 'https://img.youtube.com/vi/Dyb_iyhg-MU/hqdefault.jpg', 'Watch on YouTube', '/properties', 2, 1),
+    (3, 'Exclusive Property Tour', 'FEATURED SHORT', 'video', 'Discover verified residential luxury living in Pune with zero brokerage.', '6EGZJ-RtTqs', 'https://www.youtube.com/shorts/6EGZJ-RtTqs', 'https://img.youtube.com/vi/6EGZJ-RtTqs/hqdefault.jpg', 'Watch Reel', '/shorts', 3, 1)
+    ON DUPLICATE KEY UPDATE `title`=VALUES(`title`);
+
+    -- --------------------------------------------------------------------------
+    -- 12. CHAROLI MASTER INVENTORY (Complete 55 Properties & 110 Floor Plans)
+    -- ------------------------------------------------------------------------------
+    -- ==============================================================================
+    -- PUNE PROPERTY INVESTORS - COMPLETE CHAROLI MASTER INVENTORY SEED
+    -- Total Projects & Properties: 55
+    -- Total Floor Plans & Configurations: 110
+    -- ==============================================================================
+    
+    START TRANSACTION;
+    
+    -- --------------------------------------------------------------------------
+    -- 1. MASTER PROJECTS (55 Projects)
+    -- --------------------------------------------------------------------------
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-pwc-miami', 'PWC Miami', 'pwc-miami', 'Pride Group', 'Charoli, Pune', 'Charoli', '₹91 Lac - ₹2.96 Cr', 'Under Construction', 'Published', '[2, 3, 4.5]', '27-Dec; 28-Dec', 0, 'https://www.addressofchoice.com/aoc_assets/elevation/77423/1755334750_Miami_ele1_1.jpeg', 'Premium residential property PWC Miami by Pride Group located in Charoli, Pune. Offering spacious 785-2260 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-pwc-boston', 'PWC Boston', 'pwc-boston', 'Pride Group', 'Charoli, Pune', 'Charoli', '₹76 Lac', 'Under Construction', 'Published', '[2]', 'Under Construction', 0, 'https://i.imhvh.com/asset/img/project/boston_by_pride_world_city_1.jpg', 'Premium residential property PWC Boston by Pride Group located in Charoli, Pune. Offering spacious 673-726 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-pwc-wellington', 'PWC Wellington', 'pwc-wellington', 'Pride Group', 'Charoli, Pune', 'Charoli', '₹1.18 Cr - ₹1.28 Cr', 'Under Construction', 'Published', '[3]', '26-Dec', 0, 'https://im.proptiger.com/1/3237367/6/wellington-c-d-elevation-145925484.jpeg?height=768&width=1336', 'Premium residential property PWC Wellington by Pride Group located in Charoli, Pune. Offering spacious 1056-1156 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-pwc-montreal', 'PWC Montreal', 'pwc-montreal', 'Pride Group', 'Charoli, Pune', 'Charoli', '₹2.37 Cr', 'Under Construction', 'Published', '[4]', '27-Dec', 0, 'https://static.squareyards.com/resources/images/pune/project-image/pride-world-city-montreal-project-project-large-image1-3573.jpg?aio=w-724%3Bh-350%3Bcrop%3B', 'Premium residential property PWC Montreal by Pride Group located in Charoli, Pune. Offering spacious 1919-1949 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-radiance', 'Radiance', 'radiance', 'Shridhar Associates', 'Charoli, Pune', 'Charoli', '₹38.4 Lac - ₹63.45 Lac', 'Under Construction', 'Published', '[1, 2]', 'Dec-27', 0, 'https://storage.googleapis.com/townplanmap.appspot.com/rera_projects/P52100077825/photo_1.jpg', 'Premium residential property Radiance by Shridhar Associates located in Charoli, Pune. Offering spacious 472-811 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-river-nest', 'River Nest', 'river-nest', 'Amarnath Group', 'Charoli, Pune', 'Charoli', '₹52 Lac - ₹81 Lac', 'Under Construction', 'Published', '[2, 3]', 'Mar 27.', 0, 'https://www.beyondwalls.com/_next/image?q=75&url=https%3A%2F%2Fportalassets.beyondwalls.com%2Fproject-assets%2Friver-nest-building-a-wing-b%2Fgallery%2Fgallery-0%2FSr0mi4y20iSj4TfRdcAl5c0r2sTDJrko8mdQcFhE.webp&w=1920', 'Premium residential property River Nest by Amarnath Group located in Charoli, Pune. Offering spacious 635-945 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-radhe-anantam', 'Radhe Anantam', 'radhe-anantam', 'Radhe Group', 'Charoli, Pune', 'Charoli', '₹72 Lac - ₹77 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Radhe Anantam by Radhe Group located in Charoli, Pune. Offering spacious 687-1033 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-kamalraj-akshardham', 'Kamalraj Akshardham', 'kamalraj-akshardham', 'Kamalraj Group', 'Charoli, Pune', 'Charoli', '₹68 Lac - ₹1.69 Cr', 'Under Construction', 'Published', '[2, 2.5, 3]', 'Dec 26.', 0, 'https://www.kamalrajproperties.com/wp-content/uploads/2025/03/09-1-scaled.jpg', 'Premium residential property Kamalraj Akshardham by Kamalraj Group located in Charoli, Pune. Offering spacious 754-2152 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-topaz', 'Topaz', 'topaz', 'Aakar Realties', 'Charoli, Pune', 'Charoli', '₹60 Lac - ₹92 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 30.', 0, 'https://assets.zyrosite.com/tVe1h7wfLWdv4Yuk/screenshot-2026-03-11-at-6.57.30a-pm-t2HK0ILwxILsTOWp.png', 'Premium residential property Topaz by Aakar Realties located in Charoli, Pune. Offering spacious 702-990 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-sai-ananta', 'Sai Ananta', 'sai-ananta', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹76 Lac - ₹1.06 Cr', 'Under Construction', 'Published', '[2, 3]', 'Dec 31.', 0, 'https://housing-images.n7net.in/4f2250e8/3c39c02d0b4d932dd17b53da4974423f/v0/large/shree_sai_ananta-charholi_budruk-pune-shree_venkateshwara_group.png', 'Premium residential property Sai Ananta by To be confirmed located in Charoli, Pune. Offering spacious 850-1135 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-shaligram-green-stone', 'Shaligram Green Stone', 'shaligram-green-stone', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹78 Lac - ₹1.05 Cr', 'Under Construction', 'Published', '[2, 3]', 'Dec-29', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Shaligram Green Stone by To be confirmed located in Charoli, Pune. Offering spacious 800-1150 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-pionner-lumina', 'Pionner Lumina', 'pionner-lumina', 'Charoli Landmark Developers', 'Charoli, Pune', 'Charoli', '₹60 Lac - ₹74 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Pionner Lumina by Charoli Landmark Developers located in Charoli, Pune. Offering spacious 668-980 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-keshav-tathastu-ii', 'Keshav Tathastu II', 'keshav-tathastu-ii', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹48 Lac - ₹81 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 27.; Dec-27', 0, 'https://housing-images.n7net.in/4f2250e8/cc6bb230edca9a8aafbbc3e0ba9bfc2d/v0/large/keshav_tathastu_phase_ii-charholi_budruk-pune-keshav_group.jpeg', 'Premium residential property Keshav Tathastu II by To be confirmed located in Charoli, Pune. Offering spacious 670-1101 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-keshav-tathastu-iii', 'Keshav Tathastu III', 'keshav-tathastu-iii', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹58 Lac - ₹84 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Keshav Tathastu III by To be confirmed located in Charoli, Pune. Offering spacious 771-1135 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-raahi-kasturi', 'Raahi Kasturi', 'raahi-kasturi', 'Raahi Properties', 'Charoli, Pune', 'Charoli', '₹5 Lac - ₹55 Lac', 'Under Construction', 'Published', '[2, 2.5]', 'June 27.', 0, 'https://dynamic.realestateindia.com/proj_images/project42412/proj_img-42412_1-770x400.jpeg', 'Premium residential property Raahi Kasturi by Raahi Properties located in Charoli, Pune. Offering spacious 629-706 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-river-breeza', 'River Breeza', 'river-breeza', 'N.K. Buildcon', 'Charoli, Pune', 'Charoli', '₹53 Lac', 'Under Construction', 'Published', '[2]', 'Dec 26.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property River Breeza by N.K. Buildcon located in Charoli, Pune. Offering spacious 693 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-prism-city-blue', 'Prism City Blue', 'prism-city-blue', 'Swastik Buildtech / Swastik Group', 'Charoli, Pune', 'Charoli', '₹59 Lac - ₹1.18 Cr', 'Under Construction', 'Published', '[2, 4]', 'Dec 29.', 0, 'https://prismcityblue.com/image/prism-city-blue-gallery-1.webp', 'Premium residential property Prism City Blue by Swastik Buildtech / Swastik Group located in Charoli, Pune. Offering spacious 695-1375 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-prism-city-sky-life', 'Prism City Sky Life', 'prism-city-sky-life', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹72 Lac - ₹95 Lac', 'Under Construction', 'Published', '[2, 3, 5]', 'Dec 27.; Dec-28', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Prism City Sky Life by To be confirmed located in Charoli, Pune. Offering spacious 772-1973 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-bhosale-icon', 'Bhosale Icon', 'bhosale-icon', 'Bhosale Properties / Bhosale Housing', 'Charoli, Pune', 'Charoli', '₹48 Lac - ₹49 Lac', 'Under Construction', 'Published', '[2]', 'Dec 26.', 0, 'https://static.squareyards.com/resources/images/pune/project-image/bhosale-icon-project-project-large-image1-9624.jpg?aio=w-520%3Bh-260%3Bcrop%3B', 'Premium residential property Bhosale Icon by Bhosale Properties / Bhosale Housing located in Charoli, Pune. Offering spacious 677-694 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-matoshree-aradhyam', 'Matoshree Aradhyam', 'matoshree-aradhyam', 'Matoshri Properties', 'Charoli, Pune', 'Charoli', '₹44 Lac - ₹66 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 27.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Matoshree Aradhyam by Matoshri Properties located in Charoli, Pune. Offering spacious 631-906 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-ved-krushnrang', 'Ved KrushnRang', 'ved-krushnrang', 'Krushnarang Realities', 'Charoli, Pune', 'Charoli', '₹57 Lac - ₹69 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://www.krushnarang.com/assets/img/ved/2.jpg', 'Premium residential property Ved KrushnRang by Krushnarang Realities located in Charoli, Pune. Offering spacious 661-847 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-shubh-elara', 'Shubh Elara', 'shubh-elara', 'Shubh Matoshri Associates', 'Charoli, Pune', 'Charoli', '₹55 Lac - ₹65 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://static.squareyards.com/resources/images/pune/project-image/shubh-elara-project-apartment-exteriors1-7317.jpg?aio=w-300%3Bh-300%3Bfill%3B', 'Premium residential property Shubh Elara by Shubh Matoshri Associates located in Charoli, Pune. Offering spacious 658-783 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-rkl-shivpuram', 'RKL Shivpuram', 'rkl-shivpuram', 'Lunkad Vishwa Developers', 'Charoli, Pune', 'Charoli', '₹57 Lac - ₹75 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec-27; Apr 27.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property RKL Shivpuram by Lunkad Vishwa Developers located in Charoli, Pune. Offering spacious 611-935 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-austin-tower', 'Austin Tower', 'austin-tower', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹54 Lac - ₹70 Lac', 'Ready to Move', 'Published', '[2, 3]', 'RTM', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Austin Tower by To be confirmed located in Charoli, Pune. Offering spacious 651-850 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-santiago-genesis', 'SANTIAGO GENESIS', 'santiago-genesis', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹66 Lac - ₹1.29 Cr', 'Under Construction', 'Published', '[2, 3, 4]', 'Dec 2027.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property SANTIAGO GENESIS by To be confirmed located in Charoli, Pune. Offering spacious 712-1498 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-marvel-mangalam', 'Marvel Mangalam', 'marvel-mangalam', 'D.R. Gavhane Legacy', 'Charoli, Pune', 'Charoli', '₹47 Lac - ₹71 Lac', 'Under Construction', 'Published', '[2, 2.5, 3]', 'Dec 2027.', 0, 'https://static.squareyards.com/resources/images/pune/project-image/dr-gavhane-destination-mangalam-marvel-project-project-large-image1-9785.jpg', 'Premium residential property Marvel Mangalam by D.R. Gavhane Legacy located in Charoli, Pune. Offering spacious 647-973 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-ivory-heights', 'Ivory Heights', 'ivory-heights', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹48 Lac - ₹73 Lac', 'Under Construction', 'Published', '[2, 2.5, 3]', 'June 27.; Dec 2026.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Ivory Heights by To be confirmed located in Charoli, Pune. Offering spacious 617-890 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-midas-city', 'Midas City', 'midas-city', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹63 Lac - ₹97 Lac', 'Under Construction', 'Published', '[2, 2.5, 3, 4]', 'Dec-30; Dec-29', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Midas City by To be confirmed located in Charoli, Pune. Offering spacious 703-1153 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-sankalp-hilife', 'Sankalp Hilife', 'sankalp-hilife', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹64 Lac - ₹79 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 27.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Sankalp Hilife by To be confirmed located in Charoli, Pune. Offering spacious 716-937 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-shilpkaar-heritage', 'Shilpkaar Heritage', 'shilpkaar-heritage', 'Shilpkaar Buildcon', 'Charoli, Pune', 'Charoli', '₹82 Lac - ₹99 Lac', 'Under Construction', 'Published', '[2, 2.5, 3]', 'Dec 26.', 0, 'https://assets.nobroker.in/media/building/8a9fad8396000aed0196002765300a57/images/8a9fad8396000aed0196002765300a57_project_image_J3bHiQlECN1749204800739.jpg', 'Premium residential property Shilpkaar Heritage by Shilpkaar Buildcon located in Charoli, Pune. Offering spacious 827-1042 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-bhosale-galaxy', 'Bhosale Galaxy', 'bhosale-galaxy', 'Bhosale Properties / Bhosale Housing', 'Charoli, Pune', 'Charoli', '₹46 Lac - ₹47 Lac', 'Under Construction', 'Published', '[2]', 'Dec 27.', 0, 'https://housing-images.n7net.in/4f2250e8/ffbb4fa3c86be6ffcc155b5069e2f2ac/v0/large/bhosale_galaxy-charholi_budruk-pune-bhosale_properties_llp.jpeg', 'Premium residential property Bhosale Galaxy by Bhosale Properties / Bhosale Housing located in Charoli, Pune. Offering spacious 605-617 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-vision-24degree', 'Vision 24Degree', 'vision-24degree', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹68 Lac - ₹1.33 Cr', 'Under Construction', 'Published', '[2, 2.5, 3, 4]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Vision 24Degree by To be confirmed located in Charoli, Pune. Offering spacious 757-1510 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-sankalp-sierra', 'Sankalp Sierra', 'sankalp-sierra', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹82 Lac - ₹1.26 Cr', 'Under Construction', 'Published', '[2, 3, 4]', '2028 Dec.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Sankalp Sierra by To be confirmed located in Charoli, Pune. Offering spacious 870-1311 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-mountain-crest', 'Mountain Crest', 'mountain-crest', 'Winsomesk Builders', 'Charoli, Pune', 'Charoli', '₹1.04 Cr - ₹1.34 Cr', 'Under Construction', 'Published', '[2, 3]', '28-Dec; Jan-2025.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Mountain Crest by Winsomesk Builders located in Charoli, Pune. Offering spacious 832-1463 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-96-arrcade', '96 Arrcade', '96-arrcade', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹47 Lac - ₹70 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 27.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property 96 Arrcade by To be confirmed located in Charoli, Pune. Offering spacious 654-922 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-the-hallmark', 'THE Hallmark', 'the-hallmark', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹66 Lac - ₹1 Cr', 'Under Construction', 'Published', '[2, 3]', 'Dec 29.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property THE Hallmark by To be confirmed located in Charoli, Pune. Offering spacious 760-1175 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-infini-jagtap-city', 'Infini Jagtap City', 'infini-jagtap-city', 'Infini Group', 'Charoli, Pune', 'Charoli', '₹73 Lac - ₹77 Lac', 'Under Construction', 'Published', '[2, 3]', 'July 28.', 0, 'https://somanirealtors.com/_next/image?q=75&url=https%3A%2F%2Fsomaninew.s3.ap-south-1.amazonaws.com%2Fimages%2F1758692764100_3.png&w=1920', 'Premium residential property Infini Jagtap City by Infini Group located in Charoli, Pune. Offering spacious 764-977 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-spring-valley', 'Spring Valley', 'spring-valley', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹65 Lac - ₹78 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 26.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Spring Valley by To be confirmed located in Charoli, Pune. Offering spacious 748-981 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-jefro-kingstown', 'JEFRO KINGSTOWN', 'jefro-kingstown', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹60 Lac', 'Under Construction', 'Published', '[2]', '27-Oct', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property JEFRO KINGSTOWN by To be confirmed located in Charoli, Pune. Offering spacious 709 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-royal-keys', 'ROYAL KEYS', 'royal-keys', 'Keys Reality', 'Charoli, Pune', 'Charoli', '₹52 Lac - ₹65 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property ROYAL KEYS by Keys Reality located in Charoli, Pune. Offering spacious 709-886 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-marina-heights', 'Marina Heights', 'marina-heights', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹47 Lac - ₹55.68 Lac', 'Under Construction', 'Published', '[2]', 'Dec-26', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Marina Heights by To be confirmed located in Charoli, Pune. Offering spacious 614-725 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-skymount', 'Skymount', 'skymount', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹64 Lac', 'Under Construction', 'Published', '[2]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Skymount by To be confirmed located in Charoli, Pune. Offering spacious 702 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-rajvi-evara', 'Rajvi Evara', 'rajvi-evara', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹56 Lac - ₹75 Lac', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Rajvi Evara by To be confirmed located in Charoli, Pune. Offering spacious 706-911 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-kk-maples', 'KK Maples', 'kk-maples', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹56 Lac - ₹80 Lac', 'Under Construction', 'Published', '[2, 3]', 'May29.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property KK Maples by To be confirmed located in Charoli, Pune. Offering spacious 672-943 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-mountain-jewel', 'Mountain Jewel', 'mountain-jewel', 'GVMG Developers', 'Charoli, Pune', 'Charoli', '₹92 Lac - ₹1.48 Cr', 'Under Construction', 'Published', '[2, 3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Mountain Jewel by GVMG Developers located in Charoli, Pune. Offering spacious 1000-1700 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-nandanvan', 'Nandanvan', 'nandanvan', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹75 Lac', 'Under Construction', 'Published', '[3]', 'Dec 27.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Nandanvan by To be confirmed located in Charoli, Pune. Offering spacious 968-983 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-prism-city-sky', 'Prism City (Sky)', 'prism-city-sky', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹1.3 Cr - ₹10.7 Cr', 'Under Construction', 'Published', '[3, 4]', 'Dec-28', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Prism City (Sky) by To be confirmed located in Charoli, Pune. Offering spacious 1129-1347 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-radhe-shlok', 'Radhe Shlok', 'radhe-shlok', 'Shruti Realty', 'Charoli, Pune', 'Charoli', '₹74 Lac - ₹76 Lac', 'Under Construction', 'Published', '[3]', 'Sep 27.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Radhe Shlok by Shruti Realty located in Charoli, Pune. Offering spacious 1016-1041 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-prism-city-yellow', 'Prism City Yellow', 'prism-city-yellow', 'Swastik Buildtech / Swastik Group', 'Charoli, Pune', 'Charoli', '₹77 Lac - ₹88 Lac', 'Under Construction', 'Published', '[3]', 'Mar 26.', 0, 'https://imgcdn.houssed.com/assets/Files/Projects/11245/Project%20Image/2297a727b813f6bc22ce7574db8da96b.webp', 'Premium residential property Prism City Yellow by Swastik Buildtech / Swastik Group located in Charoli, Pune. Offering spacious 891-1022 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-prism-city-green', 'Prism City Green', 'prism-city-green', 'Swastik Buildtech / Swastik Group', 'Charoli, Pune', 'Charoli', '₹1.09 Cr - ₹1.21 Cr', 'Under Construction', 'Published', '[3, 4]', 'Mar 26.', 0, 'https://cityair.in/project/maharera/images/P52100053211/swastik-prism-city-green-project-tower-view9-8663.jpg', 'Premium residential property Prism City Green by Swastik Buildtech / Swastik Group located in Charoli, Pune. Offering spacious 1262-1409 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-skyways-pratham', 'Skyways Pratham', 'skyways-pratham', 'M/s Malhar Promoters and Land Developers', 'Charoli, Pune', 'Charoli', '₹80 Lac', 'Under Construction', 'Published', '[3]', '26-Dec', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Skyways Pratham by M/s Malhar Promoters and Land Developers located in Charoli, Pune. Offering spacious 999 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-santiago-skymont', 'Santiago Skymont', 'santiago-skymont', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹80 Lac', 'Under Construction', 'Published', '[3]', 'Dec 28.', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Santiago Skymont by To be confirmed located in Charoli, Pune. Offering spacious 903 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-prismcity-sky-duplex', 'PrismCity(Sky Duplex)', 'prismcity-sky-duplex', 'Charoli Landmark Developers', 'Charoli, Pune', 'Charoli', '₹1.84 Cr', 'Under Construction', 'Published', '[4, 5]', 'Dec-28', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property PrismCity(Sky Duplex) by Charoli Landmark Developers located in Charoli, Pune. Offering spacious 1884-1973 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-mari-gold', 'Mari Gold', 'mari-gold', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹1.4 Cr', 'Under Construction', 'Published', '[]', 'Dec-26', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Mari Gold by To be confirmed located in Charoli, Pune. Offering spacious 1000 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    INSERT INTO `projects` (`id`,`name`,`slug`,`developer`,`location`,`locality`,`price`,`status`,`publication_status`,`configurations`,`possession_date`,`featured`,`image`,`description`) VALUES ('charoli-shivtirth-villas', 'Shivtirth Villas', 'shivtirth-villas', 'To be confirmed', 'Charoli, Pune', 'Charoli', '₹1.15 Cr', 'Ready to Move', 'Published', '[]', 'RTM', 0, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Premium residential property Shivtirth Villas by To be confirmed located in Charoli, Pune. Offering spacious 1400 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `configurations`=VALUES(`configurations`), `possession_date`=VALUES(`possession_date`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    
+    -- --------------------------------------------------------------------------
+    -- 2. MASTER PROPERTIES (55 Properties)
+    -- --------------------------------------------------------------------------
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-pwc-miami', 'pwc-miami', 'PWC Miami', 'Pride Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹91 Lac - ₹2.96 Cr', 9100000, '[2, 3, 4.5]', '785-2260 sq.ft.', 'Under Construction', '27-Dec; 28-Dec', 0, 0, 0, 1, 'Under Construction', 'https://www.addressofchoice.com/aoc_assets/elevation/77423/1755334750_Miami_ele1_1.jpeg', '["https://www.addressofchoice.com/aoc_assets/elevation/77423/1755334750_Miami_ele1_1.jpeg"]', 'Premium residential property PWC Miami by Pride Group located in Charoli, Pune. Offering spacious 785-2260 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-pwc-boston', 'pwc-boston', 'PWC Boston', 'Pride Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹76 Lac', 7600000, '[2]', '673-726 sq.ft.', 'Under Construction', 'Under Construction', 0, 0, 0, 1, 'Under Construction', 'https://i.imhvh.com/asset/img/project/boston_by_pride_world_city_1.jpg', '["https://i.imhvh.com/asset/img/project/boston_by_pride_world_city_1.jpg"]', 'Premium residential property PWC Boston by Pride Group located in Charoli, Pune. Offering spacious 673-726 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-pwc-wellington', 'pwc-wellington', 'PWC Wellington', 'Pride Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹1.18 Cr - ₹1.28 Cr', 11800000, '[3]', '1056-1156 sq.ft.', 'Under Construction', '26-Dec', 0, 0, 0, 1, 'Under Construction', 'https://im.proptiger.com/1/3237367/6/wellington-c-d-elevation-145925484.jpeg?height=768&width=1336', '["https://im.proptiger.com/1/3237367/6/wellington-c-d-elevation-145925484.jpeg?height=768&width=1336"]', 'Premium residential property PWC Wellington by Pride Group located in Charoli, Pune. Offering spacious 1056-1156 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-pwc-montreal', 'pwc-montreal', 'PWC Montreal', 'Pride Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹2.37 Cr', 23700000, '[4]', '1919-1949 sq.ft.', 'Under Construction', '27-Dec', 0, 0, 0, 1, 'Under Construction', 'https://static.squareyards.com/resources/images/pune/project-image/pride-world-city-montreal-project-project-large-image1-3573.jpg?aio=w-724%3Bh-350%3Bcrop%3B', '["https://static.squareyards.com/resources/images/pune/project-image/pride-world-city-montreal-project-project-large-image1-3573.jpg?aio=w-724%3Bh-350%3Bcrop%3B"]', 'Premium residential property PWC Montreal by Pride Group located in Charoli, Pune. Offering spacious 1919-1949 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-radiance', 'radiance', 'Radiance', 'Shridhar Associates', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹38.4 Lac - ₹63.45 Lac', 3840000, '[1, 2]', '472-811 sq.ft.', 'Under Construction', 'Dec-27', 0, 0, 0, 1, 'Under Construction', 'https://storage.googleapis.com/townplanmap.appspot.com/rera_projects/P52100077825/photo_1.jpg', '["https://storage.googleapis.com/townplanmap.appspot.com/rera_projects/P52100077825/photo_1.jpg"]', 'Premium residential property Radiance by Shridhar Associates located in Charoli, Pune. Offering spacious 472-811 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-river-nest', 'river-nest', 'River Nest', 'Amarnath Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹52 Lac - ₹81 Lac', 5200000, '[2, 3]', '635-945 sq.ft.', 'Under Construction', 'Mar 27.', 0, 0, 0, 1, 'Under Construction', 'https://www.beyondwalls.com/_next/image?q=75&url=https%3A%2F%2Fportalassets.beyondwalls.com%2Fproject-assets%2Friver-nest-building-a-wing-b%2Fgallery%2Fgallery-0%2FSr0mi4y20iSj4TfRdcAl5c0r2sTDJrko8mdQcFhE.webp&w=1920', '["https://www.beyondwalls.com/_next/image?q=75&url=https%3A%2F%2Fportalassets.beyondwalls.com%2Fproject-assets%2Friver-nest-building-a-wing-b%2Fgallery%2Fgallery-0%2FSr0mi4y20iSj4TfRdcAl5c0r2sTDJrko8mdQcFhE.webp&w=1920"]', 'Premium residential property River Nest by Amarnath Group located in Charoli, Pune. Offering spacious 635-945 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-radhe-anantam', 'radhe-anantam', 'Radhe Anantam', 'Radhe Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹72 Lac - ₹77 Lac', 7200000, '[2, 3]', '687-1033 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Radhe Anantam by Radhe Group located in Charoli, Pune. Offering spacious 687-1033 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-kamalraj-akshardham', 'kamalraj-akshardham', 'Kamalraj Akshardham', 'Kamalraj Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹68 Lac - ₹1.69 Cr', 6800000, '[2, 2.5, 3]', '754-2152 sq.ft.', 'Under Construction', 'Dec 26.', 0, 0, 0, 1, 'Under Construction', 'https://www.kamalrajproperties.com/wp-content/uploads/2025/03/09-1-scaled.jpg', '["https://www.kamalrajproperties.com/wp-content/uploads/2025/03/09-1-scaled.jpg"]', 'Premium residential property Kamalraj Akshardham by Kamalraj Group located in Charoli, Pune. Offering spacious 754-2152 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-topaz', 'topaz', 'Topaz', 'Aakar Realties', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹60 Lac - ₹92 Lac', 6000000, '[2, 3]', '702-990 sq.ft.', 'Under Construction', 'Dec 30.', 0, 0, 0, 1, 'Under Construction', 'https://assets.zyrosite.com/tVe1h7wfLWdv4Yuk/screenshot-2026-03-11-at-6.57.30a-pm-t2HK0ILwxILsTOWp.png', '["https://assets.zyrosite.com/tVe1h7wfLWdv4Yuk/screenshot-2026-03-11-at-6.57.30a-pm-t2HK0ILwxILsTOWp.png"]', 'Premium residential property Topaz by Aakar Realties located in Charoli, Pune. Offering spacious 702-990 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-sai-ananta', 'sai-ananta', 'Sai Ananta', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹76 Lac - ₹1.06 Cr', 7600000, '[2, 3]', '850-1135 sq.ft.', 'Under Construction', 'Dec 31.', 0, 0, 0, 1, 'Under Construction', 'https://housing-images.n7net.in/4f2250e8/3c39c02d0b4d932dd17b53da4974423f/v0/large/shree_sai_ananta-charholi_budruk-pune-shree_venkateshwara_group.png', '["https://housing-images.n7net.in/4f2250e8/3c39c02d0b4d932dd17b53da4974423f/v0/large/shree_sai_ananta-charholi_budruk-pune-shree_venkateshwara_group.png"]', 'Premium residential property Sai Ananta by To be confirmed located in Charoli, Pune. Offering spacious 850-1135 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-shaligram-green-stone', 'shaligram-green-stone', 'Shaligram Green Stone', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹78 Lac - ₹1.05 Cr', 7800000, '[2, 3]', '800-1150 sq.ft.', 'Under Construction', 'Dec-29', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Shaligram Green Stone by To be confirmed located in Charoli, Pune. Offering spacious 800-1150 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-pionner-lumina', 'pionner-lumina', 'Pionner Lumina', 'Charoli Landmark Developers', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹60 Lac - ₹74 Lac', 6000000, '[2, 3]', '668-980 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Pionner Lumina by Charoli Landmark Developers located in Charoli, Pune. Offering spacious 668-980 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-keshav-tathastu-ii', 'keshav-tathastu-ii', 'Keshav Tathastu II', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹48 Lac - ₹81 Lac', 4800000, '[2, 3]', '670-1101 sq.ft.', 'Under Construction', 'Dec 27.; Dec-27', 0, 0, 0, 1, 'Under Construction', 'https://housing-images.n7net.in/4f2250e8/cc6bb230edca9a8aafbbc3e0ba9bfc2d/v0/large/keshav_tathastu_phase_ii-charholi_budruk-pune-keshav_group.jpeg', '["https://housing-images.n7net.in/4f2250e8/cc6bb230edca9a8aafbbc3e0ba9bfc2d/v0/large/keshav_tathastu_phase_ii-charholi_budruk-pune-keshav_group.jpeg"]', 'Premium residential property Keshav Tathastu II by To be confirmed located in Charoli, Pune. Offering spacious 670-1101 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-keshav-tathastu-iii', 'keshav-tathastu-iii', 'Keshav Tathastu III', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹58 Lac - ₹84 Lac', 5800000, '[2, 3]', '771-1135 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Keshav Tathastu III by To be confirmed located in Charoli, Pune. Offering spacious 771-1135 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-raahi-kasturi', 'raahi-kasturi', 'Raahi Kasturi', 'Raahi Properties', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹5 Lac - ₹55 Lac', 500000, '[2, 2.5]', '629-706 sq.ft.', 'Under Construction', 'June 27.', 0, 0, 0, 1, 'Under Construction', 'https://dynamic.realestateindia.com/proj_images/project42412/proj_img-42412_1-770x400.jpeg', '["https://dynamic.realestateindia.com/proj_images/project42412/proj_img-42412_1-770x400.jpeg"]', 'Premium residential property Raahi Kasturi by Raahi Properties located in Charoli, Pune. Offering spacious 629-706 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-river-breeza', 'river-breeza', 'River Breeza', 'N.K. Buildcon', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹53 Lac', 5300000, '[2]', '693 sq.ft.', 'Under Construction', 'Dec 26.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property River Breeza by N.K. Buildcon located in Charoli, Pune. Offering spacious 693 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-prism-city-blue', 'prism-city-blue', 'Prism City Blue', 'Swastik Buildtech / Swastik Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹59 Lac - ₹1.18 Cr', 5900000, '[2, 4]', '695-1375 sq.ft.', 'Under Construction', 'Dec 29.', 0, 0, 0, 1, 'Under Construction', 'https://prismcityblue.com/image/prism-city-blue-gallery-1.webp', '["https://prismcityblue.com/image/prism-city-blue-gallery-1.webp"]', 'Premium residential property Prism City Blue by Swastik Buildtech / Swastik Group located in Charoli, Pune. Offering spacious 695-1375 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-prism-city-sky-life', 'prism-city-sky-life', 'Prism City Sky Life', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹72 Lac - ₹95 Lac', 7200000, '[2, 3, 5]', '772-1973 sq.ft.', 'Under Construction', 'Dec 27.; Dec-28', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Prism City Sky Life by To be confirmed located in Charoli, Pune. Offering spacious 772-1973 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-bhosale-icon', 'bhosale-icon', 'Bhosale Icon', 'Bhosale Properties / Bhosale Housing', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹48 Lac - ₹49 Lac', 4800000, '[2]', '677-694 sq.ft.', 'Under Construction', 'Dec 26.', 0, 0, 0, 1, 'Under Construction', 'https://static.squareyards.com/resources/images/pune/project-image/bhosale-icon-project-project-large-image1-9624.jpg?aio=w-520%3Bh-260%3Bcrop%3B', '["https://static.squareyards.com/resources/images/pune/project-image/bhosale-icon-project-project-large-image1-9624.jpg?aio=w-520%3Bh-260%3Bcrop%3B"]', 'Premium residential property Bhosale Icon by Bhosale Properties / Bhosale Housing located in Charoli, Pune. Offering spacious 677-694 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-matoshree-aradhyam', 'matoshree-aradhyam', 'Matoshree Aradhyam', 'Matoshri Properties', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹44 Lac - ₹66 Lac', 4400000, '[2, 3]', '631-906 sq.ft.', 'Under Construction', 'Dec 27.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Matoshree Aradhyam by Matoshri Properties located in Charoli, Pune. Offering spacious 631-906 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-ved-krushnrang', 'ved-krushnrang', 'Ved KrushnRang', 'Krushnarang Realities', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹57 Lac - ₹69 Lac', 5700000, '[2, 3]', '661-847 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://www.krushnarang.com/assets/img/ved/2.jpg', '["https://www.krushnarang.com/assets/img/ved/2.jpg"]', 'Premium residential property Ved KrushnRang by Krushnarang Realities located in Charoli, Pune. Offering spacious 661-847 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-shubh-elara', 'shubh-elara', 'Shubh Elara', 'Shubh Matoshri Associates', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹55 Lac - ₹65 Lac', 5500000, '[2, 3]', '658-783 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://static.squareyards.com/resources/images/pune/project-image/shubh-elara-project-apartment-exteriors1-7317.jpg?aio=w-300%3Bh-300%3Bfill%3B', '["https://static.squareyards.com/resources/images/pune/project-image/shubh-elara-project-apartment-exteriors1-7317.jpg?aio=w-300%3Bh-300%3Bfill%3B"]', 'Premium residential property Shubh Elara by Shubh Matoshri Associates located in Charoli, Pune. Offering spacious 658-783 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-rkl-shivpuram', 'rkl-shivpuram', 'RKL Shivpuram', 'Lunkad Vishwa Developers', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹57 Lac - ₹75 Lac', 5700000, '[2, 3]', '611-935 sq.ft.', 'Under Construction', 'Dec-27; Apr 27.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property RKL Shivpuram by Lunkad Vishwa Developers located in Charoli, Pune. Offering spacious 611-935 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-austin-tower', 'austin-tower', 'Austin Tower', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹54 Lac - ₹70 Lac', 5400000, '[2, 3]', '651-850 sq.ft.', 'Ready to Move', 'RTM', 0, 0, 0, 1, 'Ready to Move', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Austin Tower by To be confirmed located in Charoli, Pune. Offering spacious 651-850 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-santiago-genesis', 'santiago-genesis', 'SANTIAGO GENESIS', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹66 Lac - ₹1.29 Cr', 6600000, '[2, 3, 4]', '712-1498 sq.ft.', 'Under Construction', 'Dec 2027.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property SANTIAGO GENESIS by To be confirmed located in Charoli, Pune. Offering spacious 712-1498 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-marvel-mangalam', 'marvel-mangalam', 'Marvel Mangalam', 'D.R. Gavhane Legacy', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹47 Lac - ₹71 Lac', 4700000, '[2, 2.5, 3]', '647-973 sq.ft.', 'Under Construction', 'Dec 2027.', 0, 0, 0, 1, 'Under Construction', 'https://static.squareyards.com/resources/images/pune/project-image/dr-gavhane-destination-mangalam-marvel-project-project-large-image1-9785.jpg', '["https://static.squareyards.com/resources/images/pune/project-image/dr-gavhane-destination-mangalam-marvel-project-project-large-image1-9785.jpg"]', 'Premium residential property Marvel Mangalam by D.R. Gavhane Legacy located in Charoli, Pune. Offering spacious 647-973 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-ivory-heights', 'ivory-heights', 'Ivory Heights', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹48 Lac - ₹73 Lac', 4800000, '[2, 2.5, 3]', '617-890 sq.ft.', 'Under Construction', 'June 27.; Dec 2026.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Ivory Heights by To be confirmed located in Charoli, Pune. Offering spacious 617-890 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-midas-city', 'midas-city', 'Midas City', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹63 Lac - ₹97 Lac', 6300000, '[2, 2.5, 3, 4]', '703-1153 sq.ft.', 'Under Construction', 'Dec-30; Dec-29', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Midas City by To be confirmed located in Charoli, Pune. Offering spacious 703-1153 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-sankalp-hilife', 'sankalp-hilife', 'Sankalp Hilife', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹64 Lac - ₹79 Lac', 6400000, '[2, 3]', '716-937 sq.ft.', 'Under Construction', 'Dec 27.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Sankalp Hilife by To be confirmed located in Charoli, Pune. Offering spacious 716-937 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-shilpkaar-heritage', 'shilpkaar-heritage', 'Shilpkaar Heritage', 'Shilpkaar Buildcon', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹82 Lac - ₹99 Lac', 8200000, '[2, 2.5, 3]', '827-1042 sq.ft.', 'Under Construction', 'Dec 26.', 0, 0, 0, 1, 'Under Construction', 'https://assets.nobroker.in/media/building/8a9fad8396000aed0196002765300a57/images/8a9fad8396000aed0196002765300a57_project_image_J3bHiQlECN1749204800739.jpg', '["https://assets.nobroker.in/media/building/8a9fad8396000aed0196002765300a57/images/8a9fad8396000aed0196002765300a57_project_image_J3bHiQlECN1749204800739.jpg"]', 'Premium residential property Shilpkaar Heritage by Shilpkaar Buildcon located in Charoli, Pune. Offering spacious 827-1042 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-bhosale-galaxy', 'bhosale-galaxy', 'Bhosale Galaxy', 'Bhosale Properties / Bhosale Housing', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹46 Lac - ₹47 Lac', 4600000, '[2]', '605-617 sq.ft.', 'Under Construction', 'Dec 27.', 0, 0, 0, 1, 'Under Construction', 'https://housing-images.n7net.in/4f2250e8/ffbb4fa3c86be6ffcc155b5069e2f2ac/v0/large/bhosale_galaxy-charholi_budruk-pune-bhosale_properties_llp.jpeg', '["https://housing-images.n7net.in/4f2250e8/ffbb4fa3c86be6ffcc155b5069e2f2ac/v0/large/bhosale_galaxy-charholi_budruk-pune-bhosale_properties_llp.jpeg"]', 'Premium residential property Bhosale Galaxy by Bhosale Properties / Bhosale Housing located in Charoli, Pune. Offering spacious 605-617 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-vision-24degree', 'vision-24degree', 'Vision 24Degree', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹68 Lac - ₹1.33 Cr', 6800000, '[2, 2.5, 3, 4]', '757-1510 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Vision 24Degree by To be confirmed located in Charoli, Pune. Offering spacious 757-1510 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-sankalp-sierra', 'sankalp-sierra', 'Sankalp Sierra', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹82 Lac - ₹1.26 Cr', 8200000, '[2, 3, 4]', '870-1311 sq.ft.', 'Under Construction', '2028 Dec.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Sankalp Sierra by To be confirmed located in Charoli, Pune. Offering spacious 870-1311 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-mountain-crest', 'mountain-crest', 'Mountain Crest', 'Winsomesk Builders', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹1.04 Cr - ₹1.34 Cr', 10400000, '[2, 3]', '832-1463 sq.ft.', 'Under Construction', '28-Dec; Jan-2025.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Mountain Crest by Winsomesk Builders located in Charoli, Pune. Offering spacious 832-1463 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-96-arrcade', '96-arrcade', '96 Arrcade', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹47 Lac - ₹70 Lac', 4700000, '[2, 3]', '654-922 sq.ft.', 'Under Construction', 'Dec 27.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property 96 Arrcade by To be confirmed located in Charoli, Pune. Offering spacious 654-922 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-the-hallmark', 'the-hallmark', 'THE Hallmark', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹66 Lac - ₹1 Cr', 6600000, '[2, 3]', '760-1175 sq.ft.', 'Under Construction', 'Dec 29.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property THE Hallmark by To be confirmed located in Charoli, Pune. Offering spacious 760-1175 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-infini-jagtap-city', 'infini-jagtap-city', 'Infini Jagtap City', 'Infini Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹73 Lac - ₹77 Lac', 7300000, '[2, 3]', '764-977 sq.ft.', 'Under Construction', 'July 28.', 0, 0, 0, 1, 'Under Construction', 'https://somanirealtors.com/_next/image?q=75&url=https%3A%2F%2Fsomaninew.s3.ap-south-1.amazonaws.com%2Fimages%2F1758692764100_3.png&w=1920', '["https://somanirealtors.com/_next/image?q=75&url=https%3A%2F%2Fsomaninew.s3.ap-south-1.amazonaws.com%2Fimages%2F1758692764100_3.png&w=1920"]', 'Premium residential property Infini Jagtap City by Infini Group located in Charoli, Pune. Offering spacious 764-977 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-spring-valley', 'spring-valley', 'Spring Valley', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹65 Lac - ₹78 Lac', 6500000, '[2, 3]', '748-981 sq.ft.', 'Under Construction', 'Dec 26.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Spring Valley by To be confirmed located in Charoli, Pune. Offering spacious 748-981 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-jefro-kingstown', 'jefro-kingstown', 'JEFRO KINGSTOWN', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹60 Lac', 6000000, '[2]', '709 sq.ft.', 'Under Construction', '27-Oct', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property JEFRO KINGSTOWN by To be confirmed located in Charoli, Pune. Offering spacious 709 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-royal-keys', 'royal-keys', 'ROYAL KEYS', 'Keys Reality', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹52 Lac - ₹65 Lac', 5200000, '[2, 3]', '709-886 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property ROYAL KEYS by Keys Reality located in Charoli, Pune. Offering spacious 709-886 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-marina-heights', 'marina-heights', 'Marina Heights', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹47 Lac - ₹55.68 Lac', 4700000, '[2]', '614-725 sq.ft.', 'Under Construction', 'Dec-26', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Marina Heights by To be confirmed located in Charoli, Pune. Offering spacious 614-725 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-skymount', 'skymount', 'Skymount', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹64 Lac', 6400000, '[2]', '702 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Skymount by To be confirmed located in Charoli, Pune. Offering spacious 702 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-rajvi-evara', 'rajvi-evara', 'Rajvi Evara', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹56 Lac - ₹75 Lac', 5600000, '[2, 3]', '706-911 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Rajvi Evara by To be confirmed located in Charoli, Pune. Offering spacious 706-911 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-kk-maples', 'kk-maples', 'KK Maples', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹56 Lac - ₹80 Lac', 5600000, '[2, 3]', '672-943 sq.ft.', 'Under Construction', 'May29.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property KK Maples by To be confirmed located in Charoli, Pune. Offering spacious 672-943 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-mountain-jewel', 'mountain-jewel', 'Mountain Jewel', 'GVMG Developers', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹92 Lac - ₹1.48 Cr', 9200000, '[2, 3]', '1000-1700 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Mountain Jewel by GVMG Developers located in Charoli, Pune. Offering spacious 1000-1700 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-nandanvan', 'nandanvan', 'Nandanvan', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹75 Lac', 7500000, '[3]', '968-983 sq.ft.', 'Under Construction', 'Dec 27.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Nandanvan by To be confirmed located in Charoli, Pune. Offering spacious 968-983 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-prism-city-sky', 'prism-city-sky', 'Prism City (Sky)', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹1.3 Cr - ₹10.7 Cr', 13000000, '[3, 4]', '1129-1347 sq.ft.', 'Under Construction', 'Dec-28', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Prism City (Sky) by To be confirmed located in Charoli, Pune. Offering spacious 1129-1347 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-radhe-shlok', 'radhe-shlok', 'Radhe Shlok', 'Shruti Realty', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹74 Lac - ₹76 Lac', 7400000, '[3]', '1016-1041 sq.ft.', 'Under Construction', 'Sep 27.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Radhe Shlok by Shruti Realty located in Charoli, Pune. Offering spacious 1016-1041 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-prism-city-yellow', 'prism-city-yellow', 'Prism City Yellow', 'Swastik Buildtech / Swastik Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹77 Lac - ₹88 Lac', 7700000, '[3]', '891-1022 sq.ft.', 'Under Construction', 'Mar 26.', 0, 0, 0, 1, 'Under Construction', 'https://imgcdn.houssed.com/assets/Files/Projects/11245/Project%20Image/2297a727b813f6bc22ce7574db8da96b.webp', '["https://imgcdn.houssed.com/assets/Files/Projects/11245/Project%20Image/2297a727b813f6bc22ce7574db8da96b.webp"]', 'Premium residential property Prism City Yellow by Swastik Buildtech / Swastik Group located in Charoli, Pune. Offering spacious 891-1022 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-prism-city-green', 'prism-city-green', 'Prism City Green', 'Swastik Buildtech / Swastik Group', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹1.09 Cr - ₹1.21 Cr', 10900000, '[3, 4]', '1262-1409 sq.ft.', 'Under Construction', 'Mar 26.', 0, 0, 0, 1, 'Under Construction', 'https://cityair.in/project/maharera/images/P52100053211/swastik-prism-city-green-project-tower-view9-8663.jpg', '["https://cityair.in/project/maharera/images/P52100053211/swastik-prism-city-green-project-tower-view9-8663.jpg"]', 'Premium residential property Prism City Green by Swastik Buildtech / Swastik Group located in Charoli, Pune. Offering spacious 1262-1409 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-skyways-pratham', 'skyways-pratham', 'Skyways Pratham', 'M/s Malhar Promoters and Land Developers', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹80 Lac', 8000000, '[3]', '999 sq.ft.', 'Under Construction', '26-Dec', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Skyways Pratham by M/s Malhar Promoters and Land Developers located in Charoli, Pune. Offering spacious 999 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-santiago-skymont', 'santiago-skymont', 'Santiago Skymont', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹80 Lac', 8000000, '[3]', '903 sq.ft.', 'Under Construction', 'Dec 28.', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Santiago Skymont by To be confirmed located in Charoli, Pune. Offering spacious 903 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-prismcity-sky-duplex', 'prismcity-sky-duplex', 'PrismCity(Sky Duplex)', 'Charoli Landmark Developers', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Apartment', 'buy', '₹1.84 Cr', 18400000, '[4, 5]', '1884-1973 sq.ft.', 'Under Construction', 'Dec-28', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property PrismCity(Sky Duplex) by Charoli Landmark Developers located in Charoli, Pune. Offering spacious 1884-1973 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-mari-gold', 'mari-gold', 'Mari Gold', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Villa', 'buy', '₹1.4 Cr', 14000000, '[]', '1000 sq.ft.', 'Under Construction', 'Dec-26', 0, 0, 0, 1, 'Under Construction', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Mari Gold by To be confirmed located in Charoli, Pune. Offering spacious 1000 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    INSERT INTO `properties` (`id`,`slug`,`title`,`developer`,`location`,`locality`,`city`,`property_category`,`property_type`,`purpose`,`price`,`numeric_price`,`bhk`,`area`,`status`,`possession`,`is_new_launch`,`is_featured`,`is_trending`,`verified`,`badge`,`image`,`images`,`description`) VALUES ('charoli-shivtirth-villas', 'shivtirth-villas', 'Shivtirth Villas', 'To be confirmed', 'Charoli, Pune', 'Charoli', 'Pune', 'residential', 'Villa', 'buy', '₹1.15 Cr', 11500000, '[]', '1400 sq.ft.', 'Ready to Move', 'RTM', 0, 0, 0, 1, 'Ready to Move', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85"]', 'Premium residential property Shivtirth Villas by To be confirmed located in Charoli, Pune. Offering spacious 1400 sq.ft. configurations with modern architecture.') ON DUPLICATE KEY UPDATE `title`=VALUES(`title`), `developer`=VALUES(`developer`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `bhk`=VALUES(`bhk`), `area`=VALUES(`area`), `status`=VALUES(`status`), `possession`=VALUES(`possession`), `image`=VALUES(`image`), `images`=VALUES(`images`), `description`=VALUES(`description`);
+    
+    -- --------------------------------------------------------------------------
+    -- 3. FLOOR PLANS & CONFIGURATIONS (110 Floor Plans)
+    -- --------------------------------------------------------------------------
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-miami-fp-001', 'charoli-pwc-miami', 'PWC Miami', '2 BHK - 785 to 795 sq.ft', '2 BHK', '2 BHK', 'Carpet: 785 to 795 sq.ft; Price: 91 Lacs to 93 lacs', 785, '91 Lacs to 93 lacs', 'As provided in source', 'Possession: 27-Dec; Land parcel: 10; Towers: 9; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-miami-fp-002', 'charoli-pwc-miami', 'PWC Miami', '3BHK - 1472 - 1488 sq.ft', '3BHK', '3BHK BHK', 'Carpet: 1472 - 1488 sq.ft; Price: 1.76 -1.95 cr', 1472, '1.76 -1.95 cr', 'As provided in source', 'Possession: 28-Dec; Land parcel: 10; Towers: 9; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-miami-fp-003', 'charoli-pwc-miami', 'PWC Miami', '3BHK (L) - 1059 to 1070 sq.ft', '3BHK (L)', '3BHK BHK', 'Carpet: 1059 to 1070 sq.ft; Price: 1.20 - 1.23 cr', 1059, '1.20 - 1.23 cr', 'As provided in source', 'Possession: 28-Dec; Land parcel: 10; Towers: 9; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-miami-fp-004', 'charoli-pwc-miami', 'PWC Miami', '3BHK ( XL) - 1160 sq.ft', '3BHK ( XL)', '3BHK BHK', 'Carpet: 1160 sq.ft; Price: 1.34-1.37 cr', 1160, '1.34-1.37 cr', 'As provided in source', 'Possession: 28-Dec; Land parcel: 10; Towers: 9; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-miami-fp-005', 'charoli-pwc-miami', 'PWC Miami', '4.5 BHK - 2260 sq.ft', '4.5 BHK', '4.5 BHK', 'Carpet: 2260 sq.ft; Price: 2.74 - 2.96 cr', 2260, '2.74 - 2.96 cr', 'As provided in source', 'Possession: 28-Dec; Land parcel: 10; Towers: 9; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-boston-fp-006', 'charoli-pwc-boston', 'PWC Boston', '2 BHK - 673 - 726 sq.ft', '2 BHK', '2 BHK', 'Carpet: 673 - 726 sq.ft; Price: 69.99 - 76 Lacs', 673, '69.99 - 76 Lacs', 'As provided in source', 'Possession: Under Construction; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-wellington-fp-007', 'charoli-pwc-wellington', 'PWC Wellington', '3 BHK ( L) - 1056 sq.ft', '3 BHK ( L)', '3 BHK', 'Carpet: 1056 sq.ft; Price: 1.16- 1.18 CR', 1056, '1.16- 1.18 CR', 'As provided in source', 'Possession: 26-Dec; Land parcel: 12; Towers: 14; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-wellington-fp-008', 'charoli-pwc-wellington', 'PWC Wellington', '3 BHK ( XL) - 1156 sq.ft', '3 BHK ( XL)', '3 BHK', 'Carpet: 1156 sq.ft; Price: 1.26 - 1.28 cr', 1156, '1.26 - 1.28 cr', 'As provided in source', 'Possession: 26-Dec; Land parcel: 12; Towers: 14; Storeys: 3+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pwc-montreal-fp-009', 'charoli-pwc-montreal', 'PWC Montreal', '4BHKDuplex - 1919 - 1949 sq.ft', '4BHKDuplex', '4BHKDuplex BHK', 'Carpet: 1919 - 1949 sq.ft; Price: 2.37 Cr onwards', 1919, '2.37 Cr onwards', 'As provided in source', 'Possession: 27-Dec; Land parcel: 8; Towers: 10; Storeys: 3+28', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-radiance-fp-010', 'charoli-radiance', 'Radiance', '1 BHK - 472 sq.ft', '1 BHK', '1 BHK', 'Carpet: 472 sq.ft; Price: 38.40 Lacs', 472, '38.40 Lacs', 'As provided in source', 'Possession: Dec-27; Land parcel: 30 Guntha; Towers: 1; Storeys: G+13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-radiance-fp-011', 'charoli-radiance', 'Radiance', '2 BHK - 795 - 811 sq.ft', '2 BHK', '2 BHK', 'Carpet: 795 - 811 sq.ft; Price: 62.20 L -63.45 Lacs', 795, '62.20 L -63.45 Lacs', 'As provided in source', 'Possession: Dec-27; Land parcel: 30 Guntha; Towers: 1; Storeys: G+13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-river-nest-fp-012', 'charoli-river-nest', 'River Nest', '2 BHK - 635 sq.ft', '2 BHK', '2 BHK', 'Carpet: 635 sq.ft; Price: 52 Lacs', 635, '52 Lacs', 'As provided in source', 'Possession: Mar 27.; Land parcel: 9 Acre; Towers: 7; Storeys: B+G+22', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-river-nest-fp-013', 'charoli-river-nest', 'River Nest', '3 BHK - 945 sq.ft', '3 BHK', '3 BHK', 'Carpet: 945 sq.ft; Price: 78 Lacs - 81 Lacs', 945, '78 Lacs - 81 Lacs', 'As provided in source', 'Possession: Mar 27.; Land parcel: 9 Acre; Towers: 7; Storeys: B+G+22', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-radhe-anantam-fp-014', 'charoli-radhe-anantam', 'Radhe Anantam', '2 BHK - 687 - 720 sq.ft', '2 BHK', '2 BHK', 'Carpet: 687 - 720 sq.ft; Price: 53 L - 56 L', 687, '53 L - 56 L', 'As provided in source', 'Possession: Dec 28.; Land parcel: 3 Acre; Towers: 4; Storeys: B+G+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-radhe-anantam-fp-015', 'charoli-radhe-anantam', 'Radhe Anantam', '3 BHK - 956 - 1033 sq.ft', '3 BHK', '3 BHK', 'Carpet: 956 - 1033 sq.ft; Price: 72 Lacs - 77 Lacs', 956, '72 Lacs - 77 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 3 Acre; Towers: 4; Storeys: B+G+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-kamalraj-akshardham-fp-016', 'charoli-kamalraj-akshardham', 'Kamalraj Akshardham', '2 BHK - 754 - 826 sq.ft', '2 BHK', '2 BHK', 'Carpet: 754 - 826 sq.ft; Price: 63 - 68 Lacs', 754, '63 - 68 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 2.1 Acre; Towers: 3; Storeys: G+13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-kamalraj-akshardham-fp-017', 'charoli-kamalraj-akshardham', 'Kamalraj Akshardham', '2.5 BHK - 1009 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 1009 sq.ft; Price: 83 Lacs', 1009, '83 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 2.1 Acre; Towers: 3; Storeys: G+13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-kamalraj-akshardham-fp-018', 'charoli-kamalraj-akshardham', 'Kamalraj Akshardham', '3 BHK - 1019 - 1162 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1019 - 1162 sq.ft; Price: 83 Lacs - 94 Lacs', 1019, '83 Lacs - 94 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 2.1 Acre; Towers: 3; Storeys: G+13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-kamalraj-akshardham-fp-019', 'charoli-kamalraj-akshardham', 'Kamalraj Akshardham', '3 BHK Pent House - 2152 sq.ft', '3 BHK Pent House', '3 BHK', 'Carpet: 2152 sq.ft; Price: 1.69 Cr', 2152, '1.69 Cr', 'As provided in source', 'Possession: Dec 26.; Land parcel: 2.1 Acre; Towers: 3; Storeys: G+13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-topaz-fp-020', 'charoli-topaz', 'Topaz', '2 BHK - 702 - 789 sq.ft', '2 BHK', '2 BHK', 'Carpet: 702 - 789 sq.ft; Price: 60 Lacs - 72 Lacs', 702, '60 Lacs - 72 Lacs', 'As provided in source', 'Possession: Dec 30.; Land parcel: 6.5 Acre; Towers: 4; Storeys: B +G+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-topaz-fp-021', 'charoli-topaz', 'Topaz', '3 BHK - 947 - 990 sq.ft', '3 BHK', '3 BHK', 'Carpet: 947 - 990 sq.ft; Price: 86 Lacs - 92 Lacs', 947, '86 Lacs - 92 Lacs', 'As provided in source', 'Possession: Dec 30.; Land parcel: 6.5 Acre; Towers: 4; Storeys: B +G+23', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sai-ananta-fp-022', 'charoli-sai-ananta', 'Sai Ananta', '2 BHk - 850 - 892 sq.ft', '2 BHk', '2 BHk', 'Carpet: 850 - 892 sq.ft; Price: 76 Lacs - 82 Lacs', 850, '76 Lacs - 82 Lacs', 'As provided in source', 'Possession: Dec 31.; Land parcel: 3 Acre; Towers: 3; Storeys: B2+B1+G+P+29', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sai-ananta-fp-023', 'charoli-sai-ananta', 'Sai Ananta', '3 BHK - 1135 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1135 sq.ft; Price: 1.06 Cr.', 1135, '1.06 Cr.', 'As provided in source', 'Possession: Dec 31.; Land parcel: 3 Acre; Towers: 3; Storeys: B2+B1+G+P+29', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shaligram-green-stone-fp-024', 'charoli-shaligram-green-stone', 'Shaligram Green Stone', '2 BHK - 800 - 850 sq.ft', '2 BHK', '2 BHK', 'Carpet: 800 - 850 sq.ft; Price: 76 - 78 Lacs', 800, '76 - 78 Lacs', 'As provided in source', 'Possession: Dec-29; Land parcel: 6 Acre; Towers: 5; Storeys: 3B+G+25', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shaligram-green-stone-fp-025', 'charoli-shaligram-green-stone', 'Shaligram Green Stone', '3 BHK - 1110 - 1150 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1110 - 1150 sq.ft; Price: 1.01 - 1.05 Cr.', 1110, '1.01 - 1.05 Cr.', 'As provided in source', 'Possession: Dec-29; Land parcel: 6 Acre; Towers: 5; Storeys: 3B+G+25', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pionner-lumina-fp-026', 'charoli-pionner-lumina', 'Pionner Lumina', '2 BHK - 668 - 728 sq.ft', '2 BHK', '2 BHK', 'Carpet: 668 - 728 sq.ft; Price: 50 - 60 Lacs', 668, '50 - 60 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1.5 Acre; Towers: 2; Storeys: B+G+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-pionner-lumina-fp-027', 'charoli-pionner-lumina', 'Pionner Lumina', '3 BHK - 980 sq.ft', '3 BHK', '3 BHK', 'Carpet: 980 sq.ft; Price: 74 Lacs', 980, '74 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1.5 Acre; Towers: 2; Storeys: B+G+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-keshav-tathastu-ii-fp-028', 'charoli-keshav-tathastu-ii', 'Keshav Tathastu II', '2 BHK - 670 - 792 sq.ft', '2 BHK', '2 BHK', 'Carpet: 670 - 792 sq.ft; Price: 48 Lacs - 60 Lacs', 670, '48 Lacs - 60 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-keshav-tathastu-ii-fp-029', 'charoli-keshav-tathastu-ii', 'Keshav Tathastu II', '3 BHK - 1048 - 1101 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1048 - 1101 sq.ft; Price: 77 Lacs - 81 Lacs', 1048, '77 Lacs - 81 Lacs', 'As provided in source', 'Possession: Dec-27; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-keshav-tathastu-iii-fp-030', 'charoli-keshav-tathastu-iii', 'Keshav Tathastu III', '2 BHK - 771 - 837 sq.ft', '2 BHK', '2 BHK', 'Carpet: 771 - 837 sq.ft; Price: 58 Lacs - 63 Lacs', 771, '58 Lacs - 63 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-keshav-tathastu-iii-fp-031', 'charoli-keshav-tathastu-iii', 'Keshav Tathastu III', '3 BHK - 867 - 1135 sq.ft', '3 BHK', '3 BHK', 'Carpet: 867 - 1135 sq.ft; Price: 65 Lacs - 84 Lacs', 867, '65 Lacs - 84 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-raahi-kasturi-fp-032', 'charoli-raahi-kasturi', 'Raahi Kasturi', '2 BHK - 629 - 685 sq.ft', '2 BHK', '2 BHK', 'Carpet: 629 - 685 sq.ft; Price: 46 L - 5 Lacs', 629, '46 L - 5 Lacs', 'As provided in source', 'Possession: June 27.; Land parcel: 1.5 Acre; Towers: 3; Storeys: 7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-raahi-kasturi-fp-033', 'charoli-raahi-kasturi', 'Raahi Kasturi', '2.5 BHK - 677 - 706 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 677 - 706 sq.ft; Price: 52 Lacs - 55 Lacs', 677, '52 Lacs - 55 Lacs', 'As provided in source', 'Possession: June 27.; Land parcel: 1.5 Acre; Towers: 3; Storeys: 7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-river-breeza-fp-034', 'charoli-river-breeza', 'River Breeza', '2 BHK - 693 sq.ft', '2 BHK', '2 BHK', 'Carpet: 693 sq.ft; Price: 53 Lacs', 693, '53 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 29 Guntha; Towers: 2; Storeys: B1+G+9', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-blue-fp-035', 'charoli-prism-city-blue', 'Prism City Blue', '2 BHK - 695 - 739 sq.ft', '2 BHK', '2 BHK', 'Carpet: 695 - 739 sq.ft; Price: 59 Lacs - 65 Lacs', 695, '59 Lacs - 65 Lacs', 'As provided in source', 'Possession: Dec 29.; Land parcel: 5 ACres; Towers: 6; Storeys: 27', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-blue-fp-036', 'charoli-prism-city-blue', 'Prism City Blue', '4BHK - 1375 sq.ft', '4BHK', '4BHK BHK', 'Carpet: 1375 sq.ft; Price: 1.18 Cr', 1375, '1.18 Cr', 'As provided in source', 'Possession: Dec 29.; Land parcel: 5 Acres; Towers: 6; Storeys: 27', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-sky-life-fp-037', 'charoli-prism-city-sky-life', 'Prism City Sky Life', '2 BHK - 772 - 799 sq.ft', '2 BHK', '2 BHK', 'Carpet: 772 - 799 sq.ft; Price: 72 Lacs - 75 Lacs', 772, '72 Lacs - 75 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 2.25 Acre; Towers: 1; Storeys: 21 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-sky-life-fp-038', 'charoli-prism-city-sky-life', 'Prism City Sky Life', '3 BHK - 999 - 1012 sq.ft', '3 BHK', '3 BHK', 'Carpet: 999 - 1012 sq.ft; Price: 93 Lacs - 95 Lacs', 999, '93 Lacs - 95 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 2.25 Acre; Towers: 1; Storeys: 21 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-sky-life-fp-039', 'charoli-prism-city-sky-life', 'Prism City Sky Life', '5 BHK - 1973 - 1972 sq.ft', '5 BHK', '5 BHK', 'Carpet: 1973 - 1972 sq.ft; Price: 1.93 - 1.95', 1973, '1.93 - 1.95', 'As provided in source', 'Possession: Dec-28; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-bhosale-icon-fp-040', 'charoli-bhosale-icon', 'Bhosale Icon', '2 BHK - 677 - 694 sq.ft', '2 BHK', '2 BHK', 'Carpet: 677 - 694 sq.ft; Price: 48 lacs - 49 Lacs', 677, '48 lacs - 49 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-matoshree-aradhyam-fp-041', 'charoli-matoshree-aradhyam', 'Matoshree Aradhyam', '2 BHK - 631 - 679 sq.ft', '2 BHK', '2 BHK', 'Carpet: 631 - 679 sq.ft; Price: 44 Lacs  - 48 Lacs', 631, '44 Lacs  - 48 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 28 Gunthe; Towers: 3; Storeys: B1+G+S+6', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-matoshree-aradhyam-fp-042', 'charoli-matoshree-aradhyam', 'Matoshree Aradhyam', '3 BHK - 906 sq.ft', '3 BHK', '3 BHK', 'Carpet: 906 sq.ft; Price: 66 Lacs', 906, '66 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 28 Gunthe; Towers: 3; Storeys: B1+G+S+6', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-ved-krushnrang-fp-043', 'charoli-ved-krushnrang', 'Ved KrushnRang', '2 BHK - 661 - 691 sq.ft', '2 BHK', '2 BHK', 'Carpet: 661 - 691 sq.ft; Price: 54 - 57 Lacs', 661, '54 - 57 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-ved-krushnrang-fp-044', 'charoli-ved-krushnrang', 'Ved KrushnRang', '3 BHK - 828 - 847 sq.ft', '3 BHK', '3 BHK', 'Carpet: 828 - 847 sq.ft; Price: 68 lacs - 69 lacs', 828, '68 lacs - 69 lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: -; Towers: 3; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shubh-elara-fp-045', 'charoli-shubh-elara', 'Shubh Elara', '2 BHK - 658 sq.ft', '2 BHK', '2 BHK', 'Carpet: 658 sq.ft; Price: 55 Lacs', 658, '55 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1 Acre; Towers: 7; Storeys: B1+G+7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shubh-elara-fp-046', 'charoli-shubh-elara', 'Shubh Elara', '3 BHK - 783 sq.ft', '3 BHK', '3 BHK', 'Carpet: 783 sq.ft; Price: 65 Lacs', 783, '65 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1 Acre; Towers: 7; Storeys: B1+G+7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-rkl-shivpuram-fp-047', 'charoli-rkl-shivpuram', 'RKL Shivpuram', '2 BHK - 611 - 826 sq.ft', '2 BHK', '2 BHK', 'Carpet: 611 - 826 sq.ft; Price: 57 Lacs - 68 Lacs', 611, '57 Lacs - 68 Lacs', 'As provided in source', 'Possession: Dec-27; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-rkl-shivpuram-fp-048', 'charoli-rkl-shivpuram', 'RKL Shivpuram', '3 BHK - 800 - 935 sq.ft', '3 BHK', '3 BHK', 'Carpet: 800 - 935 sq.ft; Price: 70 Lacs - 75 Lacs', 800, '70 Lacs - 75 Lacs', 'As provided in source', 'Possession: Apr 27.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-austin-tower-fp-049', 'charoli-austin-tower', 'Austin Tower', '2 BHK - 651 - 679 sq.ft', '2 BHK', '2 BHK', 'Carpet: 651 - 679 sq.ft; Price: 54 Lacs - 56 Lacs', 651, '54 Lacs - 56 Lacs', 'As provided in source', 'Possession: RTM; Land parcel: 20 Guntha; Towers: 3; Storeys: 7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-austin-tower-fp-050', 'charoli-austin-tower', 'Austin Tower', '3 BHK - 850 sq.ft', '3 BHK', '3 BHK', 'Carpet: 850 sq.ft; Price: 70 Lacs', 850, '70 Lacs', 'As provided in source', 'Possession: RTM; Land parcel: 20 Guntha; Towers: 3; Storeys: 7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-santiago-genesis-fp-051', 'charoli-santiago-genesis', 'SANTIAGO GENESIS', '2 BHK - 712 sq.ft', '2 BHK', '2 BHK', 'Carpet: 712 sq.ft; Price: 66 Lacs', 712, '66 Lacs', 'As provided in source', 'Possession: Dec 2027.; Land parcel: 9 Acre; Towers: 7; Storeys: 3B + G + 22 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-santiago-genesis-fp-052', 'charoli-santiago-genesis', 'SANTIAGO GENESIS', '3 BHK - 946 sq.ft', '3 BHK', '3 BHK', 'Carpet: 946 sq.ft; Price: 89 Lacs', 946, '89 Lacs', 'As provided in source', 'Possession: Dec 2027.; Land parcel: 9 Acre; Towers: 7; Storeys: 3B + G + 22 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-santiago-genesis-fp-053', 'charoli-santiago-genesis', 'SANTIAGO GENESIS', '4BHK - 1498 sq.ft', '4BHK', '4BHK BHK', 'Carpet: 1498 sq.ft; Price: 1.29 Cr', 1498, '1.29 Cr', 'As provided in source', 'Possession: Dec 2027.; Land parcel: 9 Acre; Towers: 7; Storeys: 3B + G + 22 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-marvel-mangalam-fp-054', 'charoli-marvel-mangalam', 'Marvel Mangalam', '2 BHK - 647 - 783 sq.ft', '2 BHK', '2 BHK', 'Carpet: 647 - 783 sq.ft; Price: 47 Lacs - 54 Lacs', 647, '47 Lacs - 54 Lacs', 'As provided in source', 'Possession: Dec 2027.; Land parcel: 3; Towers: 4; Storeys: 3+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-marvel-mangalam-fp-055', 'charoli-marvel-mangalam', 'Marvel Mangalam', '2.5 BHK - 829-856 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 829-856 sq.ft; Price: 65 Lacs', 829, '65 Lacs', 'As provided in source', 'Possession: Dec 2027.; Land parcel: 3; Towers: 4; Storeys: 3+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-marvel-mangalam-fp-056', 'charoli-marvel-mangalam', 'Marvel Mangalam', '3 BHK - 847 - 973 sq.ft', '3 BHK', '3 BHK', 'Carpet: 847 - 973 sq.ft; Price: 63 Lacs - 71 Lacs', 847, '63 Lacs - 71 Lacs', 'As provided in source', 'Possession: Dec 2027.; Land parcel: 3; Towers: 4; Storeys: 3+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-ivory-heights-fp-057', 'charoli-ivory-heights', 'Ivory Heights', '2 BHK - 617 - 667 sq.ft', '2 BHK', '2 BHK', 'Carpet: 617 - 667 sq.ft; Price: 48 Lacs - 55 Lacs', 617, '48 Lacs - 55 Lacs', 'As provided in source', 'Possession: June 27.; Land parcel: 2 Acres; Towers: 3; Storeys: B1+B2+G+15', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-ivory-heights-fp-058', 'charoli-ivory-heights', 'Ivory Heights', '2.5 BHK - 688 - 841 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 688 - 841 sq.ft; Price: 56 - 69 Lacs', 688, '56 - 69 Lacs', 'As provided in source', 'Possession: June 27.; Land parcel: 2 Acres; Towers: 3; Storeys: B1+B2+G+15', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-ivory-heights-fp-059', 'charoli-ivory-heights', 'Ivory Heights', '3 BHK - 890 sq.ft', '3 BHK', '3 BHK', 'Carpet: 890 sq.ft; Price: 73 Lacs', 890, '73 Lacs', 'As provided in source', 'Possession: Dec 2026.; Land parcel: 2 Acre; Towers: 3; Storeys: 14 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-midas-city-fp-060', 'charoli-midas-city', 'Midas City', '2 BHK - 703 - 753 sq.ft', '2 BHK', '2 BHK', 'Carpet: 703 - 753 sq.ft; Price: 59 - 63 Lacs', 703, '59 - 63 Lacs', 'As provided in source', 'Possession: Dec-30; Land parcel: 6.5; Towers: 7; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-midas-city-fp-061', 'charoli-midas-city', 'Midas City', '2.5 BHK - 853 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 853 sq.ft; Price: 65 Lacs', 853, '65 Lacs', 'As provided in source', 'Possession: Dec-29; Land parcel: 6.5; Towers: 7; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-midas-city-fp-062', 'charoli-midas-city', 'Midas City', '3 BHK - 952 sq.ft', '3 BHK', '3 BHK', 'Carpet: 952 sq.ft; Price: 72 Lacs', 952, '72 Lacs', 'As provided in source', 'Possession: Dec-30; Land parcel: 6.5; Towers: 7; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-midas-city-fp-063', 'charoli-midas-city', 'Midas City', '4 BHK - 1135 - 1153 sq.ft', '4 BHK', '4 BHK', 'Carpet: 1135 - 1153 sq.ft; Price: 95 - 97 Lacs', 1135, '95 - 97 Lacs', 'As provided in source', 'Possession: Dec-30; Land parcel: 6.5; Towers: 7; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sankalp-hilife-fp-064', 'charoli-sankalp-hilife', 'Sankalp Hilife', '2 BHK - 716 sq.ft', '2 BHK', '2 BHK', 'Carpet: 716 sq.ft; Price: 64Lac', 716, '64Lac', 'As provided in source', 'Possession: Dec 27.; Land parcel: 3 Acre; Towers: 3; Storeys: 3+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sankalp-hilife-fp-065', 'charoli-sankalp-hilife', 'Sankalp Hilife', '3 BHK - 937 sq.ft', '3 BHK', '3 BHK', 'Carpet: 937 sq.ft; Price: 79 Lacs', 937, '79 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 3 Acre; Towers: 3; Storeys: 3+14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shilpkaar-heritage-fp-066', 'charoli-shilpkaar-heritage', 'Shilpkaar Heritage', '2 BHK - 827 - 873 sq.ft', '2 BHK', '2 BHK', 'Carpet: 827 - 873 sq.ft; Price: 82 lac - 85lac', 827, '82 lac - 85lac', 'As provided in source', 'Possession: Dec 26.; Land parcel: 30 Guntha; Towers: 3; Storeys: LG+UG+7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shilpkaar-heritage-fp-067', 'charoli-shilpkaar-heritage', 'Shilpkaar Heritage', '2.5 BHK - 901 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 901 sq.ft; Price: 89 Lacs', 901, '89 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 30 Guntha; Towers: 3; Storeys: LG+UG+7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shilpkaar-heritage-fp-068', 'charoli-shilpkaar-heritage', 'Shilpkaar Heritage', '3 BHK - 1042 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1042 sq.ft; Price: 99 Lacs', 1042, '99 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 30 Guntha; Towers: 3; Storeys: LG+UG+7', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-bhosale-galaxy-fp-069', 'charoli-bhosale-galaxy', 'Bhosale Galaxy', '2 BHK - 605 - 617 sq.ft', '2 BHK', '2 BHK', 'Carpet: 605 - 617 sq.ft; Price: 46 Lacs - 47 Lacs', 605, '46 Lacs - 47 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 46 Guntha; Towers: 2; Storeys: B+G+ 14', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-vision-24degree-fp-070', 'charoli-vision-24degree', 'Vision 24Degree', '2 BHK - 757 sq.ft', '2 BHK', '2 BHK', 'Carpet: 757 sq.ft; Price: 68 Lacs', 757, '68 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2 Acre; Towers: 3; Storeys: B2+B1+G+21', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-vision-24degree-fp-071', 'charoli-vision-24degree', 'Vision 24Degree', '2.5 BHK - 941 -963 sq.ft', '2.5 BHK', '2.5 BHK', 'Carpet: 941 -963 sq.ft; Price: 84 Lacs - 86 Lacs', 941, '84 Lacs - 86 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2 Acre; Towers: 3; Storeys: B2+B1+G+21', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-vision-24degree-fp-072', 'charoli-vision-24degree', 'Vision 24Degree', '3 BHK - 1034 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1034 sq.ft; Price: 92 Lacs - 93 Lacs', 1034, '92 Lacs - 93 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2 Acre; Towers: 3; Storeys: B2+B1+G+21', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-vision-24degree-fp-073', 'charoli-vision-24degree', 'Vision 24Degree', '4 BHK - 1510 sq.ft', '4 BHK', '4 BHK', 'Carpet: 1510 sq.ft; Price: 1.33 Cr', 1510, '1.33 Cr', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2 Acre; Towers: 3; Storeys: B2+B1+G+21', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sankalp-sierra-fp-074', 'charoli-sankalp-sierra', 'Sankalp Sierra', '2 BHK - 870 sq.ft', '2 BHK', '2 BHK', 'Carpet: 870 sq.ft; Price: 82 Lacs', 870, '82 Lacs', 'As provided in source', 'Possession: 2028 Dec.; Land parcel: 2 Acre; Towers: 2; Storeys: B+G+26', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sankalp-sierra-fp-075', 'charoli-sankalp-sierra', 'Sankalp Sierra', '3 BHK - 988 sq.ft', '3 BHK', '3 BHK', 'Carpet: 988 sq.ft; Price: 92 Lacs', 988, '92 Lacs', 'As provided in source', 'Possession: 2028 Dec.; Land parcel: 2 Acre; Towers: 2; Storeys: B+G+26', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-sankalp-sierra-fp-076', 'charoli-sankalp-sierra', 'Sankalp Sierra', '4BHK - 1311 sq.ft', '4BHK', '4BHK BHK', 'Carpet: 1311 sq.ft; Price: 1.26 Cr', 1311, '1.26 Cr', 'As provided in source', 'Possession: 2028 Dec.; Land parcel: 2 Acre; Towers: 2; Storeys: B+G+26', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-mountain-crest-fp-077', 'charoli-mountain-crest', 'Mountain Crest', '2 BHK - 832 - 1128 sq.ft', '2 BHK', '2 BHK', 'Carpet: 832 - 1128 sq.ft; Price: 76 L - 1.04 Cr', 832, '76 L - 1.04 Cr', 'As provided in source', 'Possession: 28-Dec; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-mountain-crest-fp-078', 'charoli-mountain-crest', 'Mountain Crest', '3 BHK - 1085 - 1463 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1085 - 1463 sq.ft; Price: 98 L - 1.34 Cr', 1085, '98 L - 1.34 Cr', 'As provided in source', 'Possession: Jan-2025.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-96-arrcade-fp-079', 'charoli-96-arrcade', '96 Arrcade', '2 BHK - 654 - 670 sq.ft', '2 BHK', '2 BHK', 'Carpet: 654 - 670 sq.ft; Price: 47 Lacs - 49 Lacs', 654, '47 Lacs - 49 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 1 Acre; Towers: 1; Storeys: B+G+10 floors.', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-96-arrcade-fp-080', 'charoli-96-arrcade', '96 Arrcade', '3 BHK - 922 sq.ft', '3 BHK', '3 BHK', 'Carpet: 922 sq.ft; Price: 70 Lacs', 922, '70 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 1 Acre; Towers: 1; Storeys: B+G+10 floors.', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-the-hallmark-fp-081', 'charoli-the-hallmark', 'THE Hallmark', '2 BHK - 760 - 965 sq.ft', '2 BHK', '2 BHK', 'Carpet: 760 - 965 sq.ft; Price: 66 Lacs - 85 Lacs', 760, '66 Lacs - 85 Lacs', 'As provided in source', 'Possession: Dec 29.; Land parcel: 2.87 Acre; Towers: 6 Towers; Storeys: B+G+P+20', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-the-hallmark-fp-082', 'charoli-the-hallmark', 'THE Hallmark', '3 BHK - 1175 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1175 sq.ft; Price: 1.00 Cr', 1175, '1.00 Cr', 'As provided in source', 'Possession: Dec 29.; Land parcel: 2.87 Acre; Towers: 6 Towers; Storeys: B+G+P+20', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-infini-jagtap-city-fp-083', 'charoli-infini-jagtap-city', 'Infini Jagtap City', '2 BHK - 764 - 770 sq.ft', '2 BHK', '2 BHK', 'Carpet: 764 - 770 sq.ft; Price: 73 Lacs - 77 Lacs', 764, '73 Lacs - 77 Lacs', 'As provided in source', 'Possession: July 28.; Land parcel: 6.5 Acre; Towers: 9; Storeys: B2+B1+G+17', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-infini-jagtap-city-fp-084', 'charoli-infini-jagtap-city', 'Infini Jagtap City', '3 BHK - 977 sq.ft', '3 BHK', '3 BHK', 'Carpet: 977 sq.ft; Price: 93 L', 977, '93 L', 'As provided in source', 'Possession: July 28.; Land parcel: 6.5 Acre; Towers: 9; Storeys: B2+B1+G+17', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-spring-valley-fp-085', 'charoli-spring-valley', 'Spring Valley', '2 BHK - 748 - 813 sq.ft', '2 BHK', '2 BHK', 'Carpet: 748 - 813 sq.ft; Price: 60 L - 65 Lacs', 748, '60 L - 65 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 5 Acre; Towers: 7; Storeys: 13 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-spring-valley-fp-086', 'charoli-spring-valley', 'Spring Valley', '3 BHK - 981 sq.ft', '3 BHK', '3 BHK', 'Carpet: 981 sq.ft; Price: 78 Lacs', 981, '78 Lacs', 'As provided in source', 'Possession: Dec 26.; Land parcel: 5 Acre; Towers: 7; Storeys: 13 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-jefro-kingstown-fp-087', 'charoli-jefro-kingstown', 'JEFRO KINGSTOWN', '2 BHK - 709 sq.ft', '2 BHK', '2 BHK', 'Carpet: 709 sq.ft; Price: 60 Lacs', 709, '60 Lacs', 'As provided in source', 'Possession: 27-Oct; Land parcel: 2.5 Acre; Towers: 3; Storeys: B+G+P1+P2 +13', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-royal-keys-fp-088', 'charoli-royal-keys', 'ROYAL KEYS', '2 BHK - 709 - 720 sq.ft', '2 BHK', '2 BHK', 'Carpet: 709 - 720 sq.ft; Price: 52 Lacs', 709, '52 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1.5 Acre; Towers: 2; Storeys: B+G+P+13 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-royal-keys-fp-089', 'charoli-royal-keys', 'ROYAL KEYS', '3 BHK - 886 sq.ft', '3 BHK', '3 BHK', 'Carpet: 886 sq.ft; Price: 65 Lacs', 886, '65 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1.5 Acre; Towers: 2; Storeys: B+G+P+13 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-marina-heights-fp-090', 'charoli-marina-heights', 'Marina Heights', '2 BHK - 614 - 725 sq.ft', '2 BHK', '2 BHK', 'Carpet: 614 - 725 sq.ft; Price: 47 Lacs - 55.68 Lacs', 614, '47 Lacs - 55.68 Lacs', 'As provided in source', 'Possession: Dec-26; Land parcel: 0.25 Acre; Towers: 1; Storeys: G+5 Floors', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-skymount-fp-091', 'charoli-skymount', 'Skymount', '2 BHK - 702 sq.ft', '2 BHK', '2 BHK', 'Carpet: 702 sq.ft; Price: 64 Lacs', 702, '64 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2 Acre; Towers: 2; Storeys: 2B+G+22', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-rajvi-evara-fp-092', 'charoli-rajvi-evara', 'Rajvi Evara', '2 BHK - 706 sq.ft', '2 BHK', '2 BHK', 'Carpet: 706 sq.ft; Price: 56 Lacs', 706, '56 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2.2 Acres; Towers: 2; Storeys: B1+G+21 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-rajvi-evara-fp-093', 'charoli-rajvi-evara', 'Rajvi Evara', '3 BHK - 911 sq.ft', '3 BHK', '3 BHK', 'Carpet: 911 sq.ft; Price: 75 Lacs', 911, '75 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2.2 Acres; Towers: 2; Storeys: B1+G+21 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-kk-maples-fp-094', 'charoli-kk-maples', 'KK Maples', '2 BHK - 672 - 675 sq.ft', '2 BHK', '2 BHK', 'Carpet: 672 - 675 sq.ft; Price: 56 Lacs - 57 Lacs', 672, '56 Lacs - 57 Lacs', 'As provided in source', 'Possession: May29.; Land parcel: 1.25 Acres; Towers: 2; Storeys: 12 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-kk-maples-fp-095', 'charoli-kk-maples', 'KK Maples', '3 BHK - 943 - 876 sq.ft', '3 BHK', '3 BHK', 'Carpet: 943 - 876 sq.ft; Price: 77 Lacs - 80 Lacs', 943, '77 Lacs - 80 Lacs', 'As provided in source', 'Possession: May29.; Land parcel: 1.25 Acres; Towers: 2; Storeys: 12 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-mountain-jewel-fp-096', 'charoli-mountain-jewel', 'Mountain Jewel', '2 BHK - 1000 sq.ft', '2 BHK', '2 BHK', 'Carpet: 1000 sq.ft; Price: 92 Lacs', 1000, '92 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1 Acre; Towers: 1; Storeys: 14 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-mountain-jewel-fp-097', 'charoli-mountain-jewel', 'Mountain Jewel', '3 BHK - 1280 - 1700 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1280 - 1700 sq.ft; Price: 1.17 Cr - 1.48 Cr', 1280, '1.17 Cr - 1.48 Cr', 'As provided in source', 'Possession: Dec 28.; Land parcel: 1 Acre; Towers: 1; Storeys: 14 F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-nandanvan-fp-098', 'charoli-nandanvan', 'Nandanvan', '3 BHK - 968 - 983 sq.ft', '3 BHK', '3 BHK', 'Carpet: 968 - 983 sq.ft; Price: 75 Lacs', 968, '75 Lacs', 'As provided in source', 'Possession: Dec 27.; Land parcel: 28 Gunthe; Towers: 1; Storeys: G+B+13f', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-sky-fp-099', 'charoli-prism-city-sky', 'Prism City (Sky)', '3 BHK - 1129 - 1165 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1129 - 1165 sq.ft; Price: 1.03 - 10.7cr', 1129, '1.03 - 10.7cr', 'As provided in source', 'Possession: Dec-28; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-sky-fp-100', 'charoli-prism-city-sky', 'Prism City (Sky)', '4 BHK - 1347 sq.ft', '4 BHK', '4 BHK', 'Carpet: 1347 sq.ft; Price: 1.30cr', 1347, '1.30cr', 'As provided in source', 'Possession: Dec-28; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-radhe-shlok-fp-101', 'charoli-radhe-shlok', 'Radhe Shlok', '3 BHK - 1016 - 1041 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1016 - 1041 sq.ft; Price: 74 Lacs - 76 Lacs', 1016, '74 Lacs - 76 Lacs', 'As provided in source', 'Possession: Sep 27.; Land parcel: -; Towers: -; Storeys: B+G+7F', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-yellow-fp-102', 'charoli-prism-city-yellow', 'Prism City Yellow', '3 BHK - 891 - 1022 sq.ft', '3 BHK', '3 BHK', 'Carpet: 891 - 1022 sq.ft; Price: 77 Lacs - 88 Lacs', 891, '77 Lacs - 88 Lacs', 'As provided in source', 'Possession: Mar 26.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-green-fp-103', 'charoli-prism-city-green', 'Prism City Green', '3 BHK - 1327 sq.ft', '3 BHK', '3 BHK', 'Carpet: 1327 sq.ft; Price: 1.14 Cr', 1327, '1.14 Cr', 'As provided in source', 'Possession: Mar 26.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prism-city-green-fp-104', 'charoli-prism-city-green', 'Prism City Green', '4BHK - 1262 - 1409 sq.ft', '4BHK', '4BHK BHK', 'Carpet: 1262 - 1409 sq.ft; Price: 1.09 cr - 1.21 Cr', 1262, '1.09 cr - 1.21 Cr', 'As provided in source', 'Possession: Mar 26.; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-skyways-pratham-fp-105', 'charoli-skyways-pratham', 'Skyways Pratham', '3 BHK - 999 sq.ft', '3 BHK', '3 BHK', 'Carpet: 999 sq.ft; Price: 80 Lac', 999, '80 Lac', 'As provided in source', 'Possession: 26-Dec; Land parcel: 1; Towers: -; Storeys: 3+15', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-santiago-skymont-fp-106', 'charoli-santiago-skymont', 'Santiago Skymont', '3 BHK - 903 sq.ft', '3 BHK', '3 BHK', 'Carpet: 903 sq.ft; Price: 80 Lacs', 903, '80 Lacs', 'As provided in source', 'Possession: Dec 28.; Land parcel: 2 Acre; Towers: 2; Storeys: 2B+G+22', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prismcity-sky-duplex-fp-107', 'charoli-prismcity-sky-duplex', 'PrismCity(Sky Duplex)', '4 BHK - 1884 - 1938 sq.ft', '4 BHK', '4 BHK', 'Carpet: 1884 - 1938 sq.ft; Price: 1.78 - 1.84cr', 1884, '1.78 - 1.84cr', 'As provided in source', 'Possession: Dec-28; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-prismcity-sky-duplex-fp-108', 'charoli-prismcity-sky-duplex', 'PrismCity(Sky Duplex)', '5 BHK - 1973 - 1972 sq.ft', '5 BHK', '5 BHK', 'Carpet: 1973 - 1972 sq.ft; Price: 1.93 - 1.95', 1973, '1.93 - 1.95', 'As provided in source', 'Possession: Dec-28; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-mari-gold-fp-109', 'charoli-mari-gold', 'Mari Gold', 'Villa - 1000 sq.ft', 'Villa', 'Villa', 'Carpet: 1000 sq.ft; Price: 1.10 - 1.40 Cr', 1000, '1.10 - 1.40 Cr', 'As provided in source', 'Possession: Dec-26; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    INSERT INTO `floor_plans` (`id`, `property_id`, `property_title`, `plan_name`, `bhk`, `bhk_category`, `config`, `carpet_area`, `price`, `price_label`, `description`, `tag`) VALUES ('charoli-shivtirth-villas-fp-110', 'charoli-shivtirth-villas', 'Shivtirth Villas', 'Villa - 1400 sq.ft', 'Villa', 'Villa', 'Carpet: 1400 sq.ft; Price: 1.15 Cr', 1400, '1.15 Cr', 'As provided in source', 'Possession: RTM; Land parcel: -; Towers: -; Storeys: -', 'Source inventory') ON DUPLICATE KEY UPDATE `plan_name`=VALUES(`plan_name`), `bhk`=VALUES(`bhk`), `config`=VALUES(`config`), `carpet_area`=VALUES(`carpet_area`), `price`=VALUES(`price`), `description`=VALUES(`description`);
+    
+    -- --------------------------------------------------------------------------
+    -- 4. BROWSE BY PRIME LOCALITIES (Charoli)
+    -- --------------------------------------------------------------------------
+    INSERT INTO `locations` (`slug`, `name`, `tagline`, `avg_price_per_sqft`, `image`, `description`)
+    VALUES
+    ('charoli', 'Charoli', 'Booming North Pune Corridor with Riverfront Living', 6400, 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80', 'Rapidly growing residential hub in North Pune offering expansive townships, riverfront living, and seamless connectivity to Pune International Airport.')
+    ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `tagline`=VALUES(`tagline`), `avg_price_per_sqft`=VALUES(`avg_price_per_sqft`), `image`=VALUES(`image`), `description`=VALUES(`description`);
+    
+    -- --------------------------------------------------------------------------
+    -- 5. HOMEPAGE CONTAINER 2: FEATURED PROJECTS (Charoli Highlights)
+    -- --------------------------------------------------------------------------
+    INSERT INTO `featured_projects` (`slug`, `name`, `developer`, `logo_url`, `domain`, `location`, `price`, `numeric_price`, `property_type`, `configuration`, `subtitle`, `area`, `status`, `possession`, `rera_id`, `image_url`, `badge`, `description`, `amenities`, `display_order`, `is_active`)
+    VALUES
+    ('pwc-miami', 'PWC Miami', 'Pride Group', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=200&q=80', 'prideworldcity.com', 'Charoli, Pune', '₹91 Lacs - 2.96 Cr', 9100000, 'Residential Apartment', '2, 3 & 4.5 BHK', '10-Acre Luxury Enclave • 9 Towers • 3+23 Storeys', '785 - 2260 sq.ft.', 'Under Construction', 'Dec 2027 - Dec 2028', 'P52100048921', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85', 'Charoli Flagship', 'Expansive 10-acre landmark township in Charoli featuring 9 high-rise towers of 3+23 storeys with world-class clubhouse and sundecks.', '["Grand Clubhouse", "Swimming Pool", "High-Speed Lifts", "Kids Play Area", "24/7 Security", "Jogging Track"]', 1, 1),
+    ('river-nest', 'River Nest', 'River Nest Developers', '/images/logos/river-nest.png', 'rivernestcharoli.com', 'Charoli, Pune', '₹52 Lacs - 81 Lacs', 5200000, 'Riverside Residences', '2 & 3 BHK', '9-Acre Riverfront Living • B+G+22 Storeys • 7 Towers', '635 - 945 sq.ft.', 'Under Construction', 'March 2027', 'P52100051234', 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85', 'Riverfront Living', 'Picturesque 9-acre riverfront gated township with 7 modern towers, panoramic nature views, and excellent connectivity to Pune airport.', '["Riverfront Promenade", "Infinity Edge Pool", "Gymnasium", "Landscape Gardens", "Party Hall"]', 2, 1),
+    ('topaz', 'Topaz', 'Topaz Developers', '/images/logos/topaz.jpg', 'topazpune.com', 'Charoli, Pune', '₹60 Lacs - 92 Lacs', 6000000, 'High-Rise Apartments', '2 & 3 BHK', '6.5-Acre Gated Community • B+G+23 Towers', '702 - 990 sq.ft.', 'Under Construction', 'Dec 2030', 'P52100049811', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85', 'Hot Investment', 'Modern gated high-rise residential project across 6.5 acres featuring 4 elegant towers of B+G+23 storeys in prime Charoli.', '["Clubhouse", "Multipurpose Court", "Yoga Deck", "Children Play Zone", "CCTV Surveillance"]', 3, 1),
+    ('kamalraj-akshardham', 'Kamalraj Akshardham', 'Kamalraj Group', '/images/logos/kamalraj.png', 'kamalrajgroup.com', 'Charoli, Pune', '₹63 Lacs - 1.69 Cr', 6300000, 'Luxury Suites & Penthouses', '2, 2.5, 3 BHK & Penthouse', '2.1-Acre Premium Living • G+13 Towers • 3 Blocks', '754 - 2152 sq.ft.', 'Under Construction', 'Dec 2026', 'P52100052301', 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=85', 'Ready Soon (2026)', 'Exclusive lifestyle residences and sky penthouses spanning up to 2152 sq.ft in a prime 2.1-acre Charoli development with swift possession in 2026.', '["Sky Penthouse Terraces", "Senior Citizen Corner", "Gym", "Banquet Hall", "Covered Car Parking"]', 4, 1)
+    ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `image_url`=VALUES(`image_url`);
+    
+    -- --------------------------------------------------------------------------
+    -- 6. HOMEPAGE CONTAINER 3: NEW LAUNCH PROJECTS (Charoli Launches)
+    -- --------------------------------------------------------------------------
+    INSERT INTO `new_launch_projects` (`slug`, `name`, `developer`, `developer_logo`, `location`, `area_locality`, `property_type`, `configuration`, `area`, `price`, `numeric_price`, `emi`, `offer`, `status`, `badge`, `possession`, `rera_number`, `towers`, `total_units`, `image_url`, `gallery`, `highlights`, `description`, `display_order`, `is_active`)
+    VALUES
+    ('pwc-miami', 'PWC Miami Charoli', 'PWC Group', 'PWC Group', 'Charoli, Pune', 'Charoli', 'Luxury Residences', '2, 3 & 4.5 BHK', '785 - 2260 sq.ft', '₹91 Lacs - 2.96 Cr', 9100000, 'EMI starts ₹62,000 / mo*', 'Zero Brokerage + Launch Inaugural Allotment Privileges', 'Newly Launched', 'New Launch', 'Dec 2027 - Dec 2028', 'P52100048921', '9 Towers (3+23 Storeys)', '10-Acre Master Parcel', 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85', '["https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85", "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"]', '["10 Acre Grand Township", "9 High-Rise Towers (3+23)", "Duplex & 4.5 BHK Sky Suites", "Direct Connectivity to Airport"]', 'Charoli\'s most anticipated master planned development featuring 2, 3, and ultra-spacious 4.5 BHK apartments.', 1, 1),
+    ('river-nest', 'River Nest Waterfront Living', 'River Nest Developers', 'River Nest', 'Charoli, Pune', 'Charoli', 'Riverfront Condos', '2 & 3 BHK', '635 - 945 sq.ft', '₹52 Lacs - 81 Lacs', 5200000, 'EMI starts ₹36,500 / mo*', 'Pre-Booking Launch Benefits & Low Down Payment', 'Newly Launched', 'Launch Preview', 'March 2027', 'P52100051234', '7 Towers (B+G+22 Storeys)', '9-Acre Riverfront Township', 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85', '["https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85", "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=85"]', '["9 Acre Riverfront Land", "B+G+22 Storey Towers", "Unobstructed River Views", "Possession in Mar 2027"]', 'Enjoy peaceful riverfront living with smart layouts, green landscape gardens, and zero brokerage assistance.', 2, 1),
+    ('kamalraj-akshardham', 'Kamalraj Akshardham Residences', 'Kamalraj Group', 'Kamalraj', 'Charoli, Pune', 'Charoli', 'Luxury Apartments & Penthouses', '2, 2.5, 3 BHK & Penthouse', '754 - 2152 sq.ft', '₹63 Lacs - 1.69 Cr', 6300000, 'EMI starts ₹44,000 / mo*', 'Possession this year in Dec 2026!', 'Newly Launched', 'Possession 2026', 'Dec 2026', 'P52100052301', '3 Towers (G+13)', '2.1 Acre Parcel', 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=85', '["https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=85"]', '["Possession within months (Dec 2026)", "Grand 2152 sq.ft Penthouses", "G+13 Storey Architecture"]', 'Rare rapid-possession new launch opportunity with versatile configurations from 2 BHK to 2152 sq.ft penthouses.', 3, 1),
+    ('topaz', 'Topaz High-Rise Towers', 'Topaz Developers', 'Topaz', 'Charoli, Pune', 'Charoli', 'Modern Apartments', '2 & 3 BHK', '702 - 990 sq.ft', '₹60 Lacs - 92 Lacs', 6000000, 'EMI starts ₹42,000 / mo*', 'Flexible Builder Construction Linked Payment Plan', 'Newly Launched', 'Pre-Launch', 'Dec 2030', 'P52100049811', '4 Towers (B+G+23)', '6.5 Acre Parcel', 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85', '["https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"]', '["6.5 Acre Landmark Development", "4 High-Rise Towers of B+G+23", "Optimal Vaastu Compliant Layouts"]', 'Exceptional pre-launch pricing on 2 and 3 BHK homes in an expansive 6.5-acre development in Charoli.', 4, 1)
+    ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `price`=VALUES(`price`), `numeric_price`=VALUES(`numeric_price`), `image_url`=VALUES(`image_url`);
+    
+    COMMIT;
+    

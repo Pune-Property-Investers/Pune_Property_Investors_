@@ -1,31 +1,32 @@
 /* ==========================================================================
-   EXPLORE PROPERTIES FULL-BLEED OVERLAY CARD (Single Row Editorial Style)
+   EXPLORE PROPERTIES EDITORIAL OVERLAY CARD (Matching Luxury Card Reference)
    ========================================================================== */
 
 .explore-overlay-card {
     position: relative;
     width: 100%;
-    border-radius: 18px;
+    border-radius: 24px;
     overflow: hidden;
     background: #0f172a;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
     transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
 }
 
 .explore-overlay-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 42px rgba(15, 23, 42, 0.28);
 }
 
 .explore-overlay-card__link {
     position: relative;
     display: block;
     width: 100%;
-    height: 520px;
+    height: 540px;
     text-decoration: none;
     color: #ffffff;
 }
 
+/* Background Media Image */
 .explore-overlay-card__img {
     position: absolute;
     inset: 0;
@@ -33,200 +34,337 @@
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.55s ease;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .explore-overlay-card:hover .explore-overlay-card__img {
-    transform: scale(1.04);
+    transform: scale(1.035);
 }
 
+/* High-contrast Cinematic Vignette Gradient Overlay */
 .explore-overlay-card__gradient {
     position: absolute;
     inset: 0;
     background: linear-gradient(
         180deg,
-        rgba(12, 18, 28, 0.18) 0%,
-        rgba(12, 18, 28, 0.06) 40%,
-        rgba(10, 15, 24, 0.82) 74%,
-        rgba(10, 15, 24, 0.96) 100%
+        rgba(15, 23, 42, 0.45) 0%,
+        rgba(15, 23, 42, 0.1) 25%,
+        rgba(10, 15, 24, 0.55) 55%,
+        rgba(8, 12, 20, 0.92) 80%,
+        rgba(5, 8, 15, 0.98) 100%
     );
     pointer-events: none;
 }
 
-/* Top Badges Row — Small Font Size for RERA & Possession */
+/* Top Row: RERA Zero-Brokerage Pill & Circular Share Button */
 .explore-overlay-card__top-badges {
     position: absolute;
-    top: 14px;
-    left: 14px;
-    right: 14px;
-    z-index: 2;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 5;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
 }
 
 .explore-overlay-card__rera-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    background: rgba(15, 23, 42, 0.82);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    gap: 7px;
+    background: rgba(30, 41, 59, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #e2e8f0;
+    color: #ffffff;
     border-radius: 9999px;
-    padding: 4px 10px;
-    font-size: 10px;
+    padding: 6px 14px;
+    font-size: 11.5px;
     font-weight: 600;
     letter-spacing: 0.3px;
     line-height: 1.2;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .explore-overlay-card__rera-icon {
-    color: #d4af37;
+    color: #e2e8f0;
     flex-shrink: 0;
 }
 
-.explore-overlay-card__status-pill {
+.explore-overlay-card__rera-text {
+    color: #f1f5f9;
+}
+
+.explore-overlay-card__rera-sep {
+    color: rgba(255, 255, 255, 0.4);
+    font-weight: 300;
+    margin: 0 1px;
+}
+
+.explore-overlay-card__zero-brok {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.explore-overlay-card__top-right-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.explore-overlay-card__builder-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.explore-overlay-card__builder-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+.explore-overlay-card__share-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(30, 41, 59, 0.78);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.explore-overlay-card__share-btn:hover {
+    background: rgba(51, 65, 85, 0.92);
+    transform: scale(1.05);
+}
+
+/* Floating Carousel Pagination Pill (● ○ ○ 3/4) */
+.explore-overlay-card__carousel-pill {
+    position: absolute;
+    bottom: 215px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+    padding: 4px 12px;
     display: inline-flex;
     align-items: center;
-    border-radius: 9999px;
-    padding: 4px 10px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-    line-height: 1.2;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    transition: background 0.2s ease;
+}
+
+.explore-overlay-card__carousel-pill:hover {
+    background: rgba(15, 23, 42, 0.9);
+}
+
+.explore-overlay-card__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    transition: background 0.2s ease;
+}
+
+.explore-overlay-card__dot.is-active {
+    background: #ffffff;
+}
+
+.explore-overlay-card__page-count {
+    font-size: 11.5px;
+    font-weight: 600;
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    margin-left: 4px;
+    letter-spacing: 0.3px;
 }
 
-.explore-overlay-card__status-pill.is-construction {
-    background: #10b981;
-}
-
-.explore-overlay-card__status-pill.is-ready {
-    background: #059669;
-}
-
-/* Bottom Overlay Content */
+/* Bottom Overlay Content Box */
 .explore-overlay-card__content {
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 2;
-    padding: 18px;
+    z-index: 4;
+    padding: 22px 20px 20px 20px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
 }
 
-.explore-overlay-card__location {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12.5px;
+/* Project Title */
+.explore-overlay-card__title {
+    margin: 0;
+    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
+    font-size: clamp(20px, 2.4vw, 24px);
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+}
+
+/* Subtitle (BHK in Locality, Pune) */
+.explore-overlay-card__subtitle {
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: 13.5px;
     font-weight: 500;
     color: #e2e8f0;
+    line-height: 1.35;
+    margin-top: 1px;
 }
 
-.explore-overlay-card__loc-icon {
-    color: #cbd5e1;
-    flex-shrink: 0;
-}
-
-.explore-overlay-card__title-row {
+/* Pricing and Area Row */
+.explore-overlay-card__pricing-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    margin-top: 4px;
 }
 
-.explore-overlay-card__title {
-    margin: 0;
-    font-family: var(--font-serif), Georgia, serif;
-    font-size: clamp(19px, 2.2vw, 23px);
-    font-weight: 700;
-    color: #ffffff;
-    line-height: 1.2;
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.explore-overlay-card__price {
-    flex-shrink: 0;
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 10px;
-    padding: 6px 12px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
-    white-space: nowrap;
-}
-
-.explore-overlay-card__specs {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 2px;
-    font-size: 12.5px;
-    font-weight: 500;
-    color: #cbd5e1;
-}
-
-.explore-overlay-card__spec-item {
+.explore-overlay-card__price-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    background: rgba(51, 65, 85, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 7px 15px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
-.explore-overlay-card__spec-icon {
-    color: #ba874a;
+.explore-overlay-card__area-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: #cbd5e1;
+    white-space: nowrap;
+    text-align: right;
+}
+
+/* Possession Row */
+.explore-overlay-card__possession-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #ffffff;
+    margin-top: 3px;
+}
+
+.explore-overlay-card__possession-label {
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.explore-overlay-card__possession-val {
+    font-weight: 500;
+    color: #e2e8f0;
+}
+
+/* Description Snippet with Chevron Down */
+.explore-overlay-card__snippet-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 5px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.explore-overlay-card__snippet {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #cbd5e1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+}
+
+.explore-overlay-card__snippet-chevron {
+    color: #ffffff;
+    opacity: 0.85;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.explore-overlay-card__spec-dot {
-    color: rgba(255, 255, 255, 0.45);
-}
-
+/* Responsive adjustments */
 @media (max-width: 640px) {
+    .explore-overlay-card {
+        border-radius: 20px;
+    }
+
     .explore-overlay-card__link {
-        height: 460px;
+        height: 500px;
     }
 
     .explore-overlay-card__top-badges {
-        top: 12px;
-        left: 12px;
-        right: 12px;
+        top: 14px;
+        left: 14px;
+        right: 14px;
     }
 
-    .explore-overlay-card__rera-pill,
-    .explore-overlay-card__status-pill {
-        font-size: 9.5px;
-        padding: 3.5px 8.5px;
+    .explore-overlay-card__rera-pill {
+        font-size: 10.5px;
+        padding: 5px 11px;
+    }
+
+    .explore-overlay-card__share-btn,
+    .explore-overlay-card__builder-badge {
+        width: 34px;
+        height: 34px;
+    }
+
+    .explore-overlay-card__carousel-pill {
+        bottom: 200px;
     }
 
     .explore-overlay-card__content {
-        padding: 15px 14px;
+        padding: 18px 16px 16px 16px;
     }
 
     .explore-overlay-card__title {
-        font-size: 18px;
+        font-size: 20px;
     }
 
-    .explore-overlay-card__price {
-        font-size: 13px;
-        padding: 5px 10px;
+    .explore-overlay-card__price-pill {
+        font-size: 12.5px;
+        padding: 6px 12px;
     }
 
-    .explore-overlay-card__specs {
-        font-size: 11.5px;
-        gap: 6px;
+    .explore-overlay-card__area-text {
+        font-size: 12px;
     }
 }

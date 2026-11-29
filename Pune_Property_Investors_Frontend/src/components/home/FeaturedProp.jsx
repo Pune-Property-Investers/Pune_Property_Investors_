@@ -285,7 +285,7 @@ export default function FeaturedProperties({ previewData }) {
                     />
                     <path
                         d="M5 20C45 50 85 110 115 190M30 60C60 100 80 150 90 210M0 100C30 130 50 180 60 240"
-                        stroke="#c49866"
+                        stroke="#C9A961"
                         strokeWidth="3"
                         strokeLinecap="round"
                         opacity="0.15"

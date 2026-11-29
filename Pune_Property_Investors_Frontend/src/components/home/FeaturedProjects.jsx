@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShieldCheck, Sparkles, Search, X } from "lucide-react";
 import PropertyCard from "../properties/PropertyCard";
-import { projects } from "../../data/projects";
 import { featuredProjectService } from "../../services/featuredProject.service";
 import "./FeaturedProjects.css";
 
@@ -33,15 +32,37 @@ export default function FeaturedProjects({ previewData, customProjects }) {
         };
     }, []);
 
-    // Prioritize live MySQL database records as primary source of truth!
-    const filteredProjects =
+    // Prioritize live MySQL database records as single source of truth!
+    const allProjects =
         Array.isArray(fetchedProjects) && fetchedProjects.length > 0
             ? fetchedProjects
             : (Array.isArray(previewData?.items) && previewData.items.length > 0
                 ? previewData.items
                 : (Array.isArray(customProjects) && customProjects.length > 0
                     ? customProjects
-                    : projects));
+                    : []));
+
+    // Live search filter query
+    const [searchQuery, setSearchQuery] = useState("");
+
+    const displayedProjects = useMemo(() => {
+        if (!searchQuery.trim()) return allProjects;
+        const q = searchQuery.toLowerCase().trim();
+        return allProjects.filter((p) => {
+            const title = (p.title || p.name || "").toLowerCase();
+            const location = (p.location || p.city || "").toLowerCase();
+            const developer = (p.developer || p.builder || p.brandName || "").toLowerCase();
+            const bhk = (p.bhk || p.configurations || "").toLowerCase();
+            const type = (p.type || p.projectType || "").toLowerCase();
+            return (
+                title.includes(q) ||
+                location.includes(q) ||
+                developer.includes(q) ||
+                bhk.includes(q) ||
+                type.includes(q)
+            );
+        });
+    }, [allProjects, searchQuery]);
 
     // Mouse drag support for desktop slider
     const isMouseDownRef = useRef(false);
@@ -172,136 +193,180 @@ export default function FeaturedProjects({ previewData, customProjects }) {
             className={`featured-projects ${isVisible ? "featured-projects--visible" : ""}`}
         >
             <div className="featured-projects__container">
-                {/* Top Section Editorial Header */}
+                {/* Top Section Editorial Header (Matches Curated Showcase style) */}
                 <div className="featured-projects__heading">
                     <span className="featured-projects__eyebrow">
                         {previewData?.eyebrow ?? "OUR PORTFOLIO"}
                     </span>
 
-                    <h2>{previewData?.heading ?? "Explore Our Featured Projects"}</h2>
+                    <h2>{previewData?.heading && previewData.heading !== "Explore Our Featured Projects" ? previewData.heading : "Featured Projects"}</h2>
 
                     <p>
                         {previewData?.subtitle ??
                             "Discover thoughtfully selected properties across Pune that match your lifestyle and investment goals."}
                     </p>
+
+                    {/* Centered Slim Search Bar */}
+                    <div className="featured-projects__search-wrap">
+                        <div className="featured-projects__search-bar">
+                            <Search size={16} className="featured-projects__search-icon" />
+                            <input
+                                type="text"
+                                className="featured-projects__search-input"
+                                placeholder="Search projects (e.g. Godrej, VTP, Kharadi, Baner...)"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                aria-label="Search featured projects"
+                            />
+                            {searchQuery ? (
+                                <button
+                                    type="button"
+                                    className="featured-projects__search-clear"
+                                    onClick={() => setSearchQuery("")}
+                                    aria-label="Clear project search"
+                                >
+                                    <X size={14} />
+                                </button>
+                            ) : (
+                                <span className="featured-projects__search-count">
+                                    {displayedProjects.length} Projects
+                                </span>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
-                {/* Subheader: ALL LANDMARK DEVELOPMENTS + Project Counter + Nav Chevrons */}
-                <div className="featured-projects__subbar">
-                    <div className="featured-projects__subbar-left">
-                        <h3 className="featured-projects__subbar-title">ALL LANDMARK DEVELOPMENTS</h3>
-                        <span className="featured-projects__subbar-count">{filteredProjects.length} Projects</span>
-                    </div>
-
-                    <div className="featured-projects__subbar-nav">
+                {displayedProjects.length === 0 ? (
+                    <div className="featured-projects__empty">
+                        <p>No projects found matching &ldquo;{searchQuery}&rdquo;</p>
                         <button
                             type="button"
-                            className="featured-projects__nav-circle"
-                            onClick={() => scrollCarousel("prev")}
-                            aria-label="Previous development"
-                            title="Previous"
+                            className="featured-projects__empty-btn"
+                            onClick={() => setSearchQuery("")}
                         >
-                            <ChevronLeft size={16} />
-                        </button>
-                        <button
-                            type="button"
-                            className="featured-projects__nav-circle"
-                            onClick={() => scrollCarousel("next")}
-                            aria-label="Next development"
-                            title="Next"
-                        >
-                            <ChevronRight size={16} />
+                            Reset Search
                         </button>
                     </div>
-                </div>
+                ) : (
+                    <>
+                        {/* Subheader: ALL LANDMARK DEVELOPMENTS + Project Counter + Nav Chevrons */}
+                        <div className="featured-projects__subbar">
+                            <div className="featured-projects__subbar-left">
+                                <h3 className="featured-projects__subbar-title">ALL LANDMARK DEVELOPMENTS</h3>
+                                <span className="featured-projects__subbar-count">{displayedProjects.length} Projects</span>
+                            </div>
 
-                {/* Desktop & Mobile Slider Track with Interactive Controls */}
-                <div className="featured-projects__slider-wrap">
-                    <button
-                        type="button"
-                        className="featured-projects__side-arrow featured-projects__side-arrow--prev"
-                        onClick={() => scrollCarousel("prev")}
-                        aria-label="Previous development"
-                        title="Previous"
-                    >
-                        <ChevronLeft size={20} />
-                    </button>
+                            <div className="featured-projects__subbar-nav">
+                                <button
+                                    type="button"
+                                    className="featured-projects__nav-circle"
+                                    onClick={() => scrollCarousel("prev")}
+                                    aria-label="Previous development"
+                                    title="Previous"
+                                >
+                                    <ChevronLeft size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="featured-projects__nav-circle"
+                                    onClick={() => scrollCarousel("next")}
+                                    aria-label="Next development"
+                                    title="Next"
+                                >
+                                    <ChevronRight size={16} />
+                                </button>
+                            </div>
+                        </div>
 
-                    <div
-                        className={`featured-projects__grid ${isGrabbing ? "featured-projects__grid--grabbing" : ""
-                            }`}
-                        ref={carouselRef}
-                        onScroll={handleScroll}
-                        onMouseDown={handleMouseDown}
-                        onMouseMove={handleMouseMove}
-                        onMouseUp={handleMouseUpOrLeave}
-                        onMouseLeave={handleMouseUpOrLeave}
-                        onClickCapture={handleClickCapture}
-                        role="region"
-                        aria-label="Featured landmark developments"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                            if (e.key === "ArrowLeft") scrollCarousel("prev");
-                            if (e.key === "ArrowRight") scrollCarousel("next");
-                        }}
-                    >
-                        {filteredProjects.map((project, index) => (
+                        {/* Desktop & Mobile Slider Track with Interactive Controls */}
+                        <div className="featured-projects__slider-wrap">
+                            <button
+                                type="button"
+                                className="featured-projects__side-arrow featured-projects__side-arrow--prev"
+                                onClick={() => scrollCarousel("prev")}
+                                aria-label="Previous development"
+                                title="Previous"
+                            >
+                                <ChevronLeft size={20} />
+                            </button>
+
                             <div
-                                className="featured-projects__item"
-                                key={project.id ?? project.name}
-                                style={{
-                                    "--card-index": index,
+                                className={`featured-projects__grid ${isGrabbing ? "featured-projects__grid--grabbing" : ""
+                                    }`}
+                                ref={carouselRef}
+                                onScroll={handleScroll}
+                                onMouseDown={handleMouseDown}
+                                onMouseMove={handleMouseMove}
+                                onMouseUp={handleMouseUpOrLeave}
+                                onMouseLeave={handleMouseUpOrLeave}
+                                onClickCapture={handleClickCapture}
+                                role="region"
+                                aria-label="Featured landmark developments"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                    if (e.key === "ArrowLeft") scrollCarousel("prev");
+                                    if (e.key === "ArrowRight") scrollCarousel("next");
                                 }}
                             >
-                                <PropertyCard property={project} />
+                                {displayedProjects.map((project, index) => (
+                                    <div
+                                        className="featured-projects__item"
+                                        key={project.id ?? project.name}
+                                        style={{
+                                            "--card-index": index,
+                                        }}
+                                    >
+                                        <PropertyCard property={project} />
+                                    </div>
+                                ))}
                             </div>
-                        ))}
-                    </div>
 
-                    <button
-                        type="button"
-                        className="featured-projects__side-arrow featured-projects__side-arrow--next"
-                        onClick={() => scrollCarousel("next")}
-                        aria-label="Next development"
-                        title="Next"
-                    >
-                        <ChevronRight size={20} />
-                    </button>
-                </div>
-
-                {/* Bottom Navigation Controls & Pagination Dots */}
-                <div className="featured-projects__bottom-nav">
-                    <button
-                        type="button"
-                        className="featured-projects__nav-circle"
-                        onClick={() => scrollCarousel("prev")}
-                        aria-label="Previous property slide"
-                    >
-                        <ChevronLeft size={16} />
-                    </button>
-
-                    <div className="featured-projects__dots" role="tablist" aria-label="Carousel pagination">
-                        {filteredProjects.map((_, dotIdx) => (
                             <button
-                                key={dotIdx}
                                 type="button"
-                                className={`featured-projects__dot ${dotIdx === activeSlideIndex ? "featured-projects__dot--active" : ""
-                                    }`}
-                                onClick={() => scrollToSlide(dotIdx)}
-                                aria-label={`Go to slide ${dotIdx + 1}`}
-                            />
-                        ))}
-                    </div>
+                                className="featured-projects__side-arrow featured-projects__side-arrow--next"
+                                onClick={() => scrollCarousel("next")}
+                                aria-label="Next development"
+                                title="Next"
+                            >
+                                <ChevronRight size={20} />
+                            </button>
+                        </div>
 
-                    <button
-                        type="button"
-                        className="featured-projects__nav-circle"
-                        onClick={() => scrollCarousel("next")}
-                        aria-label="Next property slide"
-                    >
-                        <ChevronRight size={16} />
-                    </button>
-                </div>
+                        {/* Bottom Navigation Controls & Pagination Dots */}
+                        <div className="featured-projects__bottom-nav">
+                            <button
+                                type="button"
+                                className="featured-projects__nav-circle"
+                                onClick={() => scrollCarousel("prev")}
+                                aria-label="Previous property slide"
+                            >
+                                <ChevronLeft size={16} />
+                            </button>
+
+                            <div className="featured-projects__dots" role="tablist" aria-label="Carousel pagination">
+                                {displayedProjects.map((_, dotIdx) => (
+                                    <button
+                                        key={dotIdx}
+                                        type="button"
+                                        className={`featured-projects__dot ${dotIdx === activeSlideIndex ? "featured-projects__dot--active" : ""
+                                            }`}
+                                        onClick={() => scrollToSlide(dotIdx)}
+                                        aria-label={`Go to slide ${dotIdx + 1}`}
+                                    />
+                                ))}
+                            </div>
+
+                            <button
+                                type="button"
+                                className="featured-projects__nav-circle"
+                                onClick={() => scrollCarousel("next")}
+                                aria-label="Next property slide"
+                            >
+                                <ChevronRight size={16} />
+                            </button>
+                        </div>
+                    </>
+                )}
 
                 {/* 100% Verified Developer Inventory & Direct Builder Pricing Trust Banner */}
                 <div className="featured-projects__trust-banner">

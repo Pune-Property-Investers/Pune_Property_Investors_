@@ -16,6 +16,7 @@ import {
 const router = Router();
 
 router.get("/homepage", getHomepage);
+router.get("/public", getHomepage);
 router.put("/homepage/draft", saveHomepageDraft);
 router.post("/homepage/publish", publishHomepage);
 

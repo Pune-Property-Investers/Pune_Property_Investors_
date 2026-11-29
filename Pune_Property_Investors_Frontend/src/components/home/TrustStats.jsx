@@ -115,7 +115,7 @@ function SpeedometerDottedRing({ active = false, id = 0 }) {
                 cy="50"
                 r="42"
                 fill="none"
-                stroke="#a77a48"
+                stroke="#C9A961"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeDasharray="0.1 5.5"
@@ -223,10 +223,8 @@ export default function TrustStats({ previewData }) {
                     </span>
 
                     <h2 className="trust-stats__heading">
-                        {previewData?.heading || "Trusted by Professionals Across Pune"}
+                        {previewData?.heading || "Numbers That Define Our Commitment"}
                     </h2>
-
-                    <span className="trust-stats__heading-line" />
                 </div>
 
                 <div className="trust-stats__grid">

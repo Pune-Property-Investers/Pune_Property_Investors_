@@ -7,7 +7,7 @@
 
 .property-search {
     --search-charcoal: var(--text-primary, #0f172a);
-    --search-gold: #ad7c48;
+    --search-gold: #C9A961;
     --search-gold-light: #f8f3ec;
     --search-border: #e8e6e0;
     --search-muted: var(--text-secondary, #334155);

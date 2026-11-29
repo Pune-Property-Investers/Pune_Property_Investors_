@@ -26,7 +26,7 @@
     font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #ad7c48;
+    color: #C9A961;
     margin-bottom: 6px;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .property-map__directions-btn:hover {
-    background: #ad7c48;
+    background: #0E948A;
     transform: translateY(-2px);
     box-shadow: 0 4px 14px rgba(173, 124, 72, 0.25);
 }
@@ -97,7 +97,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    color: #ad7c48;
+    color: #C9A961;
     background: rgba(173, 124, 72, 0.12);
     padding: 3px 9px;
     border-radius: 999px;
@@ -157,7 +157,7 @@
 
 .landmark-chip:hover {
     transform: translateY(-2px);
-    border-color: #ad7c48;
+    border-color: #C9A961;
     box-shadow: 0 4px 12px rgba(173, 124, 72, 0.08);
 }
 
@@ -167,7 +167,7 @@
     border-radius: 8px;
     background: #fdfaf7;
     border: 1px solid #ebd9c8;
-    color: #ad7c48;
+    color: #C9A961;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -199,7 +199,7 @@
 }
 
 .landmark-chip__time {
-    color: #ad7c48;
+    color: #C9A961;
     font-weight: 700;
 }
 

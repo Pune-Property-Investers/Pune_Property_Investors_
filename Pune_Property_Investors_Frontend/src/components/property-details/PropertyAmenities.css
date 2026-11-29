@@ -46,7 +46,7 @@
     background: none;
     border: none;
     padding: 0 0 0 4px;
-    color: #ad7c48;
+    color: #C9A961;
     font-weight: 600;
     font-size: 13.5px;
     cursor: pointer;
@@ -97,7 +97,7 @@
 
 .property-amenities__count-pill {
     background: #fdfaf7;
-    color: #ad7c48;
+    color: #C9A961;
     font-size: 11px;
     font-weight: 700;
     padding: 6px 11px;
@@ -168,7 +168,7 @@
 
 .property-amenities__hero-nav:hover {
     background: rgba(173, 124, 72, 0.9);
-    border-color: #ad7c48;
+    border-color: #C9A961;
     transform: translateY(-50%) scale(1.08);
 }
 
@@ -263,13 +263,13 @@
 }
 
 .property-amenities__quick-item:hover {
-    border-color: #ad7c48;
+    border-color: #C9A961;
     background: #fdfaf7;
     transform: translateY(-1px);
 }
 
 .property-amenities__quick-item.selected {
-    border-color: #ad7c48;
+    border-color: #C9A961;
     background: #fdfaf7;
     box-shadow: 0 2px 10px rgba(173, 124, 72, 0.14);
 }
@@ -312,8 +312,8 @@
     padding: 13px 22px;
     border-radius: 999px;
     background: #ffffff;
-    border: 1.5px solid #ad7c48;
-    color: #ad7c48;
+    border: 1.5px solid #C9A961;
+    color: #C9A961;
     font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.2px;
@@ -323,7 +323,7 @@
 }
 
 .property-amenities__view-all-pill:hover {
-    background: #ad7c48;
+    background: #0E948A;
     color: #ffffff;
     box-shadow: 0 6px 20px rgba(173, 124, 72, 0.26);
     transform: translateY(-1px);
@@ -453,7 +453,7 @@
     padding: 2px 8px;
     border-radius: 999px;
     background: rgba(173, 124, 72, 0.12);
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 .amenities-modal__close-btn {

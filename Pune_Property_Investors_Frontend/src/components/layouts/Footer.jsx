@@ -42,6 +42,16 @@ const offices = [
         mapUrl: "https://maps.app.goo.gl/49jQdRiP4CCgNMCP7",
     },
     {
+        city: "Wakad, Pune",
+        label: "Branch Office",
+        addressLines: [
+            "Signature Commercial, Datta Mandir Road,",
+            "Near Bhumkar Chowk, Wakad,",
+            "Pune, Maharashtra - 411057",
+        ],
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=Signature+Commercial+Datta+Mandir+Road+Wakad+Pune+411057",
+    },
+    {
         city: "Narhe, Pune",
         label: "Branch Office",
         addressLines: [
@@ -193,8 +203,15 @@ function Footer() {
                                     className="footer-address-card"
                                     aria-label={`View ${office.city} location on Google Maps`}
                                 >
-                                    <div className="footer-address-card__icon-box">
-                                        <FaMapMarkerAlt className="footer-address-card__icon" />
+                                    <div className="footer-address-card__top">
+                                        <div className="footer-address-card__icon-box">
+                                            <FaMapMarkerAlt className="footer-address-card__icon" />
+                                        </div>
+                                        {office.label && (
+                                            <span className="footer-address-card__badge">
+                                                {office.label}
+                                            </span>
+                                        )}
                                     </div>
 
                                     <h4 className="footer-address-card__city">

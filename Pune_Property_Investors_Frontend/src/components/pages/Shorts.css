@@ -561,7 +561,7 @@
     font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 1.6px;
-    color: #f6d28b;
+    color: #E8D5A3;
     text-transform: uppercase;
     display: block;
     margin-bottom: 4px;
@@ -615,7 +615,7 @@
 }
 
 .short-modal-field input:focus {
-    border-color: #f6d28b;
+    border-color: #E8D5A3;
 }
 
 .short-modal-submit-btn {
@@ -625,7 +625,7 @@
     justify-content: center;
     gap: 8px;
     padding: 14px;
-    background: linear-gradient(135deg, #f6d28b 0%, #c49866 100%);
+    background: linear-gradient(135deg, #E8D5A3 0%, #C9A961 100%);
     color: #000000;
     font-size: 14px;
     font-weight: 700;

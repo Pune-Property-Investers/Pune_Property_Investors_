@@ -1,7 +1,7 @@
 :root {
     /* Editorial Luxury Font System */
-    --font-serif: var(--font-serif), "Playfair Display", Georgia, serif;
-    --font-sans: var(--font-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-serif: "Playfair Display", Georgia, serif;
+    --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-inter: var(--font-sans);
 
     /* Editorial Theme Palette */
@@ -12,20 +12,20 @@
     --text-white: #ffffff;          /* Pure crisp white */
     --text-white-muted: rgba(255, 255, 255, 0.92);
     --text-white-subtle: rgba(255, 255, 255, 0.65);
-    --text-gold: #a77a48;           /* Warm metallic bronze/gold */
+    --text-gold: #C9A961;           /* Champagne gold for editorial accents */
 
     font-family: var(--font-sans);
 
-    /* Luxury Editorial Brand Palette */
-    --primary-color: #a77a48;       /* Refined Architectural Bronze/Gold */
-    --primary-light: #c49866;
-    --primary-dark: #8c6334;
+    /* Premium Teal + Champagne Gold Palette */
+    --primary-color: #0E948A;       /* Deep Teal — primary interactive accent */
+    --primary-light: #3dbdb4;
+    --primary-dark: #0b7870;
     --secondary-color: #0f172a;     /* Deep Obsidian */
     --secondary-light: #1e293b;
 
     /* Accent */
-    --accent-gold: #a77a48;
-    --accent-bronze: #a77a48;
+    --accent-gold: #C9A961;
+    --accent-bronze: #C9A961;
     --accent-emerald: #059669;
     --accent-emerald-light: #e6f7ef;
 

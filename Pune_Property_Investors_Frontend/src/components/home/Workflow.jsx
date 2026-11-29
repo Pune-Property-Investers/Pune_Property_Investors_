@@ -154,22 +154,16 @@ export default function Workflow({ previewData }) {
             <div className="workflow-container">
                 <div className="workflow-heading">
                     <span className="workflow-eyebrow">
-                        {previewData?.eyebrow || "SIMPLE. TRANSPARENT. PERSONALIZED."}
+                        {previewData?.eyebrow || "HOW WE WORK"}
                     </span>
 
                     <h2>
-                        {previewData?.heading ? (
-                            previewData.heading
-                        ) : (
-                            <>
-                                Our <span>Workflow</span>
-                            </>
-                        )}
+                        {previewData?.heading || "Your Seamless Property Journey"}
                     </h2>
 
                     <p>
                         {previewData?.subtitle ||
-                            "From finding your ideal property to getting the keys, we guide you through every step."}
+                            "From shortlisting verified projects to home loan assistance and key handover."}
                     </p>
                 </div>
 

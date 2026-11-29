@@ -10,7 +10,7 @@
     --nl-muted: #5e6863;
     --nl-border: #e7e2d8;
     --nl-border-light: #f0ece3;
-    --nl-gold: #ba874a;
+    --nl-gold: #C9A961;
     --nl-gold-dark: #a4733b;
     --nl-gold-light: #fbf5eb;
     --nl-gold-subtle: #f7ede0;
@@ -359,7 +359,7 @@
 }
 
 .nl-locality-tab.is-active {
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     border-color: #a4733b;
     color: #ffffff;
     box-shadow: 0 4px 14px rgba(186, 135, 74, 0.35);
@@ -1265,7 +1265,7 @@
     gap: 6px;
     padding: 10px 12px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     border: 1px solid #a4733b;
     color: #ffffff;
     font-size: 11px;
@@ -1444,7 +1444,7 @@
     background: rgba(18, 24, 22, 0.85);
     backdrop-filter: blur(8px);
     border: 1px solid rgba(224, 183, 127, 0.4);
-    color: #f6d28b;
+    color: #E8D5A3;
     font-size: 10px;
     font-weight: 700;
     padding: 3px 8px;
@@ -1622,7 +1622,7 @@
     min-height: 35px;
     padding: 0 12px;
     border-radius: 7px;
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     border: 1px solid #a4733b;
     color: #ffffff;
     font-size: 11px;
@@ -2068,7 +2068,7 @@
     gap: 8px;
     padding: 12px 18px;
     border-radius: 10px;
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     border: 1px solid #a4733b;
     color: #ffffff;
     font-size: 13px;
@@ -2308,7 +2308,7 @@
         min-height: 38px;
         height: auto;
         padding: 0 9px;
-        background: linear-gradient(135deg, #c49866 0%, #a77a48 100%);
+        background: linear-gradient(135deg, #C9A961 0%, #C9A961 100%);
         border: none;
         border-radius: 9px;
         color: #ffffff;

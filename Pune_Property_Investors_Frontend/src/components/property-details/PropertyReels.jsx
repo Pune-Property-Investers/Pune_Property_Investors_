@@ -9,6 +9,7 @@ import {
     ChevronRight,
     X,
     MessageCircle,
+    Sparkles,
 } from "lucide-react";
 import { propertyShorts, extractYouTubeId } from "../../data/shortsData";
 import { usePublishedCms } from "../../services/liveContent";
@@ -87,6 +88,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
     const trackRef = useRef(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(true);
+    const [activeReelIndex, setActiveReelIndex] = useState(0);
 
     const isDraggingRef = useRef(false);
     const startXRef = useRef(0);
@@ -157,13 +159,20 @@ export default function PropertyReels({ property = null, previewData = null }) {
         return list;
     }, [fetchedReels, property, locality, published?.shorts]);
 
-    // Check scroll boundaries for arrows
+    // Check scroll boundaries for arrows & calculate active reel index for slide indicators
     const checkScroll = useCallback(() => {
         const el = trackRef.current;
         if (!el) return;
         setCanScrollLeft(el.scrollLeft > 10);
         setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
-    }, []);
+
+        const firstCard = el.querySelector(".property-reel-item");
+        if (firstCard) {
+            const cardWidth = firstCard.getBoundingClientRect().width + 14;
+            const currentIdx = Math.round(el.scrollLeft / cardWidth);
+            setActiveReelIndex(Math.max(0, Math.min(currentIdx, displayReels.length - 1)));
+        }
+    }, [displayReels.length]);
 
     useEffect(() => {
         const el = trackRef.current;
@@ -177,13 +186,48 @@ export default function PropertyReels({ property = null, previewData = null }) {
         };
     }, [checkScroll]);
 
-    // Smooth horizontal scroll handler for arrow buttons (scrolls 1 frame of 3 containers)
+    // Shifting slide scroll handler: slides by exactly ONE card stride for clean reel-by-reel viewing
     const handleScroll = (direction) => {
         const el = trackRef.current;
         if (!el) return;
-        const scrollAmount = el.clientWidth;
+        const firstCard = el.querySelector(".property-reel-item");
+        const gap = 14;
+        const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 230;
+        const stride = cardWidth + gap;
         el.scrollBy({
-            left: direction === "left" ? -scrollAmount : scrollAmount,
+            left: direction === "left" ? -stride : stride,
+            behavior: "smooth",
+        });
+    };
+
+    // Auto slideshow: smooth shift by one reel container to the left
+    useEffect(() => {
+        if (selectedReel) return;
+        const timer = setInterval(() => {
+            const el = trackRef.current;
+            if (!el || isDraggingRef.current) return;
+            const firstCard = el.querySelector(".property-reel-item");
+            const gap = 14;
+            const cardWidth = firstCard ? firstCard.getBoundingClientRect().width : 230;
+            const stride = cardWidth + gap;
+
+            if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 15) {
+                el.scrollTo({ left: 0, behavior: "smooth" });
+            } else {
+                el.scrollBy({ left: stride, behavior: "smooth" });
+            }
+        }, 4000);
+
+        return () => clearInterval(timer);
+    }, [selectedReel]);
+
+    const scrollToReelIndex = (idx) => {
+        const el = trackRef.current;
+        if (!el) return;
+        const firstCard = el.querySelector(".property-reel-item");
+        const cardWidth = firstCard ? firstCard.getBoundingClientRect().width + 14 : 240;
+        el.scrollTo({
+            left: idx * cardWidth,
             behavior: "smooth",
         });
     };
@@ -234,24 +278,22 @@ export default function PropertyReels({ property = null, previewData = null }) {
 
     return (
         <section className="property-reels-card-section" aria-label="Explore Projects Through Reels">
-            {/* Header Block matching Reference Screenshot + Scroll Arrow Controls */}
-            <div className="property-reels-header">
-                <div className="property-reels-header__left">
-                    <div className="property-reels-header__icon-wrap" aria-hidden="true">
-                        <Clapperboard size={20} className="property-reels-header__icon" strokeWidth={1.8} />
-                    </div>
-                    <div className="property-reels-header__text">
-                        <h2 className="property-reels-header__title" title={titleText}>
-                            {titleText}
-                        </h2>
-                        <p className="property-reels-header__subtitle" title={subtitleText}>
-                            {subtitleText}
-                        </p>
-                    </div>
-                </div>
+            {/* Centered Curated Showcase Editorial Heading matching other Home Page Sections */}
+            <div className="property-reels-heading">
+                <span className="property-reels-eyebrow">
+                    {previewData?.eyebrow || "PROPERTY SHORTS"}
+                </span>
 
-                <div className="property-reels-header__right">
-                    {/* Scroll Arrow Buttons for effortless container navigation */}
+                <h2 className="property-reels-title">
+                    {titleText}
+                </h2>
+
+                <p className="property-reels-subtitle">
+                    {subtitleText}
+                </p>
+
+                <div className="property-reels-header-actions">
+                    {/* Shifting Slide Navigation Controls */}
                     <div className="property-reels-nav-controls" aria-label="Scroll controls">
                         <button
                             type="button"
@@ -259,6 +301,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
                             onClick={() => handleScroll("left")}
                             disabled={!canScrollLeft}
                             aria-label="Scroll reels left"
+                            title="Previous reels"
                         >
                             <ChevronLeft size={16} strokeWidth={2.4} />
                         </button>
@@ -268,6 +311,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
                             onClick={() => handleScroll("right")}
                             disabled={!canScrollRight}
                             aria-label="Scroll reels right"
+                            title="Next reels"
                         >
                             <ChevronRight size={16} strokeWidth={2.4} />
                         </button>
@@ -275,7 +319,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
 
                     <Link href="/shorts" className="property-reels-header__link">
                         <span>Watch All Reels</span>
-                        <ChevronRight size={13} strokeWidth={2.4} />
+                        <ChevronRight size={14} strokeWidth={2.2} />
                     </Link>
                 </div>
             </div>
@@ -363,6 +407,22 @@ export default function PropertyReels({ property = null, previewData = null }) {
                     })}
                 </div>
             </div>
+
+            {/* Shifting Slide Indicator Dots */}
+            {displayReels.length > 1 && (
+                <div className="property-reels-pagination" aria-label="Reel slide pagination">
+                    {displayReels.slice(0, Math.min(displayReels.length, 8)).map((_, idx) => (
+                        <button
+                            key={idx}
+                            type="button"
+                            className={`property-reels-dot ${idx === activeReelIndex ? "property-reels-dot--active" : ""}`}
+                            onClick={() => scrollToReelIndex(idx)}
+                            aria-label={`Go to slide ${idx + 1}`}
+                            title={`Slide ${idx + 1}`}
+                        />
+                    ))}
+                </div>
+            )}
 
             {/* Video Player Modal (Full screen view with audio and WhatsApp Enquiry) */}
             {selectedReel && (

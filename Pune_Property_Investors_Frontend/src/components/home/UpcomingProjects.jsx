@@ -139,37 +139,19 @@ export default function UpcomingProjects({ previewData }) {
             aria-label="Upcoming Project Showcase"
         >
             <div className="upcoming-projects-container">
-                {/* SECTION HEADER */}
-                <div className="upcoming-header-row">
-                    <div className="upcoming-header-text">
-                        <div className="upcoming-eyebrow-wrap">
-                            <span className="upcoming-eyebrow-line" />
-                            <span className="upcoming-eyebrow">
-                                <Sparkles size={13} /> {eyebrowText}
-                            </span>
-                        </div>
+                {/* SECTION HEADER (Curated Showcase Home Page Style) */}
+                <div className="upcoming-heading">
+                    <span className="upcoming-eyebrow">
+                        {eyebrowText}
+                    </span>
 
-                        <h2 className="upcoming-title">
-                            {previewData?.heading ? (
-                                previewData.heading
-                            ) : (
-                                <>
-                                    {headingText.includes("Showcase") ? (
-                                        <>
-                                            {headingText.replace("Showcase", "").trim()}{" "}
-                                            <span>Showcase</span>
-                                        </>
-                                    ) : (
-                                        headingText
-                                    )}
-                                </>
-                            )}
-                        </h2>
+                    <h2 className="upcoming-title">
+                        {previewData?.heading || headingText || "Upcoming Project Showcase"}
+                    </h2>
 
-                        <p className="upcoming-subtitle">
-                            {subtitleText}
-                        </p>
-                    </div>
+                    <p className="upcoming-subtitle">
+                        {subtitleText}
+                    </p>
 
                     {/* YouTube Channel & Direct Link CTA + Multiple Projects Switcher */}
                     <div className="upcoming-header-actions">

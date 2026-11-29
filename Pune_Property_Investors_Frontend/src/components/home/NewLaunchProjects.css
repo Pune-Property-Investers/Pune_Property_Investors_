@@ -18,75 +18,76 @@
 }
 
 /* --------------------------------------------------------------------------
-   Section Header
+   Section Header (Matches Curated Showcase Style)
    -------------------------------------------------------------------------- */
 
 .new-launch__heading {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 28px;
-    margin-bottom: 22px;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto clamp(20px, 2.5vw, 32px);
+    padding: 0 12px;
 }
 
-.new-launch__intro {
-    max-width: 680px;
-}
-
-.new-launch__eyebrow {
+.new-launch__eyebrow-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    font-family: var(--font-sans), Inter, sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2.4px;
-    text-transform: uppercase;
-    color: #a77a48;
+    justify-content: center;
+    gap: clamp(8px, 1.2vw, 14px);
     margin-bottom: 8px;
 }
 
 .new-launch__eyebrow-line {
-    display: inline-block;
-    width: 24px;
+    width: clamp(28px, 4vw, 45px);
     height: 1.5px;
-    background: #a77a48;
+    background: linear-gradient(90deg, transparent, #0E948A);
 }
 
-.new-launch__intro h2 {
-    margin: 0 0 10px;
-    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
-    font-size: clamp(26px, 3.4vw, 44px);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.6px;
-    color: #0f172a;
+.new-launch__eyebrow-line:last-child {
+    background: linear-gradient(90deg, #0E948A, transparent);
 }
 
-.new-launch__intro h2 span {
-    color: #a77a48;
-    font-style: italic;
-    font-weight: 400;
-}
-
-.new-launch__desc-desktop {
+.new-launch__eyebrow {
+    color: #C9A961;
     font-family: var(--font-sans), Inter, sans-serif;
-    font-size: 14px;
-    line-height: 1.6;
-    color: #555555;
-    margin: 0;
-    max-width: 620px;
+    font-size: clamp(10px, 0.85vw, 12px);
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 6px;
 }
 
-.new-launch__mobile-header-sub {
-    display: none;
+.new-launch__heading h2 {
+    margin: 4px 0 clamp(6px, 0.8vw, 10px);
+    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
+    font-size: clamp(26px, 3.4vw, 42px);
+    font-weight: 700;
+    line-height: 1.22;
+    letter-spacing: -0.5px;
+    color: #0f172a;
+    text-align: center;
+}
+
+.new-launch__desc {
+    margin: 0 auto 14px;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: clamp(13px, 1vw, 15px);
+    color: #64748b;
+    max-width: 620px;
+    line-height: 1.6;
+    text-align: center;
 }
 
 .new-launch__header-actions {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 12px;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    margin-top: 4px;
 }
 
 .new-launch-slideshow-toggle {
@@ -97,7 +98,7 @@
     border-radius: 9999px;
     background: rgba(167, 122, 72, 0.1);
     border: 1px solid rgba(167, 122, 72, 0.3);
-    color: #a77a48;
+    color: #C9A961;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 12px;
     font-weight: 700;
@@ -599,7 +600,7 @@
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 13px;
     font-weight: 700;
-    color: #a77a48;
+    color: #C9A961;
     text-decoration: none;
     transition: color 0.2s ease, transform 0.2s ease;
 }
@@ -622,37 +623,23 @@
         width: calc(100% - 20px);
     }
 
-    .new-launch__desc-desktop {
-        display: none !important;
+    .new-launch__heading {
+        margin-bottom: 18px;
     }
 
-    .new-launch__header-actions {
-        display: none !important;
+    .new-launch__heading h2 {
+        font-size: 24px;
     }
 
-    .new-launch__mobile-header-sub {
-        display: block !important;
-        margin-top: 4px;
+    .new-launch__desc {
+        font-size: 13px;
         margin-bottom: 12px;
     }
 
-    .new-launch__mobile-subtext {
-        font-family: var(--font-sans), Inter, sans-serif;
-        font-size: 13.5px;
-        line-height: 1.5;
-        color: #64748b;
-        margin: 0 0 6px 0;
-    }
-
-    .new-launch__mobile-date-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-family: var(--font-sans), Inter, sans-serif;
-        font-size: 13px;
-        font-weight: 700;
-        color: #0f172a;
-        text-decoration: none;
+    .new-launch__header-actions {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
     }
 
     .new-launch-project-card {
