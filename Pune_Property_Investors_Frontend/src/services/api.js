@@ -8,8 +8,9 @@ const TOKEN_KEY = "ppi_admin_token";
 const USER_KEY = "ppi_admin_user";
 
 export function getApiBaseUrl() {
-    const url = process.env.NEXT_PUBLIC_API_URL || "";
-    return url.replace(/\/+$/, "");
+    const url = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+    if (!url) return "";
+    return url.endsWith("/api") ? url : `${url}/api`;
 }
 
 export function buildApiUrl(path = "") {

@@ -1,58 +1,75 @@
+import "./env.js";
 import mysql from "mysql2/promise";
-import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
-dotenv.config();
 
 let pool = null;
 let isConnected = false;
+
+const sanitizeDbError = (error) => {
+    const message = error?.message || "Unknown MySQL error";
+    const code = error?.code ? ` (${error.code})` : "";
+    return `${message.replace(/mysql:\/\/[^@]+@/gi, "mysql://***:***@")}${code}`;
+};
 
 /**
  * Initializes MySQL Connection Pool
  * Supports both DATABASE_URL (connection URI) and discrete environment variables.
  */
 export const connectDB = async () => {
+    const nodeEnv = (process.env.NODE_ENV || "development").trim();
+    const useInMemory = process.env.USE_IN_MEMORY_DB === "true";
+
+    if (useInMemory && (nodeEnv === "development" || nodeEnv === "test")) {
+        console.log(`ℹ️ USE_IN_MEMORY_DB=true in ${nodeEnv} mode. Running with in-memory adapter.`);
+        isConnected = false;
+        return null;
+    }
+
+    const databaseUrl = (process.env.DATABASE_URL || "").trim();
+    const mysqlHost = (process.env.MYSQL_HOST || "").trim();
+    const mysqlUser = (process.env.MYSQL_USER || "").trim();
+    const mysqlPassword = process.env.MYSQL_PASSWORD !== undefined ? String(process.env.MYSQL_PASSWORD) : "";
+    const mysqlDatabase = (process.env.MYSQL_DATABASE || "").trim();
+    const mysqlPort = Number((process.env.MYSQL_PORT || "3306").trim()) || 3306;
+    const mysqlSsl = (process.env.MYSQL_SSL || "false").trim().toLowerCase() === "true";
+
+    if (!databaseUrl && (!mysqlHost || !mysqlUser || !mysqlDatabase)) {
+        const missing = [];
+        if (!mysqlHost) missing.push("MYSQL_HOST");
+        if (!mysqlUser) missing.push("MYSQL_USER");
+        if (!mysqlDatabase) missing.push("MYSQL_DATABASE");
+        throw new Error(
+            `MySQL configuration missing required variables (${missing.join(", ")}). ` +
+            `Set them in Pune_Properties_Investors_Backend/.env or set USE_IN_MEMORY_DB=true in development/test.`
+        );
+    }
+
+    const config = databaseUrl
+        ? { uri: databaseUrl }
+        : {
+              host: mysqlHost,
+              user: mysqlUser,
+              password: mysqlPassword,
+              database: mysqlDatabase,
+              port: mysqlPort,
+              ssl: mysqlSsl ? { rejectUnauthorized: true } : undefined,
+              waitForConnections: true,
+              connectionLimit: 10,
+              queueLimit: 0
+          };
+
     try {
-        const {
-            DATABASE_URL,
-            MYSQL_HOST = "localhost",
-            MYSQL_USER = "root",
-            MYSQL_PASSWORD = "",
-            MYSQL_DATABASE = "ppi_real_estate",
-            MYSQL_PORT = 3306,
-            MYSQL_SSL = "false"
-        } = process.env;
-
-        // Configuration object
-        const config = DATABASE_URL
-            ? { uri: DATABASE_URL }
-            : {
-                  host: MYSQL_HOST,
-                  user: MYSQL_USER,
-                  password: MYSQL_PASSWORD,
-                  database: MYSQL_DATABASE,
-                  port: Number(MYSQL_PORT),
-                  ssl: MYSQL_SSL === "true" ? { rejectUnauthorized: true } : undefined,
-                  waitForConnections: true,
-                  connectionLimit: 10,
-                  queueLimit: 0
-              };
-
-        // If no credentials or connection string provided in production, warn
-        if (!DATABASE_URL && !process.env.MYSQL_DATABASE && !process.env.MYSQL_HOST) {
-            console.log("ℹ️ MySQL credentials not configured in .env. Running with in-memory adapter fallback.");
-            return null;
-        }
-
         pool = mysql.createPool(config);
 
-        // Test connection
         const connection = await pool.getConnection();
-        console.log("✅ MySQL Database connected successfully!");
-        connection.release();
+        try {
+            const [dbRows] = await connection.query("SELECT DATABASE() AS db");
+            const [tableRows] = await connection.query("SHOW TABLES");
+            const activeDb = dbRows?.[0]?.db || mysqlDatabase || "unknown";
+            console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
+        } finally {
+            connection.release();
+        }
+
         isConnected = true;
 
         // Auto-run schema migrations
@@ -60,10 +77,16 @@ export const connectDB = async () => {
 
         return pool;
     } catch (error) {
-        console.warn(`⚠️ MySQL Connection attempt warning: ${error.message}`);
-        console.log("ℹ️ Backend will continue running in memory-safe fallback mode.");
         isConnected = false;
-        return null;
+        if (pool) {
+            try {
+                await pool.end();
+            } catch (_) {}
+            pool = null;
+        }
+        const safeError = sanitizeDbError(error);
+        console.error(`❌ MySQL connection failed: ${safeError}`);
+        throw new Error(`MySQL connection failed: ${safeError}`);
     }
 };
 

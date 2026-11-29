@@ -1,7 +1,5 @@
+import "../config/env.js";
 import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 export const JWT_SECRET = process.env.JWT_SECRET || "ppi_secure_jwt_secret_key_2026_super_safe";
 

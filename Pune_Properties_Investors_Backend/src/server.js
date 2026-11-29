@@ -1,12 +1,4 @@
-import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-// Also fallback to root .env if present
-dotenv.config();
-
+import { logEnvStatus } from "./config/env.js";
 import app from "./app.js";
 import { connectDB } from "./config/db.js";
 
@@ -14,11 +6,13 @@ const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
 
 const startServer = async () => {
+    logEnvStatus();
+
     try {
-        // Connect to database
         await connectDB();
     } catch (err) {
-        console.warn("Database connection warning:", err.message);
+        console.error(`❌ Fatal startup error: ${err.message}`);
+        process.exit(1);
     }
 
     if (isNamedPipeOrSocket) {
