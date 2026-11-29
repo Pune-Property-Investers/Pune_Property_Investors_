@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getApiBaseUrl, isBackendConfigured } from "./api";
+import { getApiBaseUrl, isBackendConfigured, buildApiUrl } from "./api";
 
 export const LIVE_SNAPSHOT_KEY = "ppi_live_published_v1";
 export const PREVIOUS_SNAPSHOT_KEY = "ppi_live_previous_v1";
@@ -317,25 +317,32 @@ export function usePublishedCms() {
     const [snapshot, setSnapshot] = useState(null);
 
     useEffect(() => {
-        const syncFromStorage = () => {
-            setSnapshot(readLiveSnapshot());
-        };
+        const backendActive = isBackendConfigured();
 
-        syncFromStorage();
-
-        if (isBackendConfigured()) {
-            fetch(`${getApiBaseUrl()}/content/public`)
+        const syncFromBackend = () => {
+            if (!backendActive) return;
+            fetch(buildApiUrl("/content/public"), { cache: "no-store" })
                 .then((res) => (res.ok ? res.json() : null))
                 .then((payload) => {
                     const data = payload?.data || payload;
-                    if (data && (data.homepage || data.sections)) {
+                    if (data && typeof data === "object") {
                         setSnapshot(data);
                     }
                 })
                 .catch(() => {
-                    // Keep local snapshot fallback cleanly
+                    setSnapshot(null);
                 });
-        }
+        };
+
+        const syncFromStorage = () => {
+            if (backendActive) {
+                syncFromBackend();
+            } else {
+                setSnapshot(readLiveSnapshot());
+            }
+        };
+
+        syncFromStorage();
 
         const handleStorage = (e) => {
             if (!e.key || e.key === LIVE_SNAPSHOT_KEY) {

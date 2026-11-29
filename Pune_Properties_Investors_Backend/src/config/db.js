@@ -277,10 +277,21 @@ async function initializeSchema() {
                 phone VARCHAR(50),
                 email VARCHAR(191),
                 description TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                display_order INT DEFAULT 0,
+                experience_years INT DEFAULT 5,
+                total_projects INT DEFAULT 5,
+                slug VARCHAR(191),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN is_active BOOLEAN DEFAULT TRUE;`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN display_order INT DEFAULT 0;`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN experience_years INT DEFAULT 5;`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN total_projects INT DEFAULT 5;`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN slug VARCHAR(191);`); } catch (_) {}
 
         // 10. Articles Table
         await pool.execute(`

@@ -11,10 +11,12 @@ export const securityConfig = {
         origin: (origin, callback) => {
             const rawOrigins = process.env.FRONTEND_URL 
                 ? process.env.FRONTEND_URL.split(",").map(o => o.trim())
-                : ["http://localhost:3000"];
+                : ["https://puneproperty.ppiinfra.com"];
 
             const allowedOrigins = [
                 ...rawOrigins,
+                "https://puneproperty.ppiinfra.com",
+                "https://puneproperties.ppiinfra.com",
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
                 "http://localhost:3001",
