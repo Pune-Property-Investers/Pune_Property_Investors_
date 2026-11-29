@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getApiBaseUrl, isBackendConfigured } from "./api";
+import { getApiBaseUrl, isBackendConfigured, buildApiUrl } from "./api";
 
 export const LIVE_SNAPSHOT_KEY = "ppi_live_published_v1";
 export const PREVIOUS_SNAPSHOT_KEY = "ppi_live_previous_v1";
@@ -321,7 +321,7 @@ export function usePublishedCms() {
 
         const syncFromBackend = () => {
             if (!backendActive) return;
-            fetch(`${getApiBaseUrl()}/content/public`, { cache: "no-store" })
+            fetch(buildApiUrl("/content/public"), { cache: "no-store" })
                 .then((res) => (res.ok ? res.json() : null))
                 .then((payload) => {
                     const data = payload?.data || payload;

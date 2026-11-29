@@ -10,5 +10,8 @@
     "dev:frontend": "npm run dev --prefix Pune_Property_Investors_Frontend",
     "dev:backend": "npm run dev --prefix Pune_Properties_Investors_Backend",
     "start:backend": "npm run start --prefix Pune_Properties_Investors_Backend"
+  },
+  "dependencies": {
+    "cors": "^2.8.6"
   }
 }
