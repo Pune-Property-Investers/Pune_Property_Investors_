@@ -406,7 +406,7 @@ export default function FeaturedProperties({ previewData }) {
             ? fetchedProperties
             : Array.isArray(previewData?.items) && previewData.items.length > 0
             ? previewData.items
-            : [];
+            : featuredPuneProjects;
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
