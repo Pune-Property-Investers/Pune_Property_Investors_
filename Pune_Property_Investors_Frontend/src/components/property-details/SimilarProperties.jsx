@@ -90,12 +90,6 @@ export default function SimilarProperties({ currentProperty }) {
 
     // Take top 8 matching properties from live database
     const similarList = scored.slice(0, 8).map((s) => s.item);
-                image: tp.image,
-                slug: tp.slug || String(tp.id),
-                verified: true,
-            }));
-        similarList = [...similarList, ...fallbacks].slice(0, 8);
-    }
 
     const trackRef = useRef(null);
 
