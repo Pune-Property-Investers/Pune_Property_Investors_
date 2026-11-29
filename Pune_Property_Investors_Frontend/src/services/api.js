@@ -12,6 +12,13 @@ export function getApiBaseUrl() {
     return url.replace(/\/+$/, "");
 }
 
+export function buildApiUrl(path = "") {
+    const base = getApiBaseUrl();
+    if (!path) return base;
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    return `${base}${cleanPath}`;
+}
+
 export function isBackendConfigured() {
     return Boolean(getApiBaseUrl());
 }

@@ -124,10 +124,10 @@ export default function FeaturedProjects({ previewData, customProjects }) {
 
         const isAtEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth - 15;
         if (isAtEnd) {
-            setActiveSlideIndex(filteredProjects.length - 1);
+            setActiveSlideIndex(displayedProjects.length - 1);
         } else {
             const newIndex = Math.round(container.scrollLeft / step);
-            if (newIndex >= 0 && newIndex < filteredProjects.length) {
+            if (newIndex >= 0 && newIndex < displayedProjects.length) {
                 setActiveSlideIndex(newIndex);
             }
         }
