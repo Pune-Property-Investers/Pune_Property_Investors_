@@ -10,7 +10,8 @@ dotenv.config();
 import app from "./app.js";
 import { connectDB } from "./config/db.js";
 
-const PORT = process.env.PORT || 5000;
+const rawPort = process.env.PORT || 5000;
+const isNamedPipeOrSocket = isNaN(Number(rawPort));
 
 const startServer = async () => {
     try {
@@ -20,9 +21,16 @@ const startServer = async () => {
         console.warn("Database connection warning:", err.message);
     }
 
-    app.listen(PORT, "0.0.0.0", () => {
-        console.log(`Backend running on port ${PORT}`);
-    });
+    if (isNamedPipeOrSocket) {
+        app.listen(rawPort, () => {
+            console.log(`Backend running on socket: ${rawPort}`);
+        });
+    } else {
+        const port = Number(rawPort);
+        app.listen(port, "0.0.0.0", () => {
+            console.log(`Backend running on port ${port}`);
+        });
+    }
 };
 
 startServer();

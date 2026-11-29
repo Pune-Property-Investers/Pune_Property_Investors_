@@ -150,8 +150,17 @@ export async function apiRequest(endpoint, options = {}) {
 
 /**
  * Helper that calls the live Express API.
- * When database/backend is not connected, it does NOT fall back to mock data.
+ * When database/backend is not connected or returns an error, it safely falls back to local data store
+ * so the user interface NEVER crashes or renders blank.
  */
-export async function withMockFallback(apiCall, _mockCall) {
-    return await apiCall();
+export async function withMockFallback(apiCall, mockCall) {
+    try {
+        const res = await apiCall();
+        if (res !== null && res !== undefined) {
+            return res;
+        }
+    } catch (err) {
+        console.warn("Live API call error, using local data store:", err?.message || err);
+    }
+    return typeof mockCall === "function" ? await mockCall() : mockCall;
 }

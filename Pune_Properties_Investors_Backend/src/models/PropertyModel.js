@@ -2757,18 +2757,30 @@ function formatRow(row) {
 
 export const PropertyModel = {
     async findAll() {
-        if (!isDBConnected()) return [];
-        const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
-        return Array.isArray(rows) ? rows.map(formatRow) : [];
+        if (isDBConnected()) {
+            try {
+                const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
+                if (Array.isArray(rows) && rows.length > 0) return rows.map(formatRow);
+            } catch (err) {
+                console.error("PropertyModel.findAll DB error:", err.message);
+            }
+        }
+        return [...memoryProperties];
     },
 
     async findBySlugOrId(identifier) {
-        if (!isDBConnected()) return null;
-        const rows = await query(
-            "SELECT * FROM properties WHERE slug = ? OR id = ? LIMIT 1",
-            [identifier, identifier]
-        );
-        return rows && rows.length > 0 ? formatRow(rows[0]) : null;
+        if (isDBConnected()) {
+            try {
+                const rows = await query(
+                    "SELECT * FROM properties WHERE slug = ? OR id = ? LIMIT 1",
+                    [identifier, identifier]
+                );
+                if (rows && rows.length > 0) return formatRow(rows[0]);
+            } catch (err) {
+                console.error("PropertyModel.findBySlugOrId DB error:", err.message);
+            }
+        }
+        return memoryProperties.find(p => p.slug === identifier || String(p.id) === String(identifier)) || null;
     },
 
     async create(propertyData) {
