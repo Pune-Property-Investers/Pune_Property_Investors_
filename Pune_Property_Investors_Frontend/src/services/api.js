@@ -142,9 +142,11 @@ export async function withMockFallback(apiCall, mockCall) {
     try {
         return await apiCall();
     } catch (error) {
-        // Log genuine API errors cleanly
-        if (process.env.NODE_ENV !== "production") {
-            console.warn("[PPI API] Request failed against live backend:", error?.message || error);
+        // If live API is unreachable or returns a server error (e.g. 503 on Hostinger or offline),
+        // gracefully fall back to the initial seed data so static previews or downtime never render empty
+        if (typeof mockCall === "function") {
+            console.warn("[PPI API] Backend unreachable or failed, falling back to seed data:", error?.message || error);
+            return mockCall();
         }
         throw error;
     }
