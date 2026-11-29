@@ -23,6 +23,7 @@
 @import "./not-found.css";
 
 /* Section & Component Styles (Active) */
+@import "../components/home/HomeSectionHeader.css";
 @import "../components/home/HeroSection.css";
 @import "../components/home/TrustHighlights.css";
 @import "../components/home/PropertySearch.css";

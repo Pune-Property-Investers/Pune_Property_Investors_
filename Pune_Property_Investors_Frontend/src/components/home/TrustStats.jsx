@@ -11,6 +11,7 @@ import {
     ShieldCheck,
 } from "lucide-react";
 import { trustStatService } from "../../services/trustStat.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./TrustStats.css";
 
 const ICON_MAP = {
@@ -217,15 +218,10 @@ export default function TrustStats({ previewData }) {
             aria-label="Our achievements"
         >
             <div className="trust-stats__inner">
-                <div className="trust-stats__heading-wrap">
-                    <span className="trust-stats__eyebrow">
-                        {previewData?.eyebrow || "OUR ACHIEVEMENTS"}
-                    </span>
-
-                    <h2 className="trust-stats__heading">
-                        {previewData?.heading || "Numbers That Define Our Commitment"}
-                    </h2>
-                </div>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "OUR ACHIEVEMENTS"}
+                    heading={previewData?.heading || "Numbers That Define Our Commitment"}
+                />
 
                 <div className="trust-stats__grid">
                     {activeStats.map((stat, index) => {

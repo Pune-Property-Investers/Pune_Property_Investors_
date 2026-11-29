@@ -23,6 +23,7 @@ import {
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { leadService } from "../../services/lead.service";
 import { upcomingProjectService } from "../../services/upcomingProject.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./UpcomingProjects.css";
 
 const DEFAULT_PROJECT = {
@@ -140,18 +141,11 @@ export default function UpcomingProjects({ previewData }) {
         >
             <div className="upcoming-projects-container">
                 {/* SECTION HEADER (Curated Showcase Home Page Style) */}
-                <div className="upcoming-heading">
-                    <span className="upcoming-eyebrow">
-                        {eyebrowText}
-                    </span>
-
-                    <h2 className="upcoming-title">
-                        {previewData?.heading || headingText || "Upcoming Project Showcase"}
-                    </h2>
-
-                    <p className="upcoming-subtitle">
-                        {subtitleText}
-                    </p>
+                <HomeSectionHeader
+                    eyebrow={eyebrowText}
+                    heading={previewData?.heading || headingText || "Upcoming Project Showcase"}
+                    subtitle={subtitleText}
+                >
 
                     {/* YouTube Channel & Direct Link CTA + Multiple Projects Switcher */}
                     <div className="upcoming-header-actions">
@@ -189,7 +183,7 @@ export default function UpcomingProjects({ previewData }) {
                             <ArrowUpRight size={15} />
                         </a>
                     </div>
-                </div>
+                </HomeSectionHeader>
 
                 {/* BIG CINEMATIC VIDEO THEATER STAGE */}
                 <div className="upcoming-theater">

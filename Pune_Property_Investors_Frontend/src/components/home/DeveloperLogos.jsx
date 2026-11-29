@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Sparkles } from "lucide-react";
 import { developerService } from "../../services/developer.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./DeveloperLogos.css";
 
 export const developers = [
@@ -106,19 +107,11 @@ export default function DeveloperLogos({ previewData }) {
 
     return (
         <section className="developer-logos-section">
-            <div className="developer-logos-heading">
-                <span className="developer-logos-eyebrow">
-                    {previewData?.eyebrow || "CHANNEL PARTNERSHIPS"}
-                </span>
-
-                <h2>
-                    {previewData?.heading || "Authorized Partner With Top Builders"}
-                </h2>
-
-                <p>
-                    {previewData?.subtitle || "Explore trusted developers and quality properties across Pune."}
-                </p>
-            </div>
+            <HomeSectionHeader
+                eyebrow={previewData?.eyebrow || "CHANNEL PARTNERSHIPS"}
+                heading={previewData?.heading || "Authorized Partner With Top Builders"}
+                subtitle={previewData?.subtitle || "Explore trusted developers and quality properties across Pune."}
+            />
 
             <div className="developer-logos-rows">
                 <DeveloperTrack items={activeDevelopers} />

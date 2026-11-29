@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { propertyShorts, extractYouTubeId } from "../../data/shortsData";
 import { usePublishedCms } from "../../services/liveContent";
+import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
 import "./PropertyReels.css";
 
@@ -279,19 +280,11 @@ export default function PropertyReels({ property = null, previewData = null }) {
     return (
         <section className="property-reels-card-section" aria-label="Explore Projects Through Reels">
             {/* Centered Curated Showcase Editorial Heading matching other Home Page Sections */}
-            <div className="property-reels-heading">
-                <span className="property-reels-eyebrow">
-                    {previewData?.eyebrow || "PROPERTY SHORTS"}
-                </span>
-
-                <h2 className="property-reels-title">
-                    {titleText}
-                </h2>
-
-                <p className="property-reels-subtitle">
-                    {subtitleText}
-                </p>
-
+            <HomeSectionHeader
+                eyebrow={previewData?.eyebrow || "PROPERTY SHORTS"}
+                heading={titleText}
+                subtitle={subtitleText}
+            >
                 <div className="property-reels-header-actions">
                     {/* Shifting Slide Navigation Controls */}
                     <div className="property-reels-nav-controls" aria-label="Scroll controls">
@@ -322,7 +315,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
                         <ChevronRight size={14} strokeWidth={2.2} />
                     </Link>
                 </div>
-            </div>
+            </HomeSectionHeader>
 
             {/* Reel Cards Container with Smooth Scroll Effect & Continuous Video In Play */}
             <div className="property-reels-scroll-wrapper">

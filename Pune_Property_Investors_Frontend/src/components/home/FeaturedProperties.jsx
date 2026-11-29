@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { featuredPropertyService } from "../../services/featuredProperty.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -556,26 +557,14 @@ export default function FeaturedProperties({ previewData }) {
         >
             <div className="pune-projects-showcase-container">
                 {/* Section Header (Curated Asset Classes Style) */}
-                <div className="pune-projects-header">
-                    <span className="pune-projects-eyebrow">
-                        {previewData?.eyebrow || "CURATED ASSET CLASSES"}
-                    </span>
-
-                    <h2 className="pune-projects-title">
-                        {previewData?.heading ? (
-                            previewData.heading
-                        ) : (
-                            <>
-                                Properties in <span>Pune</span>
-                            </>
-                        )}
-                    </h2>
-
-                    <p className="pune-projects-subtitle">
-                        {previewData?.subtitle ||
-                            "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."}
-                    </p>
-                </div>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "CURATED ASSET CLASSES"}
+                    heading={previewData?.heading || "Properties in Pune"}
+                    subtitle={
+                        previewData?.subtitle ||
+                        "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."
+                    }
+                />
 
                 {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
                 <div

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles, Search, X } from "lucide-react";
 import { locationService } from "../../services/location.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./BrowseLocations.css";
 
 // Individual Locality Card in the Track or Grid
@@ -356,18 +357,11 @@ export default function BrowseLocations({ customLocations, previewData }) {
         <section className="browse-locations" id="browse-locations" aria-label="Explore Properties by Locality">
             <div className="browse-locations__container">
                 {/* Section Heading matching Curated Showcase style */}
-                <div className="browse-locations__heading">
-                    <span className="browse-locations__eyebrow">
-                        {previewData?.eyebrow || "EXPLORE PUNE"}
-                    </span>
-
-                    <h2 className="browse-locations__title">
-                        Prime Localities
-                    </h2>
-
-                    <p className="browse-locations__desc">
-                        {previewData?.subtitle || "Live market rates and curated inventory across East & West Pune."}
-                    </p>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "EXPLORE PUNE"}
+                    heading={previewData?.heading || "Prime Localities"}
+                    subtitle={previewData?.subtitle || "Live market rates and curated inventory across East & West Pune."}
+                >
 
                     {/* Centered Search Bar in Middle */}
                     <div className="browse-locations__search-wrap">
@@ -407,7 +401,7 @@ export default function BrowseLocations({ customLocations, previewData }) {
                             </Link>
                         </div>
                     </div>
-                </div>
+                </HomeSectionHeader>
 
                 {/* Empty State when Search has no matches */}
                 {filteredLocations.length === 0 ? (

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { Star, Quote, Sparkles } from "lucide-react";
 import { testimonialService } from "../../services/testimonial.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./Testimonials.css";
 
 export default function Testimonials({ previewData, customTestimonials }) {
@@ -73,20 +74,14 @@ export default function Testimonials({ previewData, customTestimonials }) {
         >
             <div className="testimonials__container">
                 {/* SECTION HEADING (Matches Curated Showcase Style) */}
-                <div className="testimonials__heading">
-                    <span className="testimonials__eyebrow">
-                        {previewData?.eyebrow ?? "CLIENT EXPERIENCES"}
-                    </span>
-
-                    <h2>
-                        {previewData?.heading ?? "What Our Customers Say"}
-                    </h2>
-
-                    <p>
-                        {previewData?.subtitle ??
-                            "Every property journey is different. Hear from verified homebuyers and investors about their experiences with Pune Property Investors."}
-                    </p>
-                </div>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow ?? "CLIENT EXPERIENCES"}
+                    heading={previewData?.heading ?? "What Our Customers Say"}
+                    subtitle={
+                        previewData?.subtitle ??
+                        "Every property journey is different. Hear from verified homebuyers and investors about their experiences with Pune Property Investors."
+                    }
+                />
 
                 {/* TESTIMONIAL CARDS */}
                 <div className="testimonials__grid">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
+import HomeSectionHeader from "./HomeSectionHeader";
 import {
     MapPin,
     FileText,
@@ -152,20 +153,14 @@ export default function Workflow({ previewData }) {
             id="workflow"
         >
             <div className="workflow-container">
-                <div className="workflow-heading">
-                    <span className="workflow-eyebrow">
-                        {previewData?.eyebrow || "HOW WE WORK"}
-                    </span>
-
-                    <h2>
-                        {previewData?.heading || "Your Seamless Property Journey"}
-                    </h2>
-
-                    <p>
-                        {previewData?.subtitle ||
-                            "From shortlisting verified projects to home loan assistance and key handover."}
-                    </p>
-                </div>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "HOW WE WORK"}
+                    heading={previewData?.heading || "Your Seamless Property Journey"}
+                    subtitle={
+                        previewData?.subtitle ||
+                        "From shortlisting verified projects to home loan assistance and key handover."
+                    }
+                />
 
                 <div className="workflow-grid">
                     {activeSteps.map((step, index) => {

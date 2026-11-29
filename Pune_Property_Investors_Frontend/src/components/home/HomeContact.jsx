@@ -13,6 +13,7 @@ import {
 import { FaWhatsapp } from "react-icons/fa6";
 import { leadService } from "../../services/lead.service";
 import { contactSettingService } from "../../services/contactSetting.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./HomeContact.css";
 
 const WHATSAPP_NUMBER = "917398174444";
@@ -167,14 +168,10 @@ export default function HomeContact({ previewData }) {
         >
             <div className="editorial-contact-container">
                 {/* 1. Section Heading at Top (Matches Curated Showcase Style) */}
-                <div className="editorial-contact-header">
-                    <span className="editorial-contact-header__eyebrow">
-                        {sectionEyebrow}
-                    </span>
-                    <h2 className="editorial-contact-header__title">
-                        {sectionTitle}
-                    </h2>
-                </div>
+                <HomeSectionHeader
+                    eyebrow={sectionEyebrow}
+                    heading={sectionTitle}
+                />
 
                 {/* 2. Outer Showcase Frame with Background Image (Desktop Only) */}
                 <div

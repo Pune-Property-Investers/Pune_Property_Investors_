@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
+import HomeSectionHeader from "./HomeSectionHeader";
 import {
     ChevronLeft,
     ChevronRight,
@@ -301,17 +302,14 @@ export default function NewLaunchProjects({ previewData }) {
         >
             <div className="new-launch__container">
                 {/* Section Header (Matches Curated Showcase Style) */}
-                <div className="new-launch__heading">
-                    <span className="new-launch__eyebrow">
-                        {previewData?.eyebrow || "FRESH INVENTORY"}
-                    </span>
-
-                    <h2>{previewData?.heading || "New Launch Projects"}</h2>
-
-                    <p className="new-launch__desc">
-                        {previewData?.subtitle ||
-                            "Early-bird allocations and inaugural builder pricing across Pune corridors."}
-                    </p>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "FRESH INVENTORY"}
+                    heading={previewData?.heading || "New Launch Projects"}
+                    subtitle={
+                        previewData?.subtitle ||
+                        "Early-bird allocations and inaugural builder pricing across Pune corridors."
+                    }
+                >
 
                     <div className="new-launch__header-actions">
                         {/* Slideshow Indicator & Play/Pause Toggle */}
@@ -343,7 +341,7 @@ export default function NewLaunchProjects({ previewData }) {
                             <ArrowRight size={14} />
                         </Link>
                     </div>
-                </div>
+                </HomeSectionHeader>
 
                 {/* DISTINCT PROJECT CONTAINER SLIDESHOW */}
                 <div

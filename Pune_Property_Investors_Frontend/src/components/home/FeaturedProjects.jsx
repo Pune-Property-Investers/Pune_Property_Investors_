@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, ShieldCheck, Sparkles, Search, X } from "lucide-react";
 import PropertyCard from "../properties/PropertyCard";
 import { featuredProjectService } from "../../services/featuredProject.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProjects.css";
 
 export default function FeaturedProjects({ previewData, customProjects }) {
@@ -194,17 +195,18 @@ export default function FeaturedProjects({ previewData, customProjects }) {
         >
             <div className="featured-projects__container">
                 {/* Top Section Editorial Header (Matches Curated Showcase style) */}
-                <div className="featured-projects__heading">
-                    <span className="featured-projects__eyebrow">
-                        {previewData?.eyebrow ?? "OUR PORTFOLIO"}
-                    </span>
-
-                    <h2>{previewData?.heading && previewData.heading !== "Explore Our Featured Projects" ? previewData.heading : "Featured Projects"}</h2>
-
-                    <p>
-                        {previewData?.subtitle ??
-                            "Discover thoughtfully selected properties across Pune that match your lifestyle and investment goals."}
-                    </p>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow ?? "OUR PORTFOLIO"}
+                    heading={
+                        previewData?.heading && previewData.heading !== "Explore Our Featured Projects"
+                            ? previewData.heading
+                            : "Featured Projects"
+                    }
+                    subtitle={
+                        previewData?.subtitle ??
+                        "Discover thoughtfully selected properties across Pune that match your lifestyle and investment goals."
+                    }
+                >
 
                     {/* Centered Slim Search Bar */}
                     <div className="featured-projects__search-wrap">
@@ -234,7 +236,7 @@ export default function FeaturedProjects({ previewData, customProjects }) {
                             )}
                         </div>
                     </div>
-                </div>
+                </HomeSectionHeader>
 
                 {displayedProjects.length === 0 ? (
                     <div className="featured-projects__empty">

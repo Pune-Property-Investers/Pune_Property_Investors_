@@ -1,0 +1,72 @@
+/* ==========================================================================
+   SHARED HOME SECTION HEADER (Curated Asset Classes Editorial Style)
+   ========================================================================== */
+
+.ppi-section-header {
+    text-align: center;
+    margin-bottom: clamp(18px, 2.2vw, 28px);
+    padding: 0 12px;
+}
+
+.ppi-section-eyebrow-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.2vw, 14px);
+    margin-bottom: 8px;
+    max-width: 100%;
+}
+
+.ppi-section-eyebrow-line {
+    width: clamp(28px, 4vw, 48px);
+    height: 1.5px;
+    flex-shrink: 0;
+    background: linear-gradient(90deg, transparent, #3dbdb4);
+}
+
+.ppi-section-eyebrow-line--right {
+    background: linear-gradient(90deg, #3dbdb4, transparent);
+}
+
+.ppi-section-eyebrow {
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: clamp(10px, 0.85vw, 12px);
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #3dbdb4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    line-height: 1.3;
+}
+
+.ppi-section-eyebrow-icon {
+    color: #3dbdb4;
+    flex-shrink: 0;
+}
+
+.ppi-section-title {
+    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
+    font-size: clamp(24px, 3.2vw, 40px);
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 clamp(6px, 0.8vw, 10px);
+    line-height: 1.22;
+    letter-spacing: -0.5px;
+}
+
+.ppi-section-title span {
+    font-style: normal;
+    color: inherit;
+    font-weight: inherit;
+}
+
+.ppi-section-subtitle {
+    margin: 0 auto;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: clamp(12px, 0.95vw, 14px);
+    color: #64748b;
+    max-width: 620px;
+    line-height: 1.55;
+}
