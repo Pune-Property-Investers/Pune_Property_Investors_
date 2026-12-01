@@ -1,68 +1,30 @@
-import { apiRequest, withMockFallback } from "./api.js";
-import advertisementData from "../data/advertisementData.js";
-
-let memoryAds = [...advertisementData];
+import { apiRequest } from "./api.js";
 
 export const advertisementService = {
     async list(params = {}) {
         const query = new URLSearchParams(params).toString();
-        return withMockFallback(
-            () => apiRequest(`/advertisements${query ? `?${query}` : ""}`),
-            () => [...memoryAds]
-        );
+        return apiRequest(`/advertisements${query ? `?${query}` : ""}`);
     },
 
     async getById(id) {
-        return withMockFallback(
-            () => apiRequest(`/advertisements/${id}`),
-            () => memoryAds.find((a) => String(a.id) === String(id)) || null
-        );
+        return apiRequest(`/advertisements/${id}`);
     },
 
     async create(payload) {
-        return withMockFallback(
-            () =>
-                apiRequest("/advertisements", {
-                    method: "POST",
-                    body: JSON.stringify(payload),
-                }),
-            () => {
-                const nextId = memoryAds.length + 1;
-                const created = { ...payload, id: nextId };
-                memoryAds = [...memoryAds, created];
-                return created;
-            }
-        );
+        return apiRequest("/advertisements", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
     },
 
     async update(id, payload) {
-        return withMockFallback(
-            () =>
-                apiRequest(`/advertisements/${id}`, {
-                    method: "PATCH",
-                    body: JSON.stringify(payload),
-                }),
-            () => {
-                let updated = null;
-                memoryAds = memoryAds.map((item) => {
-                    if (String(item.id) === String(id)) {
-                        updated = { ...item, ...payload };
-                        return updated;
-                    }
-                    return item;
-                });
-                return updated;
-            }
-        );
+        return apiRequest(`/advertisements/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+        });
     },
 
-    async delete(id) {
-        return withMockFallback(
-            () => apiRequest(`/advertisements/${id}`, { method: "DELETE" }),
-            () => {
-                memoryAds = memoryAds.filter((item) => String(item.id) !== String(id));
-                return true;
-            }
-        );
+    async remove(id) {
+        return apiRequest(`/advertisements/${id}`, { method: "DELETE" });
     },
 };

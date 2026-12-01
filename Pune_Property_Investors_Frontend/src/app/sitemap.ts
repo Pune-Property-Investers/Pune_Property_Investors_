@@ -1,10 +1,9 @@
 import { MetadataRoute } from "next";
-import propertyListingsData from "../data/propertyListingsData.js";
-import trendingProjects from "../data/trendingProjectsData.js";
+import { fetchAllPropertiesFromApi } from "../lib/propertyUtils";
 
 export const dynamic = "force-static";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = "https://punepropertyinvestor.com";
 
     const staticRoutes = [
@@ -29,20 +28,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
         priority: route === "" ? 1.0 : route === "/buy" ? 0.9 : 0.7,
     }));
 
-    const propertyRoutes = propertyListingsData.map((item) => ({
-        url: `${baseUrl}/property/${item.id}`,
+    const properties = await fetchAllPropertiesFromApi();
+    const propertyRoutes = properties.map((item) => ({
+        url: `${baseUrl}/properties/${item.slug || item.id}`,
         lastModified: new Date(),
         changeFrequency: "weekly" as const,
         priority: 0.8,
     }));
 
-    const projectRoutes = trendingProjects.map((item) => ({
-        url: `${baseUrl}/properties/${item.slug}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly" as const,
-        priority: 0.8,
-    }));
-
-    return [...staticRoutes, ...propertyRoutes, ...projectRoutes];
+    return [...staticRoutes, ...propertyRoutes];
 }
-

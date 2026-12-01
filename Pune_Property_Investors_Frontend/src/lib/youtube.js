@@ -31,3 +31,5 @@ export function extractYouTubeVideoId(input) {
     return "";
 }
 
+export const extractYouTubeId = extractYouTubeVideoId;
+

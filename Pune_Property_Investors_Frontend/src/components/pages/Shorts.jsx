@@ -18,7 +18,7 @@ import {
     CheckCircle2,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { propertyShorts, extractYouTubeId } from "../../data/shortsData";
+import { extractYouTubeId } from "../../lib/youtube";
 import { usePublishedCms } from "../../services/liveContent";
 import { isBackendConfigured } from "../../services/api";
 import Header from "../layouts/Header";

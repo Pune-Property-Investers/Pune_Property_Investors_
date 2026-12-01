@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Save, RotateCcw, Shield, Globe, User, Building, Search, FileText, CheckCircle2, Tag, Layers } from "lucide-react";
 import { settingsService } from "../../../services/settings.service";
 import { authService } from "../../../services/auth.service";
-import { resetMockStore, DEFAULT_PAGES_SEO } from "../../../services/mockStore";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { useToast } from "../../../context/ToastContext";
 import ConfirmModal from "../common/ConfirmModal";
@@ -28,7 +27,7 @@ export default function SettingsManager() {
 
     const [website, setWebsite] = useState({});
     const [seo, setSeo] = useState({});
-    const [pagesSeo, setPagesSeo] = useState(DEFAULT_PAGES_SEO || {});
+    const [pagesSeo, setPagesSeo] = useState({});
     const [profile, setProfile] = useState({});
     const [passwords, setPasswords] = useState({
         currentPassword: "",
@@ -43,7 +42,7 @@ export default function SettingsManager() {
             const data = await settingsService.getSettings();
             setWebsite(data.website || {});
             setSeo(data.seo || {});
-            setPagesSeo(data.pagesSeo && Object.keys(data.pagesSeo).length > 0 ? data.pagesSeo : DEFAULT_PAGES_SEO);
+            setPagesSeo(data.pagesSeo || {});
             setProfile({
                 ...(data.profile || {}),
                 ...(user ? { name: user.name || data.profile?.name, email: user.email || data.profile?.email } : {}),
@@ -136,12 +135,8 @@ export default function SettingsManager() {
     };
 
     const handleResetDemo = () => {
-        resetMockStore();
         setResetModalOpen(false);
-        showToast("Demo CMS data restored to defaults", "success");
-        if (typeof window !== "undefined") {
-            window.location.reload();
-        }
+        load();
     };
 
     if (loading) {

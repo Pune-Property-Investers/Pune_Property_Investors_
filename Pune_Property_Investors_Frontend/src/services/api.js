@@ -78,13 +78,22 @@ export class ApiError extends Error {
     }
 }
 
+const inFlightGets = new Map();
+
 /**
- * Core fetch wrapper with JSON parsing, Bearer auth, and session-expiry event dispatch.
+ * Core fetch wrapper with JSON parsing, Bearer auth, GET deduplication, and session-expiry event dispatch.
  */
 export async function apiRequest(endpoint, options = {}) {
     const baseUrl = getApiBaseUrl();
     if (!baseUrl) {
         throw new ApiError("Backend API URL is not configured (NEXT_PUBLIC_API_URL).", 503);
+    }
+
+    const method = (options.method || "GET").toUpperCase();
+    const url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+
+    if (method === "GET" && inFlightGets.has(url)) {
+        return inFlightGets.get(url);
     }
 
     const token = getAuthToken();
@@ -96,41 +105,48 @@ export async function apiRequest(endpoint, options = {}) {
         ...(options.headers || {}),
     };
 
-    const url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+    const requestPromise = (async () => {
+        const response = await fetch(url, {
+            cache: options.cache || "no-store",
+            ...options,
+            headers,
+        });
 
-    const response = await fetch(url, {
-        cache: options.cache || "no-store",
-        ...options,
-        headers,
-    });
-
-    if (response.status === 401) {
-        clearAuthSession();
-        if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("ppi:session-expired"));
+        if (response.status === 401) {
+            clearAuthSession();
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("ppi:session-expired"));
+            }
+            throw new ApiError("Your session has expired. Please log in again.", 401);
         }
-        throw new ApiError("Your session has expired. Please log in again.", 401);
+
+        const contentType = response.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json")
+            ? await response.json().catch(() => null)
+            : await response.text().catch(() => null);
+
+        if (!response.ok) {
+            const msg =
+                (payload && typeof payload === "object" && (payload.message || payload.error)) ||
+                `Request failed with status ${response.status}`;
+            throw new ApiError(msg, response.status, payload);
+        }
+
+        return payload?.data !== undefined ? payload.data : payload;
+    })();
+
+    if (method === "GET") {
+        inFlightGets.set(url, requestPromise);
+        requestPromise.finally(() => inFlightGets.delete(url));
     }
 
-    const contentType = response.headers.get("content-type") || "";
-    const payload = contentType.includes("application/json")
-        ? await response.json().catch(() => null)
-        : await response.text().catch(() => null);
-
-    if (!response.ok) {
-        const msg =
-            (payload && typeof payload === "object" && (payload.message || payload.error)) ||
-            `Request failed with status ${response.status}`;
-        throw new ApiError(msg, response.status, payload);
-    }
-
-    return payload?.data !== undefined ? payload.data : payload;
+    return requestPromise;
 }
 
 /**
- * Helper that calls the live Express API when NEXT_PUBLIC_API_URL is configured.
- * When the backend is offline or an endpoint fails, it re-throws the error cleanly
- * so components can display proper error/empty states instead of silently serving mock data.
+ * Calls the live Express API when NEXT_PUBLIC_API_URL is configured.
+ * Re-throws API errors cleanly so components display proper error/empty states
+ * instead of silently serving mock data.
  */
 export async function withMockFallback(apiCall, mockCall) {
     if (!isBackendConfigured()) {
@@ -140,16 +156,6 @@ export async function withMockFallback(apiCall, mockCall) {
         return [];
     }
 
-    try {
-        return await apiCall();
-    } catch (error) {
-        // If live API is unreachable or returns a server error (e.g. 503 on Hostinger or offline),
-        // gracefully fall back to the initial seed data so static previews or downtime never render empty
-        if (typeof mockCall === "function") {
-            console.warn("[PPI API] Backend unreachable or failed, falling back to seed data:", error?.message || error);
-            return mockCall();
-        }
-        throw error;
-    }
+    return apiCall();
 }
 

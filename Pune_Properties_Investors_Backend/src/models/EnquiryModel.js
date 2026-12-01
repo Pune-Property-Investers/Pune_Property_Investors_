@@ -1,21 +1,12 @@
-import { query, isDBConnected } from "../config/db.js";
-
-/**
- * Enquiry Model (Data Layer)
- * Manages customer inquiries, site visit requests, and contact leads with MySQL & memory fallback.
- */
-
-let memoryEnquiries = [];
+import { query } from "../config/db.js";
 
 function parseFollowUpDate(val) {
     if (!val) return null;
     const str = String(val).trim();
     if (!str || str.toLowerCase() === "not scheduled") return null;
 
-    // Matches YYYY-MM-DD
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
 
-    // Matches DD-MM-YYYY
     const dmy = str.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
     if (dmy) {
         return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
@@ -64,188 +55,83 @@ function formatEnquiry(row) {
 
 export const EnquiryModel = {
     async findAll() {
-        if (isDBConnected()) {
-            const rows = await query("SELECT * FROM enquiries ORDER BY created_at DESC");
-            if (rows && rows.length > 0) {
-                return rows.map(formatEnquiry);
-            }
-        }
-        return [...memoryEnquiries];
+        const rows = await query("SELECT * FROM enquiries ORDER BY created_at DESC");
+        return (rows || []).map(formatEnquiry);
     },
 
     async findById(id) {
-        const idStr = String(id);
-        if (isDBConnected()) {
-            const rows = await query("SELECT * FROM enquiries WHERE id = ? LIMIT 1", [idStr]);
-            return rows && rows.length > 0 ? formatEnquiry(rows[0]) : null;
-        }
-        const found = memoryEnquiries.find(e => String(e.id) === idStr);
-        return found ? { ...found } : null;
+        const rows = await query("SELECT * FROM enquiries WHERE id = ? LIMIT 1", [String(id)]);
+        return rows && rows.length > 0 ? formatEnquiry(rows[0]) : null;
     },
 
     async create(enquiryData) {
         const id = String(enquiryData.id || Date.now());
-        const now = new Date().toISOString();
         const followUp = parseFollowUpDate(enquiryData.followUpDate || enquiryData.follow_up_date);
 
-        if (isDBConnected()) {
-            await query(
-                `INSERT INTO enquiries (
-                    id, name, phone, email, property_id, property_title,
-                    locality, budget, message, type, date, time, status, follow_up_date, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                    id,
-                    enquiryData.name,
-                    enquiryData.phone,
-                    enquiryData.email || "",
-                    enquiryData.propertyId || null,
-                    enquiryData.propertyTitle || "",
-                    enquiryData.locality || "",
-                    enquiryData.budget || "",
-                    enquiryData.message || "",
-                    enquiryData.type || "contact",
-                    enquiryData.date || null,
-                    enquiryData.time || null,
-                    enquiryData.status || "New",
-                    followUp,
-                    enquiryData.notes || ""
-                ]
-            );
+        await query(
+            `INSERT INTO enquiries (
+                id, name, phone, email, property_id, property_title,
+                locality, budget, message, type, date, time, status, follow_up_date, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                id,
+                enquiryData.name,
+                enquiryData.phone,
+                enquiryData.email || "",
+                enquiryData.propertyId || null,
+                enquiryData.propertyTitle || "",
+                enquiryData.locality || "",
+                enquiryData.budget || "",
+                enquiryData.message || "",
+                enquiryData.type || "contact",
+                enquiryData.date || null,
+                enquiryData.time || null,
+                enquiryData.status || "New",
+                followUp,
+                enquiryData.notes || ""
+            ]
+        );
 
-            const rows = await query("SELECT * FROM enquiries WHERE id = ? LIMIT 1", [id]);
-            return rows && rows.length > 0 ? formatEnquiry(rows[0]) : null;
-        }
-
-        const newEnquiry = {
-            id,
-            name: enquiryData.name,
-            phone: enquiryData.phone,
-            email: enquiryData.email || "",
-            propertyId: enquiryData.propertyId || null,
-            propertyTitle: enquiryData.propertyTitle || "",
-            locality: enquiryData.locality || "",
-            budget: enquiryData.budget || "",
-            message: enquiryData.message || "",
-            type: enquiryData.type || "contact",
-            date: enquiryData.date || null,
-            time: enquiryData.time || null,
-            status: enquiryData.status || "New",
-            followUpDate: followUp || "",
-            notes: enquiryData.notes || "",
-            createdAt: now
-        };
-        memoryEnquiries.unshift(newEnquiry);
-        return newEnquiry;
+        return this.findById(id);
     },
 
     async update(id, data) {
         const idStr = String(id);
+        const existingRows = await query("SELECT * FROM enquiries WHERE id = ? LIMIT 1", [idStr]);
 
-        if (isDBConnected()) {
-            // Check if record exists
-            const existingRows = await query("SELECT * FROM enquiries WHERE id = ? LIMIT 1", [idStr]);
-
-            if (!existingRows || existingRows.length === 0) {
-                // If not in DB yet (e.g. mock lead edited by admin), insert gracefully
-                const created = await this.create({
-                    id: idStr,
-                    name: data.name || "Client Lead",
-                    phone: data.phone || "0000000000",
-                    email: data.email || "",
-                    propertyTitle: data.propertyTitle || "",
-                    locality: data.locality || "",
-                    status: data.status || "New",
-                    followUpDate: data.followUpDate,
-                    notes: data.notes || ""
-                });
-                return created;
-            }
-
-            const updates = [];
-            const values = [];
-
-            if (data.status !== undefined) {
-                updates.push("status = ?");
-                values.push(data.status);
-            }
-            if (data.notes !== undefined) {
-                updates.push("notes = ?");
-                values.push(data.notes);
-            }
-            if (data.followUpDate !== undefined || data.follow_up_date !== undefined) {
-                updates.push("follow_up_date = ?");
-                values.push(parseFollowUpDate(data.followUpDate ?? data.follow_up_date));
-            }
-            if (data.name !== undefined) {
-                updates.push("name = ?");
-                values.push(data.name);
-            }
-            if (data.phone !== undefined) {
-                updates.push("phone = ?");
-                values.push(data.phone);
-            }
-            if (data.email !== undefined) {
-                updates.push("email = ?");
-                values.push(data.email);
-            }
-            if (data.locality !== undefined) {
-                updates.push("locality = ?");
-                values.push(data.locality);
-            }
-            if (data.budget !== undefined) {
-                updates.push("budget = ?");
-                values.push(data.budget);
-            }
-
-            if (updates.length > 0) {
-                values.push(idStr);
-                await query(`UPDATE enquiries SET ${updates.join(", ")} WHERE id = ?`, values);
-            }
-
-            const rows = await query("SELECT * FROM enquiries WHERE id = ? LIMIT 1", [idStr]);
-            return rows && rows.length > 0 ? formatEnquiry(rows[0]) : null;
+        if (!existingRows || existingRows.length === 0) {
+            return null;
         }
 
-        // Memory Mode
-        let enquiry = memoryEnquiries.find(e => String(e.id) === idStr);
-        if (!enquiry) {
-            enquiry = {
-                id: idStr,
-                name: data.name || "Client Lead",
-                phone: data.phone || "",
-                status: data.status || "New",
-                followUpDate: data.followUpDate || "",
-                notes: data.notes || "",
-                createdAt: new Date().toISOString()
-            };
-            memoryEnquiries.unshift(enquiry);
-            return enquiry;
+        const updates = [];
+        const values = [];
+
+        if (data.status !== undefined) { updates.push("status = ?"); values.push(data.status); }
+        if (data.notes !== undefined) { updates.push("notes = ?"); values.push(data.notes); }
+        if (data.followUpDate !== undefined || data.follow_up_date !== undefined) {
+            updates.push("follow_up_date = ?");
+            values.push(parseFollowUpDate(data.followUpDate ?? data.follow_up_date));
+        }
+        if (data.name !== undefined) { updates.push("name = ?"); values.push(data.name); }
+        if (data.phone !== undefined) { updates.push("phone = ?"); values.push(data.phone); }
+        if (data.email !== undefined) { updates.push("email = ?"); values.push(data.email); }
+        if (data.locality !== undefined) { updates.push("locality = ?"); values.push(data.locality); }
+        if (data.budget !== undefined) { updates.push("budget = ?"); values.push(data.budget); }
+
+        if (updates.length > 0) {
+            values.push(idStr);
+            await query(`UPDATE enquiries SET ${updates.join(", ")} WHERE id = ?`, values);
         }
 
-        Object.assign(enquiry, data, {
-            id: idStr,
-            updatedAt: new Date().toISOString()
-        });
-        return enquiry;
+        return this.findById(idStr);
     },
 
     async updateStatus(id, status) {
-        return await this.update(id, { status });
+        return this.update(id, { status });
     },
 
     async delete(id) {
-        const idStr = String(id);
-        if (isDBConnected()) {
-            await query("DELETE FROM enquiries WHERE id = ?", [idStr]);
-            return true;
-        }
-
-        const idx = memoryEnquiries.findIndex(e => String(e.id) === idStr);
-        if (idx !== -1) {
-            memoryEnquiries.splice(idx, 1);
-            return true;
-        }
-        return false;
+        const res = await query("DELETE FROM enquiries WHERE id = ?", [String(id)]);
+        return Boolean(res && res.affectedRows > 0);
     }
 };

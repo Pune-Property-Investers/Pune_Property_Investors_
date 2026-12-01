@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Save, Rocket, RotateCcw } from "lucide-react";
 import { contentService } from "../../../services/content.service";
-import { getStore, saveStore } from "../../../services/mockStore";
 import { hasPreviousSectionSnapshot } from "../../../services/liveContent";
 import { useToast } from "../../../context/ToastContext";
 import AdminModal from "./AdminModal";
@@ -31,8 +30,6 @@ export default function SectionSyncBar({
             if (typeof onSave === "function") {
                 await onSave();
             } else {
-                const store = getStore();
-                saveStore(store);
                 showToast(`Saved ${label} changes!`, "success");
             }
         } catch (err) {

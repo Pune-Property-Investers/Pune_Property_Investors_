@@ -171,7 +171,7 @@ export default function TrustHighlights({ previewData }) {
     }, []);
 
     const resolvedItems = useMemo(() => {
-        let rawList = TRUST_ITEMS;
+        let rawList = [];
         if (Array.isArray(previewData?.items) && previewData.items.length > 0) {
             rawList = previewData.items;
         } else if (fetchedItems.length > 0) {
@@ -183,7 +183,6 @@ export default function TrustHighlights({ previewData }) {
             const IconComponent =
                 (iconName && ICON_MAP[iconName]) ||
                 (typeof item.icon === "function" ? item.icon : null) ||
-                TRUST_ITEMS[idx % TRUST_ITEMS.length].icon ||
                 ShieldCheck;
 
             const baseKey = item.highlightKey || item.highlight_key || item.id || `highlight-${idx}`;

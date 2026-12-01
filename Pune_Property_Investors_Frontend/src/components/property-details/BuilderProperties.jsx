@@ -20,8 +20,8 @@ import {
     ArrowUpRight,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { projects } from "../../data/projects.js";
-import { newLaunchProjects } from "../../data/newLaunchProjectsData.js";
+import { newLaunchService } from "../../services/newLaunch.service";
+import { featuredProjectService } from "../../services/featuredProject.service";
 import "./BuilderProperties.css";
 
 const WHATSAPP_NUMBER = "917398174444";
@@ -336,20 +336,36 @@ export default function BuilderProperties({ property, onEnquire }) {
 
     const [activeTab, setActiveTab] = useState("All");
     const [logoFailed, setLogoFailed] = useState(false);
+    const [apiNewLaunches, setApiNewLaunches] = useState([]);
+    const [apiProjects, setApiProjects] = useState([]);
     const trackRef = useRef(null);
+
+    useEffect(() => {
+        let isMounted = true;
+        Promise.all([
+            newLaunchService.list().catch(() => []),
+            featuredProjectService.list().catch(() => []),
+        ]).then(([nl, fp]) => {
+            if (!isMounted) return;
+            setApiNewLaunches(Array.isArray(nl) ? nl : nl?.data || []);
+            setApiProjects(Array.isArray(fp) ? fp : fp?.data || []);
+        });
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     const currentId = String(property.id);
 
-    // Collect candidate projects by this developer or top Pune developers
+    // Collect candidate projects by this developer or top Pune developers from backend
     const matched = useMemo(() => {
         const devPool = [];
 
-        // 1. From newLaunchProjectsData
-        newLaunchProjects.forEach((item) => {
+        apiNewLaunches.forEach((item) => {
             if (String(item.id) !== currentId) {
                 devPool.push({
                     id: `nl-${item.id}`,
-                    title: item.name,
+                    title: item.name || item.title,
                     developer: item.developer || rawDeveloper,
                     location: item.location,
                     configuration: item.configuration,
@@ -357,19 +373,18 @@ export default function BuilderProperties({ property, onEnquire }) {
                     area: item.area,
                     possession: item.possession || "Under Construction",
                     status: item.possession || "Under Construction",
-                    rera: item.rera || "P52100051280",
-                    image: item.image,
-                    slug: item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+                    rera: item.rera || item.reraNumber || "RERA Approved",
+                    image: item.image || item.imageUrl,
+                    slug: item.slug || String(item.name || item.id).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
                 });
             }
         });
 
-        // 2. From projects.js
-        projects.forEach((item) => {
+        apiProjects.forEach((item) => {
             if (String(item.id) !== currentId) {
                 devPool.push({
                     id: `pj-${item.id}`,
-                    title: item.name,
+                    title: item.name || item.title,
                     developer: item.developer,
                     location: item.location,
                     configuration: item.configuration,
@@ -378,8 +393,8 @@ export default function BuilderProperties({ property, onEnquire }) {
                     possession: item.possession || item.status || "Under Construction",
                     status: item.possession || item.status || "Under Construction",
                     rera: item.reraId || "RERA Approved",
-                    image: item.image,
-                    slug: item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+                    image: item.image || item.imageUrl,
+                    slug: item.slug || String(item.name || item.id).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
                 });
             }
         });
@@ -401,7 +416,7 @@ export default function BuilderProperties({ property, onEnquire }) {
         }
 
         return matches;
-    }, [builderProfile.name, rawDeveloper, currentId]);
+    }, [apiNewLaunches, apiProjects, builderProfile.name, rawDeveloper, currentId]);
 
     // Filter projects based on active tab
     const filteredProjects = useMemo(() => {

@@ -99,10 +99,7 @@ export default function DeveloperLogos({ previewData }) {
         if (Array.isArray(previewData?.items) && previewData.items.length > 0) {
             return previewData.items;
         }
-        if (fetchedDevelopers.length > 0) {
-            return fetchedDevelopers;
-        }
-        return developers;
+        return fetchedDevelopers;
     }, [previewData?.items, fetchedDevelopers]);
 
     return (

@@ -1,17 +1,15 @@
+import { query } from "../config/db.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
-
-let mediaStore = [
-    { id: 1, name: "Luxury Villa Banner", url: "/images/luxury-villa-bg.jpg", type: "image", size: "1.2 MB", createdAt: new Date().toISOString() },
-    { id: 2, name: "Godrej Rivergreens Elevation", url: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=80", type: "image", size: "850 KB", createdAt: new Date().toISOString() }
-];
 
 export const listMedia = async (req, res, next) => {
     try {
         const { type } = req.query;
-        const results = type && type !== "all" 
-            ? mediaStore.filter(m => m.type === type) 
-            : mediaStore;
-        return renderSuccess(res, results, "Media retrieved successfully");
+        const sql =
+            type && type !== "all"
+                ? "SELECT * FROM media WHERE type = ? ORDER BY created_at DESC"
+                : "SELECT * FROM media ORDER BY created_at DESC";
+        const rows = await query(sql, type && type !== "all" ? [type] : []);
+        return renderSuccess(res, rows || [], "Media retrieved successfully");
     } catch (err) {
         next(err);
     }
@@ -19,22 +17,25 @@ export const listMedia = async (req, res, next) => {
 
 export const handleUpload = async (req, res, next) => {
     try {
-        // If file or base64 received
-        const nextId = mediaStore.reduce((m, item) => Math.max(m, Number(item.id) || 0), 0) + 1;
-        const filename = req.body?.name || `upload-${Date.now()}`;
-        const url = req.body?.url || req.body?.dataUrl || "/images/luxury-villa-bg.jpg";
+        const id = String(Date.now());
+        const filename = req.body?.name || `upload-${id}`;
+        const url = req.body?.url || req.body?.dataUrl;
 
-        const newMedia = {
-            id: nextId,
-            name: filename,
-            url,
-            type: req.body?.type || "image",
-            size: req.body?.size || "500 KB",
-            createdAt: new Date().toISOString()
-        };
+        if (!url) {
+            return renderError(res, "Media url or dataUrl is required", 400);
+        }
 
-        mediaStore.unshift(newMedia);
-        return renderSuccess(res, newMedia, "File uploaded successfully", 201);
+        const type = req.body?.type || "image";
+        const size = req.body?.size || "500 KB";
+
+        await query(
+            "INSERT INTO media (id, name, url, type, size) VALUES (?, ?, ?, ?, ?)",
+            [id, filename, url, type, size]
+        );
+
+        const rows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [id]);
+        const created = rows && rows.length > 0 ? rows[0] : { id, name: filename, url, type, size };
+        return renderSuccess(res, created, "File uploaded successfully", 201);
     } catch (err) {
         next(err);
     }
@@ -43,7 +44,7 @@ export const handleUpload = async (req, res, next) => {
 export const deleteMedia = async (req, res, next) => {
     try {
         const { id } = req.params;
-        mediaStore = mediaStore.filter((m) => String(m.id) !== String(id));
+        await query("DELETE FROM media WHERE id = ?", [String(id)]);
         return renderSuccess(res, null, "Media deleted successfully");
     } catch (err) {
         next(err);

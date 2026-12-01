@@ -1,4 +1,4 @@
-import { query, isDBConnected } from "../config/db.js";
+import { query } from "../config/db.js";
 import { LocationModel } from "./LocationModel.js";
 import { ProjectModel } from "./ProjectModel.js";
 import { PropertyModel } from "./PropertyModel.js";
@@ -15,152 +15,102 @@ const KEYS = {
     advertisements: "cms_advertisements"
 };
 
-let memoryContent = {
-    homepageDraft: {
-        status: "Published",
-        updatedAt: new Date().toISOString()
-    },
-    homepagePublished: {
-        status: "Published",
-        updatedAt: new Date().toISOString()
-    },
-    festivalPopup: {
-        active: true,
-        title: "Exclusive Launch Privileges",
-        subtitle: "Special zero brokerage & developer pre-launch pricing on verified Pune properties.",
-        tag: "Limited Period Opportunity",
-        ctaText: "Claim Exclusive Offer",
-        ctaLink: "/contact"
-    },
-    shorts: [
-        { id: "1", title: "Luxury 3 BHK Penthouse Walkthrough in Kharadi", videoUrl: "https://www.youtube.com/watch?v=M1sDYNUJQrY", thumbnail: "/images/luxury-villa-bg.jpg", visible: true, order: 1 },
-        { id: "2", title: "Top 5 Infrastructure Projects Shaping Pune Real Estate", videoUrl: "https://www.youtube.com/watch?v=M1sDYNUJQrY", thumbnail: "/images/hero.png", visible: true, order: 2 }
-    ],
-    testimonials: [
-        { id: "1", name: "Rahul Deshmukh", role: "Homebuyer, Kharadi", comment: "The team at Pune Property Investors made our home buying experience completely hassle-free with zero brokerage and total transparency.", rating: 5, visible: true },
-        { id: "2", name: "Priya & Amit Kulkarni", role: "Investors, Hinjewadi", comment: "Exceptional market analysis and verified title verification. Highly recommended for property investors looking for strong ROI.", rating: 5, visible: true }
-    ],
-    advertisements: [
-        { id: "1", title: "New Launch: Godrej Rivergreens", bannerUrl: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80", link: "/buy", placement: "Sidebar Primary", visible: true }
-    ]
-};
-
-async function readSetting(sectionKey, fallback) {
-    if (!isDBConnected()) return Array.isArray(fallback) ? [] : null;
-    try {
-        const rows = await query("SELECT section_data FROM settings WHERE section_key = ? LIMIT 1", [sectionKey]);
-        if (rows && rows.length > 0 && rows[0].section_data !== undefined) {
-            const raw = rows[0].section_data;
-            return typeof raw === "string" ? JSON.parse(raw) : raw;
-        }
-    } catch (_) {
-        return Array.isArray(fallback) ? [] : null;
+async function readSetting(sectionKey, defaultValue = null) {
+    const rows = await query("SELECT section_data FROM settings WHERE section_key = ? LIMIT 1", [sectionKey]);
+    if (rows && rows.length > 0 && rows[0].section_data !== undefined) {
+        const raw = rows[0].section_data;
+        return typeof raw === "string" ? JSON.parse(raw) : raw;
     }
-    return Array.isArray(fallback) ? [] : null;
+    return defaultValue;
 }
 
 async function writeSetting(sectionKey, data) {
-    if (!isDBConnected()) return;
-    try {
-        await query(
-            `INSERT INTO settings (section_key, section_data)
-             VALUES (?, ?)
-             ON DUPLICATE KEY UPDATE section_data = VALUES(section_data), updated_at = CURRENT_TIMESTAMP`,
-            [sectionKey, JSON.stringify(data)]
-        );
-    } catch (_) {
-        // Keep in-memory state if DB write fails
-    }
+    await query(
+        `INSERT INTO settings (section_key, section_data)
+         VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE section_data = VALUES(section_data), updated_at = CURRENT_TIMESTAMP`,
+        [sectionKey, JSON.stringify(data)]
+    );
 }
 
 export const ContentModel = {
     async getHomepage() {
         const [draft, published] = await Promise.all([
-            readSetting(KEYS.homepageDraft, memoryContent.homepageDraft),
-            readSetting(KEYS.homepagePublished, memoryContent.homepagePublished)
+            readSetting(KEYS.homepageDraft, null),
+            readSetting(KEYS.homepagePublished, null)
         ]);
         return { draft, published };
     },
 
     async saveHomepageDraft(draft) {
-        memoryContent.homepageDraft = { ...draft, status: "Draft", updatedAt: new Date().toISOString() };
-        await writeSetting(KEYS.homepageDraft, memoryContent.homepageDraft);
-        return memoryContent.homepageDraft;
+        const nextDraft = { ...draft, status: "Draft", updatedAt: new Date().toISOString() };
+        await writeSetting(KEYS.homepageDraft, nextDraft);
+        return nextDraft;
     },
 
     async publishHomepage(payload) {
-        const base = payload || (await readSetting(KEYS.homepageDraft, memoryContent.homepageDraft));
-        memoryContent.homepagePublished = {
+        const base = payload || (await readSetting(KEYS.homepageDraft, {})) || {};
+        const published = {
             ...base,
             status: "Published",
             publishedAt: new Date().toISOString()
         };
-        memoryContent.homepageDraft = { ...memoryContent.homepagePublished };
         await Promise.all([
-            writeSetting(KEYS.homepagePublished, memoryContent.homepagePublished),
-            writeSetting(KEYS.homepageDraft, memoryContent.homepageDraft)
+            writeSetting(KEYS.homepagePublished, published),
+            writeSetting(KEYS.homepageDraft, published)
         ]);
-        return memoryContent.homepagePublished;
+        return published;
     },
 
     async getFestivalPopup() {
-        return readSetting(KEYS.festivalPopup, memoryContent.festivalPopup);
+        return readSetting(KEYS.festivalPopup, null);
     },
 
     async updateFestivalPopup(payload) {
-        const current = await readSetting(KEYS.festivalPopup, memoryContent.festivalPopup);
-        memoryContent.festivalPopup = { ...current, ...payload };
-        await writeSetting(KEYS.festivalPopup, memoryContent.festivalPopup);
-        return memoryContent.festivalPopup;
+        const current = (await readSetting(KEYS.festivalPopup, {})) || {};
+        const updated = { ...current, ...payload };
+        await writeSetting(KEYS.festivalPopup, updated);
+        return updated;
     },
 
     async getShorts() {
-        return readSetting(KEYS.shorts, memoryContent.shorts);
+        return readSetting(KEYS.shorts, []);
     },
 
     async updateShorts(payload) {
-        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.shorts) ? payload.shorts : null);
-        if (list) {
-            memoryContent.shorts = list;
-            await writeSetting(KEYS.shorts, memoryContent.shorts);
-        }
-        return memoryContent.shorts;
+        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.shorts) ? payload.shorts : []);
+        await writeSetting(KEYS.shorts, list);
+        return list;
     },
 
     async getTestimonials() {
-        return readSetting(KEYS.testimonials, memoryContent.testimonials);
+        return readSetting(KEYS.testimonials, []);
     },
 
     async updateTestimonials(payload) {
-        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.testimonials) ? payload.testimonials : null);
-        if (list) {
-            memoryContent.testimonials = list;
-            await writeSetting(KEYS.testimonials, memoryContent.testimonials);
-        }
-        return memoryContent.testimonials;
+        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.testimonials) ? payload.testimonials : []);
+        await writeSetting(KEYS.testimonials, list);
+        return list;
     },
 
     async getAdvertisements() {
-        return readSetting(KEYS.advertisements, memoryContent.advertisements);
+        return readSetting(KEYS.advertisements, []);
     },
 
     async updateAdvertisements(payload) {
-        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.advertisements) ? payload.advertisements : null);
-        if (list) {
-            memoryContent.advertisements = list;
-            await writeSetting(KEYS.advertisements, memoryContent.advertisements);
-        }
-        return memoryContent.advertisements;
+        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.advertisements) ? payload.advertisements : []);
+        await writeSetting(KEYS.advertisements, list);
+        return list;
     },
 
     async getPublicContent() {
         const [homepage, festivalPopup, shorts, testimonials, advertisements, locations, projects, properties, articles, developers, jobs] =
             await Promise.all([
-                readSetting(KEYS.homepagePublished, memoryContent.homepagePublished),
-                readSetting(KEYS.festivalPopup, memoryContent.festivalPopup),
-                readSetting(KEYS.shorts, memoryContent.shorts),
-                readSetting(KEYS.testimonials, memoryContent.testimonials),
-                readSetting(KEYS.advertisements, memoryContent.advertisements),
+                readSetting(KEYS.homepagePublished, null),
+                readSetting(KEYS.festivalPopup, null),
+                readSetting(KEYS.shorts, []),
+                readSetting(KEYS.testimonials, []),
+                readSetting(KEYS.advertisements, []),
                 LocationModel.list().catch(() => []),
                 ProjectModel.list().catch(() => []),
                 PropertyModel.findAll().catch(() => []),
@@ -189,13 +139,14 @@ export const ContentModel = {
             return this.publishHomepage();
         }
         const publicData = await this.getPublicContent();
+        const publishedAt = new Date().toISOString();
         await writeSetting(`cms_section_published_${sectionKey}`, {
             sectionKey,
-            publishedAt: new Date().toISOString()
+            publishedAt
         });
         return {
             sectionKey,
-            publishedAt: new Date().toISOString(),
+            publishedAt,
             data: publicData[sectionKey] ?? publicData
         };
     },
@@ -211,7 +162,7 @@ export const ContentModel = {
     },
 
     async revertHomepage(mode = "original") {
-        const published = await readSetting(KEYS.homepagePublished, memoryContent.homepagePublished);
+        const published = await readSetting(KEYS.homepagePublished, null);
         return {
             mode,
             revertedAt: new Date().toISOString(),

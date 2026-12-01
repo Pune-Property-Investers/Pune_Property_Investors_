@@ -81,18 +81,18 @@ export default function UpcomingProjects({ previewData }) {
         };
     }, []);
 
-    // Active project selection
-    const projectsList = fetchedProjects.length > 0 ? fetchedProjects : [DEFAULT_PROJECT];
-    const currentProject = projectsList[activeIndex] || projectsList[0] || DEFAULT_PROJECT;
+    // Active project selection (backend-only)
+    const projectsList = fetchedProjects;
+    const currentProject = projectsList[activeIndex] || projectsList[0] || {};
 
-    const activeYoutubeUrl = previewData?.youtubeUrl || currentProject.youtubeUrl || DEFAULT_PROJECT.youtubeUrl;
+    const activeYoutubeUrl = previewData?.youtubeUrl || currentProject.youtubeUrl || "";
     const matchId = activeYoutubeUrl.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-    const activeVideoId = currentProject.youtubeId || (matchId ? matchId[1] : DEFAULT_PROJECT.youtubeId);
+    const activeVideoId = currentProject.youtubeId || (matchId ? matchId[1] : "");
     const startSeconds = currentProject.videoStartSeconds ?? 14;
 
-    const eyebrowText = previewData?.eyebrow || currentProject.eyebrow || DEFAULT_PROJECT.eyebrow;
-    const headingText = previewData?.heading || currentProject.heading || DEFAULT_PROJECT.heading;
-    const subtitleText = previewData?.subtitle || currentProject.subtitle || DEFAULT_PROJECT.subtitle;
+    const eyebrowText = previewData?.eyebrow || currentProject.eyebrow || "";
+    const headingText = previewData?.heading || currentProject.heading || "Upcoming Project Showcase";
+    const subtitleText = previewData?.subtitle || currentProject.subtitle || "";
 
     const whatsappNumber = currentProject.whatsappNumber || "917398174444";
 
@@ -132,6 +132,10 @@ export default function UpcomingProjects({ previewData }) {
             setPhone("");
         }, 1800);
     };
+
+    if (projectsList.length === 0) {
+        return null;
+    }
 
     return (
         <section

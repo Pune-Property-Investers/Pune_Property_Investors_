@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Layers, Sliders, FileText, Globe, Plus, Trash2, RotateCcw, ExternalLink, Save } from "lucide-react";
 import { contentService } from "../../../services/content.service";
-import { createInitialStore } from "../../../services/mockStore";
 import { useToast } from "../../../context/ToastContext";
 import { useDraftEditor } from "../../../hooks/useDraftEditor";
 import { useUnsavedChanges } from "../../../hooks/useUnsavedChanges";
@@ -227,19 +226,24 @@ export default function HomepageEditor({ forcedSectionId = null }) {
         }));
     };
 
-    const resetSingleSection = (sectionId) => {
-        const defaults = createInitialStore()?.homepage?.draft?.sections || [];
-        const defaultSection = defaults.find((s) => s.id === sectionId);
-        if (!defaultSection) return;
-        updateDraft((prev) => ({
-            ...prev,
-            sections: (prev.sections || []).map((sec) =>
-                sec.id === sectionId
-                    ? { ...sec, enabled: defaultSection.enabled, data: { ...defaultSection.data } }
-                    : sec
-            ),
-        }));
-        showToast(`Reset "${defaultSection.label}" to default options`, "success");
+    const resetSingleSection = async (sectionId) => {
+        try {
+            const res = await contentService.retrieveSection("homepage", "original");
+            const defaults = res?.homepage?.sections || [];
+            const defaultSection = defaults.find((s) => s.id === sectionId);
+            if (!defaultSection) return;
+            updateDraft((prev) => ({
+                ...prev,
+                sections: (prev.sections || []).map((sec) =>
+                    sec.id === sectionId
+                        ? { ...sec, enabled: defaultSection.enabled, data: { ...defaultSection.data } }
+                        : sec
+                ),
+            }));
+            showToast(`Reset "${defaultSection.label || sectionId}" to published version`, "success");
+        } catch (err) {
+            showToast(err?.message || "Failed to retrieve published section", "error");
+        }
     };
 
     const isAboutMode = activeTab === "about";

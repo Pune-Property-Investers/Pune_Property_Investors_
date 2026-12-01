@@ -6,13 +6,8 @@ import ImageUploader from "./ImageUploader";
 import VideoUploader from "./VideoUploader";
 import { featuredPuneProjects } from "../../home/FeaturedProperties";
 import { newLaunchProjects } from "../../home/NewLaunchProjects";
-import { featuredListings } from "../../home/FeaturedProp";
-import { workflowSteps } from "../../home/Workflow";
 import { developers as defaultDevelopers } from "../../home/DeveloperLogos";
 import { stats as defaultStats } from "../../home/TrustStats";
-import locationsData from "../../../data/locationsData";
-import { projects as defaultProjects } from "../../../data/projects";
-import { testimonials as defaultTestimonials } from "../../../data/testimonials";
 
 function extractYtId(url) {
     if (!url) return "";
@@ -522,10 +517,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
 
     // 3. Signature Luxury Spotlight (FeaturedProp)
     if (sectionType === "featured-prop") {
-        const items =
-            Array.isArray(sectionData.items) && sectionData.items.length > 0
-                ? sectionData.items
-                : featuredListings;
+        const items = Array.isArray(sectionData.items) ? sectionData.items : [];
 
         const updateItem = (idx, patch) => {
             updateSectionData(
@@ -644,10 +636,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
 
     // 4. Workflow Steps
     if (sectionType === "workflow") {
-        const steps =
-            Array.isArray(sectionData.steps) && sectionData.steps.length > 0
-                ? sectionData.steps
-                : workflowSteps.map(({ title, description }) => ({ title, description }));
+        const steps = Array.isArray(sectionData.steps) ? sectionData.steps : [];
 
         const addWorkflowContainer = () => {
             const next = [...steps, { title: "New Step", description: "Describe step." }];
@@ -907,10 +896,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
 
     // 7. Browse Locations (Locality Containers)
     if (sectionType === "browse-locations") {
-        const items =
-            Array.isArray(sectionData.items) && sectionData.items.length > 0
-                ? sectionData.items
-                : locationsData;
+        const items = Array.isArray(sectionData.items) ? sectionData.items : [];
 
         const updateItem = (idx, patch) => {
             updateSectionData(
@@ -1028,10 +1014,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
 
     // 8. Featured Projects (Property Card Containers)
     if (sectionType === "featured-projects") {
-        const items =
-            Array.isArray(sectionData.items) && sectionData.items.length > 0
-                ? sectionData.items
-                : defaultProjects;
+        const items = Array.isArray(sectionData.items) ? sectionData.items : [];
 
         const updateItem = (idx, patch) => {
             updateSectionData(
@@ -1166,10 +1149,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
 
     // 9. Testimonials (Client Review Containers)
     if (sectionType === "testimonials") {
-        const items =
-            Array.isArray(sectionData.items) && sectionData.items.length > 0
-                ? sectionData.items
-                : defaultTestimonials;
+        const items = Array.isArray(sectionData.items) ? sectionData.items : [];
 
         const updateItem = (idx, patch) => {
             updateSectionData(

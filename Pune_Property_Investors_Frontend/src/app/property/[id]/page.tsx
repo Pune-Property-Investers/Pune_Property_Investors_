@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
 import PropertyDetails from "../../../components/pages/PropertyDetails";
-import { findProperty } from "../../../lib/propertyUtils";
-import propertyListingsData from "../../../data/propertyListingsData.js";
+import { fetchAllPropertiesFromApi, findProperty } from "../../../lib/propertyUtils";
 
 type PageProps = {
     params: Promise<{ id: string }>;
 };
 
-export function generateStaticParams() {
-    return propertyListingsData.map((item) => ({
+export async function generateStaticParams() {
+    const properties = await fetchAllPropertiesFromApi();
+    if (properties.length === 0) {
+        return [{ id: "index" }];
+    }
+    return properties.map((item) => ({
         id: String(item.id),
     }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { id } = await params;
-    const property = findProperty(id);
+    const property = await findProperty(id);
 
     if (!property) {
         return {
@@ -38,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         title: `${title} | Pune Property Investors`,
         description,
         alternates: {
-            canonical: `/property/${id}`,
+            canonical: `/properties/${property.slug || id}`,
         },
         openGraph: {
             title: `${title} | Pune Property Investors`,
@@ -50,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PropertyIdPage({ params }: PageProps) {
     const { id } = await params;
-    const property = findProperty(id);
+    const property = await findProperty(id);
 
     const jsonLd = property
         ? {

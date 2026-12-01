@@ -313,40 +313,64 @@ export function clearLiveSnapshot() {
     notifyLiveTabs(null, "all");
 }
 
+let publicContentCache = null;
+let publicContentPromise = null;
+
+async function fetchPublicContentOnce(forceRefresh = false) {
+    if (!forceRefresh && publicContentCache) {
+        return publicContentCache;
+    }
+    if (!forceRefresh && publicContentPromise) {
+        return publicContentPromise;
+    }
+
+    publicContentPromise = fetch(buildApiUrl("/content/public"), { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload) => {
+            const data = payload?.data || payload;
+            if (data && typeof data === "object") {
+                publicContentCache = data;
+                return data;
+            }
+            return null;
+        })
+        .catch(() => null)
+        .finally(() => {
+            publicContentPromise = null;
+        });
+
+    return publicContentPromise;
+}
+
 export function usePublishedCms() {
-    const [snapshot, setSnapshot] = useState(null);
+    const [snapshot, setSnapshot] = useState(() => publicContentCache);
 
     useEffect(() => {
+        let isMounted = true;
         const backendActive = isBackendConfigured();
 
-        const syncFromBackend = () => {
+        const syncFromBackend = (forceRefresh = false) => {
             if (!backendActive) return;
-            fetch(buildApiUrl("/content/public"), { cache: "no-store" })
-                .then((res) => (res.ok ? res.json() : null))
-                .then((payload) => {
-                    const data = payload?.data || payload;
-                    if (data && typeof data === "object") {
-                        setSnapshot(data);
-                    }
-                })
-                .catch(() => {
-                    setSnapshot(null);
-                });
+            fetchPublicContentOnce(forceRefresh).then((data) => {
+                if (isMounted) {
+                    setSnapshot(data);
+                }
+            });
         };
 
-        const syncFromStorage = () => {
+        const syncFromStorage = (forceRefresh = false) => {
             if (backendActive) {
-                syncFromBackend();
+                syncFromBackend(forceRefresh);
             } else {
                 setSnapshot(readLiveSnapshot());
             }
         };
 
-        syncFromStorage();
+        syncFromStorage(false);
 
         const handleStorage = (e) => {
             if (!e.key || e.key === LIVE_SNAPSHOT_KEY) {
-                syncFromStorage();
+                syncFromStorage(true);
             }
         };
         window.addEventListener("storage", handleStorage);
@@ -357,7 +381,7 @@ export function usePublishedCms() {
                 channel = new BroadcastChannel(LIVE_CHANNEL_NAME);
                 channel.onmessage = (event) => {
                     if (event.data?.type === "PPI_CMS_PUBLISHED") {
-                        syncFromStorage();
+                        syncFromStorage(true);
                     }
                 };
             }
@@ -366,6 +390,7 @@ export function usePublishedCms() {
         }
 
         return () => {
+            isMounted = false;
             window.removeEventListener("storage", handleStorage);
             if (channel) channel.close();
         };

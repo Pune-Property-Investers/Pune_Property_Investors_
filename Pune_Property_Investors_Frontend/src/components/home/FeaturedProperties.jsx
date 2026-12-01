@@ -381,18 +381,29 @@ function extractYtId(url, fallbackId) {
 
 export default function FeaturedProperties({ previewData }) {
     const [fetchedProperties, setFetchedProperties] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
         const loadProperties = async () => {
             try {
+                setIsLoading(true);
+                setLoadError(null);
                 const res = await featuredPropertyService.list();
                 const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedProperties(list);
+                if (isMounted) {
+                    setFetchedProperties(Array.isArray(list) ? list : []);
                 }
             } catch (err) {
                 console.error("Failed to load featured properties from DB:", err);
+                if (isMounted) {
+                    setLoadError(err?.message || "Failed to load featured properties");
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
         };
         loadProperties();
@@ -406,7 +417,7 @@ export default function FeaturedProperties({ previewData }) {
             ? fetchedProperties
             : Array.isArray(previewData?.items) && previewData.items.length > 0
             ? previewData.items
-            : featuredPuneProjects;
+            : [];
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
@@ -546,7 +557,27 @@ export default function FeaturedProperties({ previewData }) {
     };
 
     if (totalSlides === 0) {
-        return null;
+        return (
+            <section className="pune-projects-showcase-section" id="featured-properties" aria-label="Projects in Pune Showcase">
+                <div className="pune-projects-showcase-container">
+                    <HomeSectionHeader
+                        eyebrow={previewData?.eyebrow || "CURATED ASSET CLASSES"}
+                        heading={previewData?.heading || "Properties in Pune"}
+                        subtitle={
+                            previewData?.subtitle ||
+                            "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."
+                        }
+                    />
+                    <div style={{ textAlign: "center", padding: "32px 16px", color: "#64748b", fontSize: "14px" }}>
+                        {isLoading
+                            ? "Loading featured properties..."
+                            : loadError
+                            ? "Featured properties are temporarily unavailable. Please try again shortly."
+                            : "No featured properties available right now."}
+                    </div>
+                </div>
+            </section>
+        );
     }
 
     return (

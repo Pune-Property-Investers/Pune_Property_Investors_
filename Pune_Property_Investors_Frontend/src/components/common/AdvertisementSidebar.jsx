@@ -13,7 +13,6 @@ import {
     Phone,
 } from "lucide-react";
 
-import advertisementData from "../../data/advertisementData.js";
 import { usePublishedCms } from "../../services/liveContent";
 import { advertisementService } from "../../services/advertisement.service";
 import { extractYouTubeVideoId } from "../../lib/youtube";
@@ -251,7 +250,7 @@ export default function AdvertisementSidebar({ customAds }) {
         if (Array.isArray(customAds) && customAds.length > 0) return customAds;
         if (fetchedAds.length > 0) return fetchedAds;
         if (Array.isArray(published?.advertisements) && published.advertisements.length > 0) return published.advertisements;
-        return advertisementData;
+        return [];
     }, [customAds, fetchedAds, published?.advertisements]);
 
     const visibleAds = useMemo(() => {

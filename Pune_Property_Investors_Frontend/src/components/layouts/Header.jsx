@@ -21,7 +21,7 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import PropertyFilters from "../properties/PropertyFilters";
-import propertiesData from "../../data/properties";
+import { propertyService } from "../../services/property.service";
 import "./Header.css";
 
 function ShortsIcon({ size = 20, className = "" }) {
@@ -110,6 +110,21 @@ function Header({
     const [searchQuery, setSearchQuery] = useState("");
     const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
     const [drawerFilters, setDrawerFilters] = useState(DEFAULT_DRAWER_FILTERS);
+    const [propertiesData, setPropertiesData] = useState(() => propertyService.getCachedList() || []);
+
+    useEffect(() => {
+        if (!isFilterDrawerOpen || propertiesData.length > 0) return;
+        let isMounted = true;
+        propertyService.list().then((res) => {
+            const list = Array.isArray(res) ? res : res?.data;
+            if (isMounted && Array.isArray(list)) {
+                setPropertiesData(list);
+            }
+        }).catch(() => {});
+        return () => {
+            isMounted = false;
+        };
+    }, [isFilterDrawerOpen, propertiesData.length]);
 
     const handleDrawerFilterChange = (key, value) => {
         setDrawerFilters((prev) => ({ ...prev, [key]: value }));
@@ -368,11 +383,10 @@ function Header({
                 >
                     {transparentAtTop ? (
                         <div
-                            className={`property-header-container ${
-                                !(showFilterChips && !normalizedPath.startsWith("/property") && !/^\/properties\/.+/.test(normalizedPath))
+                            className={`property-header-container ${!(showFilterChips && !normalizedPath.startsWith("/property") && !/^\/properties\/.+/.test(normalizedPath))
                                     ? "property-header-container--compact"
                                     : ""
-                            }`}
+                                }`}
                         >
                             <PropertyFlightSearchBar
                                 filters={drawerFilters}

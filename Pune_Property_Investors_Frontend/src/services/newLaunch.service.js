@@ -1,69 +1,30 @@
-import { apiRequest, withMockFallback } from "./api";
-import { newLaunchProjects as defaultNewLaunches } from "../data/newLaunchProjectsData";
-
-let memoryNewLaunches = [...defaultNewLaunches];
+import { apiRequest } from "./api";
 
 export const newLaunchService = {
     async list(params = {}) {
         const query = new URLSearchParams(params).toString();
-        return withMockFallback(
-            () => apiRequest(`/new-launches${query ? `?${query}` : ""}`),
-            () => [...memoryNewLaunches]
-        );
+        return apiRequest(`/new-launches${query ? `?${query}` : ""}`);
     },
 
     async getById(id) {
-        return withMockFallback(
-            () => apiRequest(`/new-launches/${id}`),
-            () => memoryNewLaunches.find((p) => String(p.id) === String(id)) || null
-        );
+        return apiRequest(`/new-launches/${id}`);
     },
 
     async create(payload) {
-        return withMockFallback(
-            () =>
-                apiRequest("/new-launches", {
-                    method: "POST",
-                    body: JSON.stringify(payload),
-                }),
-            () => {
-                const nextId =
-                    memoryNewLaunches.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
-                const created = { ...payload, id: nextId };
-                memoryNewLaunches = [created, ...memoryNewLaunches];
-                return created;
-            }
-        );
+        return apiRequest("/new-launches", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
     },
 
     async update(id, payload) {
-        return withMockFallback(
-            () =>
-                apiRequest(`/new-launches/${id}`, {
-                    method: "PATCH",
-                    body: JSON.stringify(payload),
-                }),
-            () => {
-                let updated = null;
-                memoryNewLaunches = memoryNewLaunches.map((item) => {
-                    if (String(item.id) === String(id)) {
-                        updated = { ...item, ...payload };
-                        return updated;
-                    }
-                    return item;
-                });
-                return updated;
-            }
-        );
+        return apiRequest(`/new-launches/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+        });
     },
 
     async remove(id) {
-        return withMockFallback(
-            () => apiRequest(`/new-launches/${id}`, { method: "DELETE" }),
-            () => {
-                memoryNewLaunches = memoryNewLaunches.filter((p) => String(p.id) !== String(id));
-                return { success: true };
-            }
-        );
+        return apiRequest(`/new-launches/${id}`, { method: "DELETE" });
     },
 };

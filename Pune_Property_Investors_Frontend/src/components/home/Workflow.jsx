@@ -104,19 +104,18 @@ export default function Workflow({ previewData }) {
     }, []);
 
     const activeSteps = useMemo(() => {
-        let rawList = workflowSteps;
+        let rawList = [];
         if (Array.isArray(previewData?.steps) && previewData.steps.length > 0) {
             rawList = previewData.steps;
         } else if (fetchedSteps.length > 0) {
             rawList = fetchedSteps;
         }
 
-        return rawList.map((s, idx) => {
+        return rawList.map((s) => {
             const iconName = s.iconName || s.icon_name || (typeof s.icon === "string" ? s.icon : null);
             const ResolvedIcon =
                 (iconName && ICON_MAP[iconName]) ||
                 (typeof s.icon === "function" ? s.icon : null) ||
-                workflowSteps[idx % workflowSteps.length].icon ||
                 MapPin;
 
             return {

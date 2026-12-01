@@ -34,7 +34,6 @@ import { FaWhatsapp } from "react-icons/fa6";
 import Header from "../layouts/Header";
 import Footer from "../layouts/Footer";
 import { careerService } from "../../services/career.service";
-import { DEFAULT_JOBS } from "../../services/mockStore";
 import "./Career.css";
 
 const basePath =

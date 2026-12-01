@@ -1,26 +1,24 @@
 import type { Metadata } from "next";
 import PropertyDetails from "../../../components/pages/PropertyDetails";
-import { findProperty } from "../../../lib/propertyUtils";
-import propertyListingsData from "../../../data/propertyListingsData.js";
-import trendingProjects from "../../../data/trendingProjectsData.js";
+import { fetchAllPropertiesFromApi, findProperty } from "../../../lib/propertyUtils";
 
 type PageProps = {
     params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-    const fromListings = propertyListingsData.map((item) => ({
+export async function generateStaticParams() {
+    const properties = await fetchAllPropertiesFromApi();
+    if (properties.length === 0) {
+        return [{ slug: "index" }];
+    }
+    return properties.map((item) => ({
         slug: item.slug || String(item.id),
     }));
-    const fromTrending = trendingProjects.map((item) => ({
-        slug: item.slug || String(item.id),
-    }));
-    return [...fromListings, ...fromTrending];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;
-    const property = findProperty(slug);
+    const property = await findProperty(slug);
 
     if (!property) {
         return {
@@ -48,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         "price list",
         "RERA registered",
         "buy flat in Pune",
-        "Pune Property Investors"
+        "Pune Property Investors",
     ].filter(Boolean) as string[];
 
     return {
@@ -68,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PropertySlugPage({ params }: PageProps) {
     const { slug } = await params;
-    const property = findProperty(slug);
+    const property = await findProperty(slug);
 
     const jsonLd = property
         ? {

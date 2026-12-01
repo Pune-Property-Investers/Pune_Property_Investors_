@@ -3,10 +3,23 @@
 import { useEffect, useState } from "react";
 import { Sparkles, Eye, EyeOff, Trash2, Save, Tag, ArrowRight, X } from "lucide-react";
 import { contentService } from "../../../services/content.service";
-import { DEFAULT_FESTIVAL_POPUP } from "../../../services/mockStore";
 import { useToast } from "../../../context/ToastContext";
 import ImageUploader, { resolveAssetUrl } from "./ImageUploader";
 import ConfirmModal from "../common/ConfirmModal";
+
+const DEFAULT_FESTIVAL_POPUP = {
+    enabled: false,
+    title: "",
+    subtitle: "",
+    badge: "",
+    discountText: "",
+    ctaText: "Explore Properties",
+    ctaLink: "/properties",
+    image: "",
+    position: "center",
+    showOnPages: "all",
+    delaySeconds: 4,
+};
 
 const POSITION_OPTIONS = [
     { value: "center", label: "Center Screen Modal" },

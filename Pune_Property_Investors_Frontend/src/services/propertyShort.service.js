@@ -1,67 +1,30 @@
-import { apiRequest, withMockFallback } from "./api.js";
-
-let memoryShorts = [];
+import { apiRequest } from "./api.js";
 
 export const propertyShortService = {
     async list(params = {}) {
         const query = new URLSearchParams(params).toString();
-        return withMockFallback(
-            () => apiRequest(`/property-shorts${query ? `?${query}` : ""}`),
-            () => [...memoryShorts]
-        );
+        return apiRequest(`/property-shorts${query ? `?${query}` : ""}`);
     },
 
     async getById(id) {
-        return withMockFallback(
-            () => apiRequest(`/property-shorts/${id}`),
-            () => memoryShorts.find((s) => String(s.id) === String(id)) || null
-        );
+        return apiRequest(`/property-shorts/${id}`);
     },
 
     async create(payload) {
-        return withMockFallback(
-            () =>
-                apiRequest("/property-shorts", {
-                    method: "POST",
-                    body: JSON.stringify(payload),
-                }),
-            () => {
-                const nextId = `short-${Date.now()}`;
-                const created = { ...payload, id: nextId };
-                memoryShorts = [created, ...memoryShorts];
-                return created;
-            }
-        );
+        return apiRequest("/property-shorts", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
     },
 
     async update(id, payload) {
-        return withMockFallback(
-            () =>
-                apiRequest(`/property-shorts/${id}`, {
-                    method: "PATCH",
-                    body: JSON.stringify(payload),
-                }),
-            () => {
-                let updated = null;
-                memoryShorts = memoryShorts.map((item) => {
-                    if (String(item.id) === String(id)) {
-                        updated = { ...item, ...payload };
-                        return updated;
-                    }
-                    return item;
-                });
-                return updated;
-            }
-        );
+        return apiRequest(`/property-shorts/${id}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+        });
     },
 
     async remove(id) {
-        return withMockFallback(
-            () => apiRequest(`/property-shorts/${id}`, { method: "DELETE" }),
-            () => {
-                memoryShorts = memoryShorts.filter((s) => String(s.id) !== String(id));
-                return { success: true };
-            }
-        );
+        return apiRequest(`/property-shorts/${id}`, { method: "DELETE" });
     },
 };

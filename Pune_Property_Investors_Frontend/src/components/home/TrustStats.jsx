@@ -152,19 +152,18 @@ export default function TrustStats({ previewData }) {
     }, []);
 
     const activeStats = useMemo(() => {
-        let rawList = stats;
+        let rawList = [];
         if (Array.isArray(previewData?.stats) && previewData.stats.length > 0) {
             rawList = previewData.stats;
         } else if (fetchedStats.length > 0) {
             rawList = fetchedStats;
         }
 
-        return rawList.map((s, idx) => {
+        return rawList.map((s) => {
             const iconName = s.iconName || s.icon_name || (typeof s.icon === "string" ? s.icon : null);
             const ResolvedIcon =
                 (iconName && ICON_MAP[iconName]) ||
                 (typeof s.icon === "function" ? s.icon : null) ||
-                stats[idx % stats.length].icon ||
                 Users;
 
             return {

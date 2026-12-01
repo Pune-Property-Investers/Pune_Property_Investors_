@@ -7,8 +7,7 @@ import { X, Volume2, VolumeX, Maximize2 } from "lucide-react";
 import { propertyShortService } from "../../services/propertyShort.service.js";
 import { advertisementService } from "../../services/advertisement.service.js";
 import { advertisementPopupService } from "../../services/advertisementPopup.service.js";
-import { propertyShorts, extractYouTubeId } from "../../data/shortsData.js";
-import advertisementData from "../../data/advertisementData.js";
+import { extractYouTubeId } from "../../lib/youtube";
 import "./AdvertisementPopup.css";
 
 function resolveVideoId(item) {
@@ -84,8 +83,8 @@ function AdvertisementPopup({ customAds }) {
             });
         }
 
-        // 2. Database Property Shorts (or fallback to static propertyShorts)
-        const sourceShorts = dbShorts.length > 0 ? dbShorts : propertyShorts;
+        // 2. Database Property Shorts
+        const sourceShorts = dbShorts;
         if (Array.isArray(sourceShorts) && sourceShorts.length > 0) {
             sourceShorts.forEach((short) => {
                 const vid = resolveVideoId(short);
@@ -100,13 +99,13 @@ function AdvertisementPopup({ customAds }) {
             });
         }
 
-        // 3. Database Advertisements (or customAds / advertisementData)
+        // 3. Database Advertisements (or customAds)
         const sourceAds =
             Array.isArray(customAds) && customAds.length > 0
                 ? customAds
                 : dbAds.length > 0
-                ? dbAds
-                : advertisementData;
+                    ? dbAds
+                    : [];
 
         sourceAds.forEach((ad) => {
             const vid = resolveVideoId(ad);

@@ -11,10 +11,10 @@ import {
     MessageCircle,
     Sparkles,
 } from "lucide-react";
-import { propertyShorts, extractYouTubeId } from "../../data/shortsData";
 import { usePublishedCms } from "../../services/liveContent";
 import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
+import { extractYouTubeId } from "../../lib/youtube";
 import "./PropertyReels.css";
 
 // 3 Exact Featured Reels matching user reference screenshot
@@ -104,42 +104,33 @@ export default function PropertyReels({ property = null, previewData = null }) {
         return parts[0] || "Pune";
     }, [property]);
 
-    // Build the rich scrollable shorts cards list
+    // Build the scrollable shorts cards list from backend only
     const displayReels = useMemo(() => {
-        // Priority 1: Live DB records
-        let list = fetchedReels.length > 0 ? [...fetchedReels] : [...REFERENCE_REELS];
+        let list = fetchedReels.length > 0 ? [...fetchedReels] : [];
 
-        // Gather shorts from CMS or propertyShorts only if DB list is empty
-        if (fetchedReels.length === 0) {
-            const cmsShorts = Array.isArray(published?.shorts)
-                ? published.shorts.filter((s) => s.visible !== false)
-                : [];
-            const sourceShorts = cmsShorts.length > 0 ? cmsShorts : propertyShorts;
-
-            // Add additional shorts into the list
-            sourceShorts.forEach((short, idx) => {
+        if (list.length === 0 && Array.isArray(published?.shorts)) {
+            const cmsShorts = published.shorts.filter((s) => s.visible !== false);
+            cmsShorts.forEach((short, idx) => {
                 const ytId = extractYouTubeId(short.youtubeUrl);
                 if (!ytId) return;
 
-                // Avoid duplicating exact YouTube ID
                 if (list.some((r) => extractYouTubeId(r.youtubeUrl) === ytId && r.title === short.title)) {
                     return;
                 }
 
                 const cleanTitle = short.title || "Luxury Property Tour";
                 const displayTitle = cleanTitle.length > 15 ? `${cleanTitle.slice(0, 13)}...` : cleanTitle;
-                const fallbackThumb = FALLBACK_THUMBNAILS[idx % FALLBACK_THUMBNAILS.length];
                 const ytThumb = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
 
                 list.push({
                     id: short.id || `short-${idx}`,
                     title: cleanTitle,
                     displayTitle,
-                    duration: short.duration || FALLBACK_DURATIONS[idx % FALLBACK_DURATIONS.length],
+                    duration: short.duration || "1:30",
                     location: short.location || `${short.developer || "Prime"}, Pune`,
                     developer: short.developer || "Pune Property Investors",
                     youtubeUrl: short.youtubeUrl,
-                    thumbnail: short.thumbnail || ytThumb || fallbackThumb,
+                    thumbnail: short.thumbnail || ytThumb,
                 });
             });
         }

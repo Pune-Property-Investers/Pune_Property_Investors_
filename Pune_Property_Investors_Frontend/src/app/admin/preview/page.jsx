@@ -23,7 +23,7 @@ import TrustStats from "../../../components/home/TrustStats";
 import CustomContainersRenderer from "../../../components/home/CustomContainersRenderer";
 import PageHeroBanner from "../../../components/common/PageHeroBanner";
 import PropertyCard from "../../../components/properties/PropertyCard";
-import { extractYouTubeId } from "../../../data/shortsData";
+import { extractYouTubeId } from "../../../lib/youtube";
 import { resolveAssetUrl } from "../../../components/admin/content/ImageUploader";
 
 function renderSectionByType(section, activeTab, setActiveTab) {
