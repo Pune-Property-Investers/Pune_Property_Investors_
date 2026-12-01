@@ -1,5 +1,5 @@
 import { query, isDBConnected } from "../config/db.js";
-import { projects as defaultProjects } from "../../../Pune_Property_Investors_Frontend/src/data/projects.js";
+import { projects as defaultProjects } from "../data/projects.js";
 
 const charoliFeaturedProjects = [
     {

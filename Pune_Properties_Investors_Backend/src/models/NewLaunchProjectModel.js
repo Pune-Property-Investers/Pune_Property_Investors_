@@ -1,5 +1,5 @@
 import { query, isDBConnected } from "../config/db.js";
-import { newLaunchProjects as defaultNewLaunches } from "../../../Pune_Property_Investors_Frontend/src/data/newLaunchProjectsData.js";
+import { newLaunchProjects as defaultNewLaunches } from "../data/newLaunchProjectsData.js";
 
 const charoliNewLaunches = [
     {
