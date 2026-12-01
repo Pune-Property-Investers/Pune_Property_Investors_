@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Header from "../layouts/Header";
 import HeroSection from "../home/HeroSection";
 import TrustHighlights from "../home/TrustHighlights";
@@ -11,16 +12,18 @@ import BrowseLocations from "../home/BrowseLocations";
 import NewLaunchProjects from "../home/NewLaunchProjects";
 import UpcomingProjects from "../home/UpcomingProjects";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
-import AdvertisementPopup from "../common/AdvertisementPopup";
-import TrustStats from "../home/TrustStats";
 import FeaturedProjects from "../home/FeaturedProjects";
-import Workflow from "../home/Workflow";
-import DeveloperLogos from "../home/DeveloperLogos";
-import Testimonials from "../home/Testimonials";
-import HomeContact from "../home/HomeContact";
-import SmartCalculator from "../home/SmartCalculator";
-import CustomContainersRenderer from "../home/CustomContainersRenderer";
+import ErrorBoundary from "../common/ErrorBoundary";
 import { usePublishedCms } from "../../services/liveContent";
+
+// Lazy-load below-the-fold sections & floating popups to reduce initial JS bundle & improve LCP/INP
+const AdvertisementPopup = dynamic(() => import("../common/AdvertisementPopup"), { ssr: false });
+const TrustStats = dynamic(() => import("../home/TrustStats"));
+const Workflow = dynamic(() => import("../home/Workflow"));
+const DeveloperLogos = dynamic(() => import("../home/DeveloperLogos"));
+const Testimonials = dynamic(() => import("../home/Testimonials"));
+const HomeContact = dynamic(() => import("../home/HomeContact"));
+const CustomContainersRenderer = dynamic(() => import("../home/CustomContainersRenderer"));
 
 const MAIN_COLUMN_TYPES = new Set([
     "trust-highlights",

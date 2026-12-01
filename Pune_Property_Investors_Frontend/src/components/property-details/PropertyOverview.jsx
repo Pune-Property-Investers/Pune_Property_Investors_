@@ -6,7 +6,6 @@ import {
     CalendarCheck,
     ShieldCheck,
 } from "lucide-react";
-import "./PropertyOverview.css";
 
 function PropertyOverview({ property }) {
     if (!property) return null;

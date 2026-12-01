@@ -1,4 +1,5 @@
 import { query } from "../config/db.js";
+import { cache } from "../utils/cache.js";
 
 function formatRow(row) {
     if (!row) return null;
@@ -51,8 +52,10 @@ function formatRow(row) {
 
 export const PropertyModel = {
     async findAll() {
-        const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
-        return Array.isArray(rows) ? rows.map(formatRow) : [];
+        return cache.getOrSet("properties:all", 60_000, async () => {
+            const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
+            return Array.isArray(rows) ? rows.map(formatRow) : [];
+        });
     },
 
     async findBySlugOrId(identifier) {

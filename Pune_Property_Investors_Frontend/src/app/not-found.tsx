@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Home, ArrowLeft } from "lucide-react";
 import Header from "../components/layouts/Header";
 import Footer from "../components/layouts/Footer";
-import "./not-found.css";
 
 export default function NotFound() {
     return (

@@ -5,6 +5,7 @@ import {
     updateSection,
     updatePageSeo
 } from "../controllers/settingsController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
@@ -13,12 +14,12 @@ router.get("/", getSettings);
 router.get("/:section", getSection);
 
 // Update settings sections (website, seo, pagesSeo, profile)
-router.patch("/:section", updateSection);
-router.put("/:section", updateSection);
-router.post("/:section", updateSection);
+router.patch("/:section", verifyToken, requireAdmin, updateSection);
+router.put("/:section", verifyToken, requireAdmin, updateSection);
+router.post("/:section", verifyToken, requireAdmin, updateSection);
 
 // Update individual page SEO metadata
-router.put("/pages-seo/:pageKey", updatePageSeo);
-router.post("/pages-seo/:pageKey", updatePageSeo);
+router.put("/pages-seo/:pageKey", verifyToken, requireAdmin, updatePageSeo);
+router.post("/pages-seo/:pageKey", verifyToken, requireAdmin, updatePageSeo);
 
 export default router;

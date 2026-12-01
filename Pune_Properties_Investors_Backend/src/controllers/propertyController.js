@@ -10,10 +10,28 @@ import { renderSuccess } from "../views/responseView.js";
 export const getAllProperties = async (req, res, next) => {
     try {
         const filterDTO = validatePropertyFilterDTO(req.query);
-        const properties = await PropertyService.getProperties(filterDTO);
+        const allProperties = await PropertyService.getProperties(filterDTO);
 
-        return renderSuccess(res, properties, "Properties retrieved successfully", 200, {
-            count: properties.length,
+        const page = req.query.page ? Math.max(1, parseInt(req.query.page, 10) || 1) : null;
+        const limit = req.query.limit ? Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20)) : null;
+
+        if (page !== null || limit !== null) {
+            const effectivePage = page || 1;
+            const effectiveLimit = limit || 20;
+            const start = (effectivePage - 1) * effectiveLimit;
+            const paginated = allProperties.slice(start, start + effectiveLimit);
+            return renderSuccess(res, paginated, "Properties retrieved successfully", 200, {
+                count: paginated.length,
+                total: allProperties.length,
+                page: effectivePage,
+                limit: effectiveLimit,
+                totalPages: Math.ceil(allProperties.length / effectiveLimit),
+                filters: filterDTO
+            });
+        }
+
+        return renderSuccess(res, allProperties, "Properties retrieved successfully", 200, {
+            count: allProperties.length,
             filters: filterDTO
         });
     } catch (error) {

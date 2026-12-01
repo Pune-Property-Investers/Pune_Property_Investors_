@@ -26,19 +26,23 @@ import careerRoutes from "./careerRoutes.js";
 import contentRoutes from "./contentRoutes.js";
 import uploadRoutes from "./uploadRoutes.js";
 import { renderSuccess } from "../views/responseView.js";
-import { isDBConnected, query } from "../config/db.js";
+import { isDBConnected, pingDB, query } from "../config/db.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const apiRouter = Router();
 
 // Health check endpoint
-apiRouter.get("/health", (req, res) => {
+apiRouter.get("/health", async (req, res) => {
+    const dbStatus = await pingDB();
     return renderSuccess(
         res,
         {
             status: "OK",
             timestamp: new Date().toISOString(),
+            uptimeSeconds: Math.floor(process.uptime()),
             service: "Pune Property Investors Secured Backend API",
-            database: isDBConnected() ? "MySQL Connected" : "In-Memory Safe Fallback Mode",
+            database: dbStatus.connected ? "MySQL Connected" : "In-Memory Safe Fallback Mode",
+            dbLatencyMs: dbStatus.latencyMs,
             security: "Protected with JWT, Helmet, CORS & Rate-Limiting"
         },
         "API is healthy and secure"
@@ -75,7 +79,7 @@ apiRouter.use("/careers", careerRoutes);
 apiRouter.use("/content", contentRoutes);
 apiRouter.use("/uploads", uploadRoutes);
 
-apiRouter.get("/dashboard/overview", async (req, res, next) => {
+apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
     try {
         if (!isDBConnected()) {
             return renderSuccess(res, { totalProperties: 0, totalProjects: 0, totalLeads: 0, totalArticles: 0, totalJobs: 0 }, "Database disconnected");

@@ -6,14 +6,15 @@ import {
     updateProject,
     deleteProject
 } from "../controllers/projectController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", listProjects);
 router.get("/:id", getProjectById);
-router.post("/", createProject);
-router.put("/:id", updateProject);
-router.patch("/:id", updateProject);
-router.delete("/:id", deleteProject);
+router.post("/", verifyToken, requireAdmin, createProject);
+router.put("/:id", verifyToken, requireAdmin, updateProject);
+router.patch("/:id", verifyToken, requireAdmin, updateProject);
+router.delete("/:id", verifyToken, requireAdmin, deleteProject);
 
 export default router;

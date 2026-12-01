@@ -6,14 +6,15 @@ import {
     updateNewLaunch,
     deleteNewLaunch
 } from "../controllers/newLaunchProjectController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", listNewLaunches);
 router.get("/:id", getNewLaunchById);
-router.post("/", createNewLaunch);
-router.put("/:id", updateNewLaunch);
-router.patch("/:id", updateNewLaunch);
-router.delete("/:id", deleteNewLaunch);
+router.post("/", verifyToken, requireAdmin, createNewLaunch);
+router.put("/:id", verifyToken, requireAdmin, updateNewLaunch);
+router.patch("/:id", verifyToken, requireAdmin, updateNewLaunch);
+router.delete("/:id", verifyToken, requireAdmin, deleteNewLaunch);
 
 export default router;

@@ -1,11 +1,11 @@
 import { connectDB, query } from "../config/db.js";
-import propertyListingsData from "../../../Pune_Property_Investors_Frontend/src/data/propertyListingsData.js";
-import trendingProjects from "../../../Pune_Property_Investors_Frontend/src/data/trendingProjectsData.js";
-import { newLaunchProjects } from "../../../Pune_Property_Investors_Frontend/src/data/newLaunchProjectsData.js";
-import { projects } from "../../../Pune_Property_Investors_Frontend/src/data/projects.js";
-import locationsData from "../../../Pune_Property_Investors_Frontend/src/data/locationsData.js";
-import { propertyShorts } from "../../../Pune_Property_Investors_Frontend/src/data/shortsData.js";
-import { testimonials } from "../../../Pune_Property_Investors_Frontend/src/data/testimonials.js";
+import propertyListingsData from "../data/propertyListingsData.js";
+import trendingProjects from "../data/trendingProjectsData.js";
+import { newLaunchProjects } from "../data/newLaunchProjectsData.js";
+import { projects } from "../data/projects.js";
+import locationsData from "../data/locationsData.js";
+import { propertyShorts } from "../data/shortsData.js";
+import { testimonials } from "../data/testimonials.js";
 
 function toSlug(str = "", fallback = "item") {
     const s = String(str || fallback)

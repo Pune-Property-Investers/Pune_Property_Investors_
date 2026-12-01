@@ -313,55 +313,64 @@ export function clearLiveSnapshot() {
     notifyLiveTabs(null, "all");
 }
 
-let publicContentCache = null;
-let publicContentPromise = null;
+let cachedPublicCms = null;
+let cachedPublicCmsExpiresAt = 0;
+let inFlightPublicCms = null;
+const PUBLIC_CMS_TTL_MS = 60_000;
 
-async function fetchPublicContentOnce(forceRefresh = false) {
-    if (!forceRefresh && publicContentCache) {
-        return publicContentCache;
+async function fetchPublicCmsShared(force = false) {
+    if (!force && cachedPublicCms && Date.now() < cachedPublicCmsExpiresAt) {
+        return cachedPublicCms;
     }
-    if (!forceRefresh && publicContentPromise) {
-        return publicContentPromise;
+    if (!force && inFlightPublicCms) {
+        return inFlightPublicCms;
     }
 
-    publicContentPromise = fetch(buildApiUrl("/content/public"), { cache: "no-store" })
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 12_000) : null;
+
+    inFlightPublicCms = fetch(buildApiUrl("/content/public"), {
+        signal: controller ? controller.signal : undefined,
+    })
         .then((res) => (res.ok ? res.json() : null))
         .then((payload) => {
             const data = payload?.data || payload;
             if (data && typeof data === "object") {
-                publicContentCache = data;
+                cachedPublicCms = data;
+                cachedPublicCmsExpiresAt = Date.now() + PUBLIC_CMS_TTL_MS;
                 return data;
             }
             return null;
         })
         .catch(() => null)
         .finally(() => {
-            publicContentPromise = null;
+            if (timeoutId) clearTimeout(timeoutId);
+            inFlightPublicCms = null;
         });
 
-    return publicContentPromise;
+    return inFlightPublicCms;
 }
 
 export function usePublishedCms() {
-    const [snapshot, setSnapshot] = useState(() => publicContentCache);
+    const [snapshot, setSnapshot] = useState(() => cachedPublicCms);
 
     useEffect(() => {
         let isMounted = true;
         const backendActive = isBackendConfigured();
 
-        const syncFromBackend = (forceRefresh = false) => {
+        const syncFromBackend = (force = false) => {
             if (!backendActive) return;
-            fetchPublicContentOnce(forceRefresh).then((data) => {
-                if (isMounted) {
+            fetchPublicCmsShared(force).then((data) => {
+                if (isMounted && data) {
                     setSnapshot(data);
                 }
             });
         };
 
-        const syncFromStorage = (forceRefresh = false) => {
+        const syncFromStorage = (force = false) => {
             if (backendActive) {
-                syncFromBackend(forceRefresh);
-            } else {
+                syncFromBackend(force);
+            } else if (isMounted) {
                 setSnapshot(readLiveSnapshot());
             }
         };

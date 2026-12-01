@@ -1,4 +1,5 @@
 import { query } from "../config/db.js";
+import { cache } from "../utils/cache.js";
 import { LocationModel } from "./LocationModel.js";
 import { ProjectModel } from "./ProjectModel.js";
 import { PropertyModel } from "./PropertyModel.js";
@@ -104,34 +105,36 @@ export const ContentModel = {
     },
 
     async getPublicContent() {
-        const [homepage, festivalPopup, shorts, testimonials, advertisements, locations, projects, properties, articles, developers, jobs] =
-            await Promise.all([
-                readSetting(KEYS.homepagePublished, null),
-                readSetting(KEYS.festivalPopup, null),
-                readSetting(KEYS.shorts, []),
-                readSetting(KEYS.testimonials, []),
-                readSetting(KEYS.advertisements, []),
-                LocationModel.list().catch(() => []),
-                ProjectModel.list().catch(() => []),
-                PropertyModel.findAll().catch(() => []),
-                ArticleModel.list().catch(() => []),
-                DeveloperModel.list().catch(() => []),
-                CareerModel.listJobs().catch(() => [])
-            ]);
+        return cache.getOrSet("content:public", 60_000, async () => {
+            const [homepage, festivalPopup, shorts, testimonials, advertisements, locations, projects, properties, articles, developers, jobs] =
+                await Promise.all([
+                    readSetting(KEYS.homepagePublished, null),
+                    readSetting(KEYS.festivalPopup, null),
+                    readSetting(KEYS.shorts, []),
+                    readSetting(KEYS.testimonials, []),
+                    readSetting(KEYS.advertisements, []),
+                    LocationModel.list().catch(() => []),
+                    ProjectModel.list().catch(() => []),
+                    PropertyModel.findAll().catch(() => []),
+                    ArticleModel.list().catch(() => []),
+                    DeveloperModel.list().catch(() => []),
+                    CareerModel.listJobs().catch(() => [])
+                ]);
 
-        return {
-            homepage,
-            festivalPopup,
-            shorts: Array.isArray(shorts) ? shorts.filter((s) => s.visible !== false) : [],
-            testimonials: Array.isArray(testimonials) ? testimonials.filter((t) => t.visible !== false) : [],
-            advertisements: Array.isArray(advertisements) ? advertisements.filter((a) => a.visible !== false) : [],
-            locations,
-            projects,
-            properties,
-            articles: Array.isArray(articles) ? articles.filter((a) => (a.status || "Published") !== "Draft") : [],
-            developers,
-            jobs: Array.isArray(jobs) ? jobs.filter((j) => j.status === "Open") : []
-        };
+            return {
+                homepage,
+                festivalPopup,
+                shorts: Array.isArray(shorts) ? shorts.filter((s) => s.visible !== false) : [],
+                testimonials: Array.isArray(testimonials) ? testimonials.filter((t) => t.visible !== false) : [],
+                advertisements: Array.isArray(advertisements) ? advertisements.filter((a) => a.visible !== false) : [],
+                locations,
+                projects,
+                properties,
+                articles: Array.isArray(articles) ? articles.filter((a) => (a.status || "Published") !== "Draft") : [],
+                developers,
+                jobs: Array.isArray(jobs) ? jobs.filter((j) => j.status === "Open") : []
+            };
+        });
     },
 
     async publishSection(sectionKey) {

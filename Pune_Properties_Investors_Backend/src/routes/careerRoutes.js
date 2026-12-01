@@ -9,18 +9,19 @@ import {
 } from "../controllers/careerController.js";
 import { CareerModel } from "../models/CareerModel.js";
 import { renderSuccess } from "../views/responseView.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/jobs", listJobs);
-router.post("/jobs", createJob);
-router.put("/jobs/:id", updateJob);
-router.patch("/jobs/:id", updateJob);
-router.delete("/jobs/:id", deleteJob);
+router.post("/jobs", verifyToken, requireAdmin, createJob);
+router.put("/jobs/:id", verifyToken, requireAdmin, updateJob);
+router.patch("/jobs/:id", verifyToken, requireAdmin, updateJob);
+router.delete("/jobs/:id", verifyToken, requireAdmin, deleteJob);
 
-router.get("/applications", listApplications);
+router.get("/applications", verifyToken, requireAdmin, listApplications);
 router.post("/applications", createApplication);
-router.patch("/applications/:id", async (req, res, next) => {
+router.patch("/applications/:id", verifyToken, requireAdmin, async (req, res, next) => {
     try {
         const updated = await CareerModel.updateApplication(req.params.id, req.body);
         return renderSuccess(res, updated, "Application updated successfully");
@@ -28,7 +29,7 @@ router.patch("/applications/:id", async (req, res, next) => {
         next(err);
     }
 });
-router.put("/applications/:id", async (req, res, next) => {
+router.put("/applications/:id", verifyToken, requireAdmin, async (req, res, next) => {
     try {
         const updated = await CareerModel.updateApplication(req.params.id, req.body);
         return renderSuccess(res, updated, "Application updated successfully");

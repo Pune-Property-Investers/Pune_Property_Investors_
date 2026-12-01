@@ -3,6 +3,9 @@ import mysql from "mysql2/promise";
 
 let pool = null;
 let isConnected = false;
+let schemaInitialized = false;
+
+const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_MS || 500);
 
 const sanitizeDbError = (error) => {
     const message = error?.message || "Unknown MySQL error";
@@ -58,22 +61,76 @@ export const connectDB = async () => {
           };
 
     try {
-        pool = mysql.createPool(config);
+        const {
+            DATABASE_URL,
+            MYSQL_HOST = "localhost",
+            MYSQL_USER = "root",
+            MYSQL_PASSWORD = "",
+            MYSQL_DATABASE = "ppi_real_estate",
+            MYSQL_PORT = 3306,
+            MYSQL_SSL = "false",
+            MYSQL_POOL_LIMIT = "20"
+        } = process.env;
+
+        const poolOptions = {
+            waitForConnections: true,
+            connectionLimit: Math.max(5, Math.min(50, Number(MYSQL_POOL_LIMIT) || 20)),
+            maxIdle: 10,
+            idleTimeout: 60000,
+            queueLimit: 100,
+            connectTimeout: 5000,
+            enableKeepAlive: true,
+            keepAliveInitialDelay: 10000
+        };
+
+        // Configuration object
+        const mergedConfig = DATABASE_URL
+            ? {
+                  uri: DATABASE_URL,
+                  ...poolOptions
+              }
+            : {
+                  host: MYSQL_HOST,
+                  user: MYSQL_USER,
+                  password: MYSQL_PASSWORD,
+                  database: MYSQL_DATABASE,
+                  port: Number(MYSQL_PORT),
+                  ssl: MYSQL_SSL === "true" ? { rejectUnauthorized: true } : undefined,
+                  ...poolOptions
+              };
+
+        // If no credentials or connection string provided in production, warn
+        if (!DATABASE_URL && !process.env.MYSQL_DATABASE && !process.env.MYSQL_HOST) {
+            console.log("ℹ️ MySQL credentials not configured in .env. Running with in-memory adapter fallback.");
+            return null;
+        }
+
+        if (!pool) {
+            pool = mysql.createPool(mergedConfig);
+            pool.on("error", (err) => {
+                console.error("⚠️ MySQL Pool error:", err.code || err.message);
+                if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
+                    isConnected = false;
+                }
+            });
+        }
 
         const connection = await pool.getConnection();
         try {
             const [dbRows] = await connection.query("SELECT DATABASE() AS db");
             const [tableRows] = await connection.query("SHOW TABLES");
-            const activeDb = dbRows?.[0]?.db || mysqlDatabase || "unknown";
+            const activeDb = dbRows?.[0]?.db || process.env.MYSQL_DATABASE || "unknown";
             console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
+            isConnected = true;
         } finally {
             connection.release();
         }
 
-        isConnected = true;
-
-        // Auto-run schema migrations
-        await initializeSchema();
+        // Auto-run schema migrations once per process lifetime
+        if (!schemaInitialized) {
+            await initializeSchema();
+            schemaInitialized = true;
+        }
 
         return pool;
     } catch (error) {
@@ -91,17 +148,62 @@ export const connectDB = async () => {
 };
 
 /**
- * Executes a parameterized SQL query safely
+ * Executes a parameterized SQL query safely with slow-query monitoring
  */
 export const query = async (sql, params = []) => {
     if (!pool || !isConnected) {
         throw new Error("MySQL database is not connected");
     }
-    const [results] = await pool.execute(sql, params);
-    return results;
+    const start = Date.now();
+    try {
+        const [results] = await pool.execute(sql, params);
+        const duration = Date.now() - start;
+        if (duration > SLOW_QUERY_THRESHOLD_MS) {
+            console.warn(`🐢 Slow query (${duration}ms): ${sql.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+        }
+        return results;
+    } catch (error) {
+        if (error.code === "PROTOCOL_CONNECTION_LOST" || error.code === "ECONNREFUSED" || error.code === "ETIMEDOUT") {
+            isConnected = false;
+        }
+        throw error;
+    }
 };
 
 export const isDBConnected = () => isConnected;
+
+/**
+ * Active MySQL health check for /health endpoint
+ */
+export const pingDB = async () => {
+    if (!pool) return { connected: false, latencyMs: null };
+    const start = Date.now();
+    try {
+        await pool.query("SELECT 1");
+        isConnected = true;
+        return { connected: true, latencyMs: Date.now() - start };
+    } catch (err) {
+        isConnected = false;
+        return { connected: false, latencyMs: Date.now() - start, error: err.code || "DB_PING_FAILED" };
+    }
+};
+
+/**
+ * Graceful pool shutdown
+ */
+export const closeDB = async () => {
+    if (pool) {
+        try {
+            await pool.end();
+            console.log("🛑 MySQL connection pool closed.");
+        } catch (err) {
+            console.error("Error closing MySQL pool:", err.message);
+        } finally {
+            pool = null;
+            isConnected = false;
+        }
+    }
+};
 
 /**
  * Auto-creates tables if they do not exist
@@ -717,6 +819,22 @@ async function initializeSchema() {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+
+        // Performance Indexes (safe idempotent additions; never drops data)
+        const indexStatements = [
+            "CREATE INDEX idx_properties_created ON properties (created_at)",
+            "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
+            "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",
+            "CREATE INDEX idx_dev_active_order ON developers (is_active, display_order)",
+            "CREATE INDEX idx_enquiries_phone ON enquiries (phone)"
+        ];
+        for (const stmt of indexStatements) {
+            try {
+                await pool.execute(stmt);
+            } catch (_) {
+                // Index already exists or column absent in legacy schema; ignore safely
+            }
+        }
 
         // 26. Media Library Table (Aligned with uploadController)
         await pool.execute(`

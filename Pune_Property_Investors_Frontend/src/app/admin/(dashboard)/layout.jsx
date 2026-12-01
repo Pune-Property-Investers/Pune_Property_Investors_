@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import "../../../styles/admin/admin.css";
 import AdminGuard from "../../../components/admin/layout/AdminGuard";
 import AdminSidebar from "../../../components/admin/layout/AdminSidebar";
 import AdminTopbar from "../../../components/admin/layout/AdminTopbar";

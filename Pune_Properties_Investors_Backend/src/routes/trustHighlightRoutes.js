@@ -6,14 +6,15 @@ import {
     updateTrustHighlight,
     deleteTrustHighlight,
 } from "../controllers/trustHighlightController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", listTrustHighlights);
 router.get("/:id", getTrustHighlightById);
-router.post("/", createTrustHighlight);
-router.put("/:id", updateTrustHighlight);
-router.patch("/:id", updateTrustHighlight);
-router.delete("/:id", deleteTrustHighlight);
+router.post("/", verifyToken, requireAdmin, createTrustHighlight);
+router.put("/:id", verifyToken, requireAdmin, updateTrustHighlight);
+router.patch("/:id", verifyToken, requireAdmin, updateTrustHighlight);
+router.delete("/:id", verifyToken, requireAdmin, deleteTrustHighlight);
 
 export default router;

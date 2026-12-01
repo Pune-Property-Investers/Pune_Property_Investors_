@@ -31,7 +31,9 @@ export const securityConfig = {
         },
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"]
+        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+        maxAge: 86400, // Cache OPTIONS preflight for 24 hours to eliminate redundant preflight requests
+        optionsSuccessStatus: 204
     },
 
     helmet: {
@@ -50,46 +52,73 @@ export const securityConfig = {
 
     rateLimit: {
         windowMs: 15 * 60 * 1000, // 15 minutes window
-        maxRequestsPerWindow: 100, // Max 100 requests per IP per window
-        maxEnquiryRequests: 10    // Max 10 enquiry submissions per 15 minutes per IP
+        maxRequestsPerWindow: 300, // Max 300 requests per IP per 15 min window
+        maxEnquiryRequests: 10     // Max 10 enquiry submissions per 15 minutes per IP
     }
 };
 
 /**
- * In-memory sliding window rate limiter
+ * Blocks common automated vulnerability scanners & exploit probes (e.g. /xmlrpc.php, wp-login, .env, .git)
+ */
+const BLOCKED_PROBE_PATTERNS = [
+    /\.php$/i,
+    /^\/(wp-admin|wp-login|wp-content|wp-includes|xmlrpc|phpmyadmin|pma|adminer)/i,
+    /\/(\.env|\.git|\.htaccess|\.htpasswd|\.svn|composer\.json|package\.json)/i
+];
+
+export const blockAttackProbes = (req, res, next) => {
+    const reqPath = req.path || "";
+    if (BLOCKED_PROBE_PATTERNS.some((pattern) => pattern.test(reqPath))) {
+        return res.status(403).json({
+            success: false,
+            message: "Forbidden"
+        });
+    }
+    next();
+};
+
+/**
+ * In-memory sliding window rate limiter with periodic stale-entry pruning
  * Each limiter instance maintains its own isolated hit map.
  */
-export const createRateLimiter = (maxHits = 100, windowMs = 15 * 60 * 1000) => {
+export const createRateLimiter = (maxHits = 300, windowMs = 15 * 60 * 1000) => {
     const ipHitMap = new Map();
 
+    // Prune expired IP buckets every 5 minutes to prevent unbounded memory growth
+    const cleanupTimer = setInterval(() => {
+        const now = Date.now();
+        for (const [ip, timestamps] of ipHitMap.entries()) {
+            const valid = timestamps.filter((ts) => now - ts < windowMs);
+            if (valid.length === 0) {
+                ipHitMap.delete(ip);
+            } else {
+                ipHitMap.set(ip, valid);
+            }
+        }
+    }, 5 * 60 * 1000);
+    cleanupTimer.unref();
+
     return (req, res, next) => {
-        const clientIp = req.ip || req.connection?.remoteAddress || "unknown_ip";
-
-        // In local development or on loopback/localhost, bypass rate limiting
-        const isLocalhost =
-            clientIp === "127.0.0.1" ||
-            clientIp === "::1" ||
-            clientIp.includes("127.0.0.1") ||
-            clientIp === "::ffff:127.0.0.1" ||
-            process.env.NODE_ENV !== "production";
-
-        if (isLocalhost) {
+        // Never rate-limit CORS preflight or health checks
+        if (req.method === "OPTIONS" || req.path === "/health") {
             return next();
         }
 
-        const now = Date.now();
-
-        if (!ipHitMap.has(clientIp)) {
-            ipHitMap.set(clientIp, []);
+        // Bypass rate limiting in local development only
+        if (process.env.NODE_ENV !== "production") {
+            return next();
         }
 
-        const timestamps = ipHitMap.get(clientIp);
-        // Remove timestamps outside current window
-        const validTimestamps = timestamps.filter(timestamp => now - timestamp < windowMs);
+        const clientIp = req.ip || req.socket?.remoteAddress || "unknown_ip";
+        const now = Date.now();
+
+        const timestamps = ipHitMap.get(clientIp) || [];
+        const validTimestamps = timestamps.filter((timestamp) => now - timestamp < windowMs);
         validTimestamps.push(now);
         ipHitMap.set(clientIp, validTimestamps);
 
         if (validTimestamps.length > maxHits) {
+            res.setHeader("Retry-After", String(Math.ceil(windowMs / 1000)));
             return res.status(429).json({
                 success: false,
                 message: "Too many requests. Please try again later.",
