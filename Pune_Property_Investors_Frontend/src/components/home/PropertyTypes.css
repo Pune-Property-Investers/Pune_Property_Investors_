@@ -32,11 +32,11 @@
 .property-types-eyebrow-line {
     width: 45px;
     height: 1.5px;
-    background: linear-gradient(90deg, transparent, #c49866);
+    background: linear-gradient(90deg, transparent, #C9A961);
 }
 
 .property-types-eyebrow-line:last-child {
-    background: linear-gradient(90deg, #c49866, transparent);
+    background: linear-gradient(90deg, #C9A961, transparent);
 }
 
 .property-types-eyebrow {
@@ -45,7 +45,7 @@
     font-weight: 800;
     letter-spacing: 2.2px;
     text-transform: uppercase;
-    color: #a77a48;
+    color: #C9A961;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -61,7 +61,7 @@
 }
 
 .property-types-title span {
-    color: #a77a48;
+    color: #C9A961;
     font-style: italic;
 }
 
@@ -103,7 +103,7 @@
 .property-type-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
-    border-color: #f6d28b;
+    border-color: #E8D5A3;
 }
 
 /* Media & Gradient Overlay */
@@ -170,7 +170,7 @@
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(246, 210, 139, 0.4);
-    color: #f6d28b;
+    color: #E8D5A3;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -179,7 +179,7 @@
 }
 
 .property-type-card:hover .property-type-card__icon-badge {
-    background: #a77a48;
+    background: #0E948A;
     color: #ffffff;
     transform: scale(1.06);
 }
@@ -214,7 +214,7 @@
     font-weight: 800;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: #f6d28b;
+    color: #E8D5A3;
 }
 
 .property-type-card__name {
@@ -267,7 +267,7 @@
 }
 
 .property-type-card:hover .property-type-card__arrow-btn {
-    background: #c49866;
+    background: #0E948A;
     color: #ffffff;
     transform: translate(2px, -2px);
 }

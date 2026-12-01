@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
     MapPin,
@@ -10,8 +10,7 @@ import {
     Sparkles,
     ShieldCheck,
 } from "lucide-react";
-import propertyListingsData from "../../data/propertyListingsData.js";
-import trendingProjects from "../../data/trendingProjectsData.js";
+import { projectService } from "../../services/project.service.js";
 import "./SimilarProperties.css";
 
 function formatPrice(price, priceLabel) {
@@ -43,9 +42,27 @@ export default function SimilarProperties({ currentProperty }) {
     const currentPrice = Number(currentProperty.price) || 10000000;
     const currentBhk = Number(currentProperty.bhk) || 2;
 
-    // Filter available listings
-    const candidates = propertyListingsData.filter(
-        (item) => String(item.id) !== currentId && item.title !== currentProperty.title
+    const [dbProjects, setDbProjects] = useState([]);
+
+    useEffect(() => {
+        let isMounted = true;
+        projectService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted && Array.isArray(list) && list.length > 0) {
+                    setDbProjects(list);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    // Filter available listings from live database
+    const candidates = dbProjects.filter(
+        (item) => String(item.id) !== currentId && item.name !== currentProperty.name && item.title !== currentProperty.title
     );
 
     // Score candidates based on locality match, price proximity, and BHK match
@@ -58,14 +75,12 @@ export default function SimilarProperties({ currentProperty }) {
 
         // Price proximity (within 35%)
         if (item.price) {
-            const diffRatio = Math.abs(Number(item.price) - currentPrice) / currentPrice;
-            if (diffRatio < 0.25) score += 30;
-            else if (diffRatio < 0.5) score += 15;
-        }
-
-        // BHK match
-        if (item.bhk && Number(item.bhk) === currentBhk) {
-            score += 20;
+            const num = Number(String(item.price).replace(/\D/g, ""));
+            if (num > 0) {
+                const diffRatio = Math.abs(num - currentPrice) / currentPrice;
+                if (diffRatio < 0.25) score += 30;
+                else if (diffRatio < 0.5) score += 15;
+            }
         }
 
         return { item, score };
@@ -73,28 +88,8 @@ export default function SimilarProperties({ currentProperty }) {
 
     scored.sort((a, b) => b.score - a.score);
 
-    // Take top 8 matching properties or fallback to trending projects for a rich horizontal scroll
-    let similarList = scored.slice(0, 8).map((s) => s.item);
-
-    if (similarList.length < 6) {
-        const fallbacks = trendingProjects
-            .filter((tp) => String(tp.id) !== currentId && !similarList.some(s => String(s.id) === String(tp.id)))
-            .map((tp) => ({
-                id: tp.id,
-                title: tp.name,
-                projectName: tp.project || tp.name,
-                location: tp.location,
-                locality: tp.location?.split(",")[0],
-                priceLabel: tp.price,
-                bhk: tp.configuration?.includes("3") ? 3 : 2,
-                area: 1250,
-                possession: "Under Construction",
-                image: tp.image,
-                slug: tp.slug || String(tp.id),
-                verified: true,
-            }));
-        similarList = [...similarList, ...fallbacks].slice(0, 8);
-    }
+    // Take top 8 matching properties from live database
+    const similarList = scored.slice(0, 8).map((s) => s.item);
 
     const trackRef = useRef(null);
 

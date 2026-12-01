@@ -91,7 +91,7 @@
 }
 
 .about-hero__breadcrumbs .current {
-    color: #c49866;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -127,7 +127,7 @@
 
 .about-hero__title em {
     font-style: italic;
-    color: #c49866;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -162,7 +162,7 @@
 }
 
 .about-hero__btn--primary {
-    background: linear-gradient(135deg, #c49866 0%, #a77a48 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #C9A961 100%);
     color: #ffffff;
     box-shadow: 0 4px 18px rgba(167, 122, 72, 0.4);
 }
@@ -262,7 +262,7 @@
     padding: 5px 14px;
     border-radius: 9999px;
     background: rgba(186, 135, 74, 0.12);
-    color: #ba874a;
+    color: #C9A961;
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.8px;
@@ -282,7 +282,7 @@
 
 .about-section-heading em {
     font-style: italic;
-    color: #ba874a;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -319,7 +319,7 @@
     height: 32px;
     border-radius: 8px;
     background: rgba(186, 135, 74, 0.12);
-    color: #ba874a;
+    color: #C9A961;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -362,7 +362,7 @@
 }
 
 .about-editorial-btn:hover {
-    background: #ba874a;
+    background: #0E948A;
     transform: translateY(-2px);
 }
 
@@ -376,7 +376,7 @@
 }
 
 .about-story__rera-badge svg {
-    color: #ba874a;
+    color: #C9A961;
 }
 
 /* Media Card (Right Side) */
@@ -482,7 +482,7 @@
     padding: 3px 9px;
     border-radius: 4px;
     background: rgba(186, 135, 74, 0.1);
-    color: #ba874a;
+    color: #C9A961;
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.8px;
@@ -563,7 +563,7 @@
 
 .about-builder-card:hover {
     background: #ffffff;
-    border-color: #ba874a;
+    border-color: #C9A961;
     box-shadow: 0 6px 20px rgba(186, 135, 74, 0.1);
     transform: translateY(-2px);
 }
@@ -668,7 +668,7 @@
 
 .office-tag--gold {
     background: rgba(186, 135, 74, 0.14);
-    color: #ba874a;
+    color: #C9A961;
 }
 
 .office-tag--sub {
@@ -698,7 +698,7 @@
 }
 
 .about-office-meta-row .office-icon {
-    color: #ba874a;
+    color: #C9A961;
     flex-shrink: 0;
     margin-top: 2px;
 }
@@ -742,7 +742,7 @@
 }
 
 .office-action-btn--primary:hover {
-    background: #ba874a;
+    background: #0E948A;
 }
 
 .office-action-btn--secondary {
@@ -770,7 +770,7 @@
 }
 
 .perk-box-icon {
-    color: #ba874a;
+    color: #C9A961;
 }
 
 .office-perk-box ul {

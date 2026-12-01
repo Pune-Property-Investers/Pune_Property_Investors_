@@ -120,7 +120,7 @@ export const UpcomingProjectModel = {
                     params.push(`%${filters.locality}%`);
                 }
 
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 return (rows || []).map(formatUpcomingProject);
@@ -150,14 +150,14 @@ export const UpcomingProjectModel = {
         if (isDBConnected()) {
             try {
                 const rows = await query(
-                    "SELECT * FROM upcoming_projects WHERE is_active = 1 AND is_featured = 1 ORDER BY display_order ASC LIMIT 1"
+                    "SELECT * FROM upcoming_projects WHERE is_active = 1 AND is_featured = 1 ORDER BY updated_at DESC, created_at DESC LIMIT 1"
                 );
                 if (rows && rows.length > 0) {
                     return formatUpcomingProject(rows[0]);
                 }
                 // Fallback to first active project if none flagged as featured
                 const fallbackRows = await query(
-                    "SELECT * FROM upcoming_projects WHERE is_active = 1 ORDER BY display_order ASC LIMIT 1"
+                    "SELECT * FROM upcoming_projects WHERE is_active = 1 ORDER BY updated_at DESC, created_at DESC LIMIT 1"
                 );
                 return fallbackRows && fallbackRows.length > 0 ? formatUpcomingProject(fallbackRows[0]) : null;
             } catch (err) {
@@ -336,6 +336,7 @@ export const UpcomingProjectModel = {
                 if (data.isActive !== undefined) { fields.push("is_active = ?"); params.push(data.isActive ? 1 : 0); }
                 if (data.isFeatured !== undefined) { fields.push("is_featured = ?"); params.push(data.isFeatured ? 1 : 0); }
                 if (data.displayOrder !== undefined) { fields.push("display_order = ?"); params.push(data.displayOrder); }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(id);

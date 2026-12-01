@@ -41,7 +41,7 @@ export const WorkflowModel = {
                     sql += " AND is_active = 1";
                 }
 
-                sql += " ORDER BY display_order ASC, step_number ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 return (rows || []).map(formatWorkflowStep);
@@ -118,6 +118,7 @@ export const WorkflowModel = {
                 }
                 if (payload.isActive !== undefined) { fields.push("is_active = ?"); params.push(payload.isActive ? 1 : 0); }
                 if (payload.displayOrder !== undefined) { fields.push("display_order = ?"); params.push(payload.displayOrder); }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(id);

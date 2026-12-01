@@ -261,7 +261,7 @@ export const FeaturedPropertyModel = {
                     params.push(filters.brand);
                 }
 
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 if (rows && rows.length > 0) {
@@ -408,6 +408,7 @@ export const FeaturedPropertyModel = {
                 }
                 if (data.displayOrder !== undefined) { fields.push("display_order = ?"); params.push(data.displayOrder); }
                 if (data.isActive !== undefined) { fields.push("is_active = ?"); params.push(data.isActive ? 1 : 0); }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(id);

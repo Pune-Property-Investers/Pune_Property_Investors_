@@ -20,10 +20,8 @@ import PropertyListingCard from "../properties/PropertyListingCard";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
-import propertyListingsData from "../../data/propertyListingsData.js";
+import { projectService } from "../../services/project.service.js";
 import { usePublishedCms } from "../../services/liveContent";
-import { propertyService } from "../../services/property.service";
-import { isBackendConfigured } from "../../services/api";
 import "./BuyProperties.css";
 
 const DEFAULT_FILTERS = {
@@ -37,28 +35,41 @@ const DEFAULT_FILTERS = {
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const published = usePublishedCms();
-    const cachedList = propertyService.getCachedList();
-    const [apiProperties, setApiProperties] = useState(cachedList);
-    const [loadingList, setLoadingList] = useState(!cachedList);
+    const [dbProjects, setDbProjects] = useState([]);
+    const [isLoadingDb, setIsLoadingDb] = useState(true);
 
     useEffect(() => {
-        let cancelled = false;
-        propertyService.list().then((res) => {
-            const list = res?.data || res;
-            if (!cancelled && Array.isArray(list)) {
-                setApiProperties(list);
-            }
-        }).catch(() => {
-            if (!cancelled && !cachedList) setApiProperties([]);
-        }).finally(() => {
-            if (!cancelled) setLoadingList(false);
-        });
-        return () => { cancelled = true; };
+        let isMounted = true;
+        projectService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted && Array.isArray(list) && list.length > 0) {
+                    setDbProjects(list);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to load projects from DB:", err);
+            })
+            .finally(() => {
+                if (isMounted) setIsLoadingDb(false);
+            });
+
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
-    const sourceProperties = Array.isArray(apiProperties)
-        ? apiProperties
-        : (Array.isArray(published?.properties) ? published.properties : []);
+    const sourceProperties = useMemo(() => {
+        if (dbProjects.length > 0) {
+            return dbProjects;
+        }
+        const publishedList = Array.isArray(published?.properties) ? published.properties : [];
+        if (publishedList.length > 0) {
+            return publishedList;
+        }
+        return [];
+    }, [dbProjects, published?.properties]);
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
@@ -248,14 +259,15 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const filteredProperties = useMemo(() => {
         let properties = [...sourceProperties];
 
-        // Location filter.
+        // Location filter (handles both Charoli and Charholi spellings seamlessly).
         if (filters.location && filters.location !== "all") {
+            const filterLoc = filters.location.toLowerCase().replace(/charholi/g, "charoli");
             properties = properties.filter((property) => {
                 const locality = String(
                     property.locality || property.location || ""
-                ).toLowerCase();
+                ).toLowerCase().replace(/charholi/g, "charoli");
 
-                return locality.includes(filters.location.toLowerCase());
+                return locality.includes(filterLoc) || locality.includes(filters.location.toLowerCase());
             });
         }
 
@@ -339,8 +351,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             });
         }
 
-        // Search by property, project, or locality.
-        const query = searchQuery.trim().toLowerCase();
+        // Search by property, project, builder, or locality.
+        const query = searchQuery.trim().toLowerCase().replace(/charholi/g, "charoli");
 
         if (query) {
             properties = properties.filter((property) => {
@@ -348,6 +360,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                     property.title,
                     property.name,
                     property.projectName,
+                    property.developer,
+                    property.brandName,
                     property.location,
                     property.locality,
                     property.city,
@@ -355,7 +369,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                 ]
                     .filter(Boolean)
                     .join(" ")
-                    .toLowerCase();
+                    .toLowerCase()
+                    .replace(/charholi/g, "charoli");
 
                 return searchableText.includes(query);
             });
@@ -473,27 +488,13 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                     )}
                                 </div>
 
-                                {loadingList && filteredProperties.length === 0 ? (
-                                    <div className="buy-properties-grid">
-                                        {[1, 2, 3, 4].map((n) => (
-                                            <div
-                                                key={n}
-                                                style={{
-                                                    height: "600px",
-                                                    borderRadius: "20px",
-                                                    background: "linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%)",
-                                                }}
-                                            />
-                                        ))}
-                                    </div>
-                                ) : filteredProperties.length > 0 ? (
+                                {filteredProperties.length > 0 ? (
                                     <>
                                         <div className="buy-properties-grid">
-                                            {filteredProperties.slice(0, visibleCount).map((property, idx) => (
+                                            {filteredProperties.slice(0, visibleCount).map((property) => (
                                                 <PropertyListingCard
                                                     key={property.id}
                                                     property={property}
-                                                    priority={idx < 4}
                                                 />
                                             ))}
                                         </div>

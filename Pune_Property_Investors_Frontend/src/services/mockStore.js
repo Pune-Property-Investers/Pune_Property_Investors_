@@ -92,19 +92,19 @@ const DEFAULT_HOMEPAGE_SECTIONS = [
         order: 6,
         data: {
             eyebrow: "EXPLORE PUNE",
-            heading: "Browse by Prime Localities",
+            heading: "Prime Localities",
             subtitle: "Live market rates and curated inventory across East & West Pune.",
         },
     },
     {
         id: "featured-projects",
         type: "featured-projects",
-        label: "Explore Our Featured Projects",
+        label: "Featured Projects",
         enabled: true,
         order: 6,
         data: {
             eyebrow: "OUR PORTFOLIO",
-            heading: "Explore Our Featured Projects",
+            heading: "Featured Projects",
             subtitle: "Discover thoughtfully selected properties across Pune that match your lifestyle and investment goals.",
             ctaText: "View All Properties",
             ctaUrl: "/buy",
@@ -788,6 +788,21 @@ export function getStore() {
             if (!Array.isArray(parsed.jobs) || parsed.jobs.length < 8) {
                 parsed.jobs = [...DEFAULT_JOBS];
                 saveStore(parsed);
+            }
+            if (Array.isArray(parsed.properties)) {
+                const existingIds = new Set(parsed.properties.map((p) => String(p.id || p.slug)));
+                const missing = propertyListingsData
+                    .filter((p) => !existingIds.has(String(p.id)) && !existingIds.has(String(p.slug)))
+                    .map((p) => ({
+                        ...p,
+                        listingType: p.purpose || "Buy",
+                        publicationStatus: "Published",
+                        floorPlans: [],
+                    }));
+                if (missing.length > 0) {
+                    parsed.properties = [...missing, ...parsed.properties];
+                    saveStore(parsed);
+                }
             }
             return parsed;
         }

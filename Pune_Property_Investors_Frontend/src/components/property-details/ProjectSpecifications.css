@@ -28,7 +28,7 @@
     font-weight: 800;
     letter-spacing: 1.8px;
     text-transform: uppercase;
-    color: #ad7c48;
+    color: #C9A961;
     margin-bottom: 4px;
 }
 
@@ -57,13 +57,13 @@
 
 .project-specifications__rera-badge--link:hover {
     background: #f7efe5;
-    border-color: #ad7c48;
+    border-color: #C9A961;
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(173, 124, 72, 0.14);
 }
 
 .rera-badge__ext-icon {
-    color: #ad7c48;
+    color: #C9A961;
     flex-shrink: 0;
     margin-left: 2px;
 }
@@ -82,7 +82,7 @@
     display: block;
     font-size: 12.5px;
     font-weight: 700;
-    color: #ad7c48;
+    color: #C9A961;
     letter-spacing: 0.4px;
     line-height: 1.2;
 }
@@ -113,7 +113,7 @@
 
 .spec-card:hover {
     transform: translateY(-2px);
-    border-color: #ad7c48;
+    border-color: #C9A961;
     box-shadow: 0 6px 18px rgba(173, 124, 72, 0.09);
     background: #ffffff;
 }
@@ -134,7 +134,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #ad7c48;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -274,7 +274,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: #ad7c48;
+        color: #C9A961;
     }
 
     .spec-card__icon-wrapper svg,

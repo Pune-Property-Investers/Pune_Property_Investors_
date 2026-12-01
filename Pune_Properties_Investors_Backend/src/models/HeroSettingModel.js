@@ -127,6 +127,7 @@ export const HeroSettingModel = {
                     fields.push("is_active = ?");
                     params.push((payload.isActive ?? payload.is_active) ? 1 : 0);
                 }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(1);
@@ -154,7 +155,7 @@ export const HeroSettingModel = {
                     sql += " AND is_active = 1";
                 }
 
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
                 const rows = await query(sql, params);
                 return (rows || []).map(formatBadge);
             } catch (err) {
@@ -245,6 +246,7 @@ export const HeroSettingModel = {
                     fields.push("is_active = ?");
                     params.push((payload.isActive ?? payload.is_active) ? 1 : 0);
                 }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(id);

@@ -33,51 +33,56 @@
 }
 
 /* ==========================================================================
-   SECTION HEADING AT TOP OF CONTACT CARD (MATCHING OTHER WEBSITE SECTION HEADINGS)
+   SECTION HEADING AT TOP OF CONTACT CARD (MATCHES CURATED SHOWCASE STYLE)
    ========================================================================== */
 .editorial-contact-header {
-    text-align: center;
-    max-width: 760px;
-    margin: 0 auto clamp(10px, 1.8vh, 22px);
-    padding: 0 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto clamp(16px, 2.2vw, 30px);
+    padding: 0 16px;
+}
+
+.editorial-contact-header__eyebrow-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.2vw, 14px);
+    margin-bottom: 8px;
+}
+
+.editorial-contact-header__eyebrow-line {
+    width: clamp(28px, 4vw, 45px);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, #0E948A);
+}
+
+.editorial-contact-header__eyebrow-line:last-child {
+    background: linear-gradient(90deg, #0E948A, transparent);
 }
 
 .editorial-contact-header__eyebrow {
-    display: inline-block;
-    font-family: var(--font-sans), Inter, -apple-system, sans-serif;
-    font-size: 11px;
+    color: #C9A961;
+    font-family: var(--font-sans), Inter, sans-serif;
+    font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
-    letter-spacing: 2.2px;
+    letter-spacing: 2px;
     text-transform: uppercase;
-    color: #c49866;
+    display: inline-block;
     margin-bottom: 6px;
 }
 
 .editorial-contact-header__title {
+    margin: 4px 0 clamp(6px, 0.8vw, 10px);
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
-    font-size: clamp(24px, 3.2vw, 38px);
+    font-size: clamp(26px, 3.4vw, 42px);
     font-weight: 700;
-    color: #0f172a;
     line-height: 1.22;
-    margin: 0;
-    letter-spacing: -0.6px;
-}
-
-.editorial-contact-header__title span {
-    font-style: italic;
-    color: #c49866;
-    font-weight: 600;
-}
-
-.editorial-contact-header__divider {
-    width: 48px;
-    height: 2.5px;
-    background: #c49866;
-    margin: 10px auto 0;
-    border-radius: 9999px;
+    letter-spacing: -0.5px;
+    color: #0f172a;
+    text-align: center;
 }
 
 /* Outer Showcase Frame with 100% visible luxury villa background (Reduced length & proportionate) */
@@ -396,8 +401,13 @@
 }
 
 @keyframes homeContactSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* ==========================================================================
@@ -497,12 +507,10 @@
     .home-contact-mobile-card__img-overlay {
         position: absolute;
         inset: 0;
-        background: linear-gradient(
-            180deg,
-            rgba(18, 24, 22, 0.48) 0%,
-            rgba(18, 24, 22, 0.15) 45%,
-            rgba(18, 24, 22, 0.38) 100%
-        );
+        background: linear-gradient(180deg,
+                rgba(18, 24, 22, 0.48) 0%,
+                rgba(18, 24, 22, 0.15) 45%,
+                rgba(18, 24, 22, 0.38) 100%);
         pointer-events: none;
     }
 

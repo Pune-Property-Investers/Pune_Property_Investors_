@@ -1,5 +1,17 @@
 const locationsData = [
     {
+        id: "charoli",
+        name: "Charoli",
+        zone: "North Pune",
+        subtitle: "Rapidly Growing Corridor with Riverfront Living",
+        description: "Booming North Pune Corridor with Riverfront Living",
+        avgRate: "₹6,400 / sq.ft",
+        listingsCount: "55 Properties",
+        image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+        searchLocation: "Charoli",
+        isFeatured: true,
+    },
+    {
         id: 1,
         name: "Baner",
         zone: "West Pune",

@@ -2,6 +2,21 @@ import { query, isDBConnected } from "../config/db.js";
 
 const DEFAULT_LOCALITIES = [
     {
+        id: 100,
+        slug: "charoli",
+        name: "Charoli",
+        zone: "North Pune",
+        subtitle: "Rapidly Growing Corridor with Riverfront Living",
+        description: "Booming North Pune Corridor with Riverfront Living",
+        avgRate: "₹6,400 / sq.ft",
+        numericAvgRate: 6400,
+        listingsCount: "55 Properties",
+        image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+        searchLocation: "Charoli",
+        isFeatured: true,
+        displayOrder: 1
+    },
+    {
         id: 1,
         slug: "baner",
         name: "Baner",
@@ -214,7 +229,7 @@ export const LocationModel = {
                 if (conditions.length > 0) {
                     sql += " WHERE " + conditions.join(" AND ");
                 }
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 if (rows && rows.length > 0) {
@@ -223,7 +238,7 @@ export const LocationModel = {
             } catch (err) {
                 // If table is named 'locations', try fallback query
                 try {
-                    const fallbackRows = await query("SELECT * FROM locations ORDER BY id ASC");
+                    const fallbackRows = await query("SELECT * FROM locations ORDER BY updated_at DESC, created_at DESC, id DESC");
                     if (fallbackRows && fallbackRows.length > 0) {
                         return fallbackRows.map(mapRowToLocality);
                     }
@@ -338,7 +353,8 @@ export const LocationModel = {
                         image_url = COALESCE(?, image_url),
                         search_location = COALESCE(?, search_location),
                         is_featured = COALESCE(?, is_featured),
-                        display_order = COALESCE(?, display_order)
+                        display_order = COALESCE(?, display_order),
+                        updated_at = CURRENT_TIMESTAMP
                     WHERE id = ?`,
                     [
                         payload.name ?? null,

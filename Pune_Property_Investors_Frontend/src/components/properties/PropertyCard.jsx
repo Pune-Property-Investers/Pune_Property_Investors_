@@ -15,7 +15,9 @@ function PropertyCard({ property }) {
 
     if (!property) return null;
 
-    const propertyUrl = property.id ? `/property/${property.id}` : "/buy";
+    const propertyUrl = property.slug
+        ? `/properties/${property.slug}`
+        : (property.id ? `/property/${property.id}` : "/buy");
     const badgeText = property.badge || "Featured";
 
     const configText =

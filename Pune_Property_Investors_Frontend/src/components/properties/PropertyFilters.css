@@ -46,7 +46,7 @@
 }
 
 .property-filters__heading > svg {
-    color: #ba874a;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -92,8 +92,8 @@
 }
 
 .property-filters__reset:hover {
-    background: #ba874a;
-    border-color: #ba874a;
+    background: #0E948A;
+    border-color: #C9A961;
     color: #ffffff;
     box-shadow: 0 2px 6px rgba(186, 134, 74, 0.25);
 }
@@ -181,7 +181,7 @@
 }
 
 .property-filters__label svg {
-    color: #ba874a;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -202,8 +202,8 @@
 }
 
 .property-filters__clear-chip:hover {
-    background: #ba874a;
-    border-color: #ba874a;
+    background: #0E948A;
+    border-color: #C9A961;
     color: #ffffff;
 }
 
@@ -236,18 +236,18 @@
 }
 
 .property-filters__dropdown-trigger:hover {
-    border-color: #ba874a;
+    border-color: #C9A961;
     background: #ffffff;
 }
 
 .property-filters__dropdown-trigger.is-open {
-    border-color: #ba874a;
+    border-color: #C9A961;
     background: #ffffff;
     box-shadow: 0 0 0 2px rgba(186, 134, 74, 0.14);
 }
 
 .property-filters__dropdown-trigger.has-value {
-    border-color: #c49866;
+    border-color: #C9A961;
     background: #faf6f0;
     color: #a4733b;
     font-weight: 600;
@@ -262,7 +262,7 @@
 }
 
 .property-filters__trigger-icon {
-    color: #ba874a;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -281,7 +281,7 @@
 
 .property-filters__trigger-chevron.is-open {
     transform: rotate(180deg);
-    color: #ba874a;
+    color: #C9A961;
 }
 
 .property-filters__dropdown-body {
@@ -319,7 +319,7 @@
 }
 
 .property-filters__search-input-wrapper:focus-within {
-    border-color: #ba874a;
+    border-color: #C9A961;
     box-shadow: 0 0 0 2px rgba(186, 134, 74, 0.14);
     background: #ffffff;
 }
@@ -330,7 +330,7 @@
 }
 
 .property-filters__search-input-wrapper:focus-within .property-filters__search-icon {
-    color: #ba874a;
+    color: #C9A961;
 }
 
 .property-filters__search-input {
@@ -425,7 +425,7 @@
 }
 
 .property-filters__list-item.is-selected {
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     color: #ffffff;
     font-weight: 600;
     box-shadow: 0 1px 4px rgba(186, 134, 74, 0.25);
@@ -508,13 +508,13 @@
 }
 
 .property-filters__chip:hover {
-    border-color: #c49866;
+    border-color: #C9A961;
     background: #fbf9f5;
     color: #a4733b;
 }
 
 .property-filters__chip.is-selected {
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     border-color: #a4733b;
     color: #ffffff;
     box-shadow: 0 2px 6px rgba(186, 134, 74, 0.25);
@@ -577,7 +577,7 @@
 }
 
 .property-filters__select:focus {
-    border-color: #ba874a;
+    border-color: #C9A961;
     box-shadow: 0 0 0 2px rgba(186, 134, 74, 0.14);
     background: #ffffff;
 }
@@ -598,7 +598,7 @@
     width: 100%;
     padding: 10px;
     border-radius: 9px;
-    background: linear-gradient(135deg, #ba874a 0%, #a4733b 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #a4733b 100%);
     color: #ffffff;
     border: none;
     font-family: var(--font-sans), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;

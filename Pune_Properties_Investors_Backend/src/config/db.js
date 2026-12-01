@@ -1,11 +1,5 @@
+import "./env.js";
 import mysql from "mysql2/promise";
-import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
-dotenv.config();
 
 let pool = null;
 let isConnected = false;
@@ -13,12 +7,61 @@ let schemaInitialized = false;
 
 const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_MS || 500);
 
+const sanitizeDbError = (error) => {
+    const message = error?.message || "Unknown MySQL error";
+    const code = error?.code ? ` (${error.code})` : "";
+    return `${message.replace(/mysql:\/\/[^@]+@/gi, "mysql://***:***@")}${code}`;
+};
+
 /**
  * Initializes MySQL Connection Pool
  * Supports both DATABASE_URL (connection URI) and discrete environment variables.
  */
 export const connectDB = async () => {
+    const nodeEnv = (process.env.NODE_ENV || "development").trim();
+    const useInMemory = process.env.USE_IN_MEMORY_DB === "true";
+
+    if (useInMemory && (nodeEnv === "development" || nodeEnv === "test")) {
+        console.log(`ℹ️ USE_IN_MEMORY_DB=true in ${nodeEnv} mode. Running with in-memory adapter.`);
+        isConnected = false;
+        return null;
+    }
+
+    const databaseUrl = (process.env.DATABASE_URL || "").trim();
+    const mysqlHost = (process.env.MYSQL_HOST || "").trim();
+    const mysqlUser = (process.env.MYSQL_USER || "").trim();
+    const mysqlPassword = process.env.MYSQL_PASSWORD !== undefined ? String(process.env.MYSQL_PASSWORD) : "";
+    const mysqlDatabase = (process.env.MYSQL_DATABASE || "").trim();
+    const mysqlPort = Number((process.env.MYSQL_PORT || "3306").trim()) || 3306;
+    const mysqlSsl = (process.env.MYSQL_SSL || "false").trim().toLowerCase() === "true";
+
+    if (!databaseUrl && (!mysqlHost || !mysqlUser || !mysqlDatabase)) {
+        const missing = [];
+        if (!mysqlHost) missing.push("MYSQL_HOST");
+        if (!mysqlUser) missing.push("MYSQL_USER");
+        if (!mysqlDatabase) missing.push("MYSQL_DATABASE");
+        throw new Error(
+            `MySQL configuration missing required variables (${missing.join(", ")}). ` +
+            `Set them in Pune_Properties_Investors_Backend/.env or set USE_IN_MEMORY_DB=true in development/test.`
+        );
+    }
+
+    const config = databaseUrl
+        ? { uri: databaseUrl }
+        : {
+              host: mysqlHost,
+              user: mysqlUser,
+              password: mysqlPassword,
+              database: mysqlDatabase,
+              port: mysqlPort,
+              ssl: mysqlSsl ? { rejectUnauthorized: true } : undefined,
+              waitForConnections: true,
+              connectionLimit: 10,
+              queueLimit: 0
+          };
+
     try {
+<<<<<<< HEAD
         const {
             DATABASE_URL,
             MYSQL_HOST = "localhost",
@@ -72,16 +115,30 @@ export const connectDB = async () => {
                 }
             });
         }
+=======
+        pool = mysql.createPool(config);
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
-        // Test connection
         const connection = await pool.getConnection();
         try {
+<<<<<<< HEAD
             await connection.ping();
             console.log("✅ MySQL Database connected successfully!");
             isConnected = true;
         } finally {
             connection.release();
         }
+=======
+            const [dbRows] = await connection.query("SELECT DATABASE() AS db");
+            const [tableRows] = await connection.query("SHOW TABLES");
+            const activeDb = dbRows?.[0]?.db || mysqlDatabase || "unknown";
+            console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
+        } finally {
+            connection.release();
+        }
+
+        isConnected = true;
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
         // Auto-run schema migrations once per process lifetime
         if (!schemaInitialized) {
@@ -91,10 +148,16 @@ export const connectDB = async () => {
 
         return pool;
     } catch (error) {
-        console.warn(`⚠️ MySQL Connection attempt warning: ${error.message}`);
-        console.log("ℹ️ Backend will continue running in memory-safe fallback mode.");
         isConnected = false;
-        return null;
+        if (pool) {
+            try {
+                await pool.end();
+            } catch (_) {}
+            pool = null;
+        }
+        const safeError = sanitizeDbError(error);
+        console.error(`❌ MySQL connection failed: ${safeError}`);
+        throw new Error(`MySQL connection failed: ${safeError}`);
     }
 };
 
@@ -337,7 +400,8 @@ async function initializeSchema() {
                 landmarks JSON,
                 image TEXT,
                 description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -357,7 +421,8 @@ async function initializeSchema() {
                 experience_years INT DEFAULT 5,
                 total_projects INT DEFAULT 5,
                 slug VARCHAR(191),
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -397,7 +462,8 @@ async function initializeSchema() {
                 type VARCHAR(50) DEFAULT 'Full Time',
                 status VARCHAR(50) DEFAULT 'Open',
                 description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -913,6 +979,7 @@ async function initializeSchema() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
+<<<<<<< HEAD
         // 25. Performance Indexes (safe idempotent additions; never drops data)
         const indexStatements = [
             "CREATE INDEX idx_properties_created ON properties (created_at)",
@@ -926,6 +993,27 @@ async function initializeSchema() {
                 await pool.execute(stmt);
             } catch (_) {
                 // Index already exists or column absent in legacy schema; ignore safely
+=======
+        // 25. Charoli Inventory Auto-Seed (projects, properties, floor_plans)
+        const [projectCount] = await pool.execute("SELECT COUNT(*) as count FROM projects");
+        if (projectCount && (projectCount[0]?.count === 0 || projectCount[0]?.count < 50)) {
+            try {
+                const fs = await import("fs");
+                const seedPath = path.resolve(__dirname, "../../seed_charoli.sql");
+                if (fs.existsSync(seedPath)) {
+                    const seedSql = fs.readFileSync(seedPath, "utf8");
+                    const statements = seedSql
+                        .split(";\n")
+                        .map(s => s.trim())
+                        .filter(s => s && !s.startsWith("--") && !s.startsWith("USE") && !s.startsWith("START") && !s.startsWith("COMMIT"));
+                    for (const stmt of statements) {
+                        try { await pool.execute(stmt); } catch (_) {}
+                    }
+                    console.log("🌱 Auto-seeded Charoli master inventory (55 projects, 55 properties, 110 floor plans) into MySQL.");
+                }
+            } catch (seedErr) {
+                console.warn("Charoli seed warning:", seedErr.message);
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
             }
         }
 

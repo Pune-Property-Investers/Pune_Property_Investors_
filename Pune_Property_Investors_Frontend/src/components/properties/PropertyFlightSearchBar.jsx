@@ -36,6 +36,7 @@ const POPULAR_PUNE_LOCALITIES = [
     "Undri",
     "Wagholi",
     "Dhanori",
+    "Charoli",
     "Charholi",
 ];
 

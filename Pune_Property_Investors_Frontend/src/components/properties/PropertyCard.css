@@ -118,17 +118,23 @@
     flex: 1;
     z-index: 3;
     overflow: visible;
+    transition: box-shadow 0.28s ease;
+}
+
+.property-card:hover .property-card__inner {
+    box-shadow: 0 8px 26px rgba(14, 148, 138, 0.16), 0 2px 10px rgba(0, 0, 0, 0.06);
 }
 
 /* ── Running Line Effect around Inner Container ─────────────────────────── */
 
 .property-card__border-runner {
     position: absolute;
-    inset: -1.5px;
-    border-radius: 16px;
+    inset: -2.5px;
+    border-radius: 18.5px;
     overflow: hidden;
     pointer-events: none;
     z-index: 0;
+    filter: drop-shadow(0 0 5px rgba(14, 148, 138, 0.4));
 }
 
 .property-card__border-runner::before {
@@ -141,27 +147,33 @@
     transform: translate(-50%, -50%);
     background: conic-gradient(from 0deg,
             transparent 0deg,
-            transparent 280deg,
-            rgba(167, 122, 72, 0) 280deg,
-            rgba(167, 122, 72, 0.45) 308deg,
-            #a77a48 328deg,
-            #f59e0b 344deg,
-            #06b6d4 354deg,
+            transparent 190deg,
+            rgba(14, 148, 138, 0) 190deg,
+            rgba(14, 148, 138, 0.45) 230deg,
+            #0E948A 265deg,
+            #00f2fe 295deg,
+            #10b981 320deg,
+            #F0D078 340deg,
+            #f59e0b 352deg,
             #ffffff 360deg);
-    animation: property-card-line-run 4s linear infinite;
+    animation: property-card-line-run 3.5s linear infinite;
 }
 
 .property-card__border-runner::after {
     content: "";
     position: absolute;
-    inset: 1.5px;
+    inset: 2.5px;
     background: #ffffff;
-    border-radius: 14.5px;
+    border-radius: 16px;
     z-index: 1;
 }
 
+.property-card:hover .property-card__border-runner {
+    filter: drop-shadow(0 0 8px rgba(14, 148, 138, 0.65)) drop-shadow(0 0 14px rgba(240, 208, 120, 0.45));
+}
+
 .property-card:hover .property-card__border-runner::before {
-    animation-duration: 2.2s;
+    animation-duration: 2s;
 }
 
 /* ── Overlapping Circular Company Logo (with RGB Effect) ─────────────────── */
@@ -462,7 +474,7 @@
 }
 
 .property-card__cta {
-    color: #a77a48;
+    color: #C9A961;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 12.5px;
     font-weight: 600;

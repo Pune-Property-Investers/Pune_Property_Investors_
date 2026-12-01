@@ -23,6 +23,7 @@ import {
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { leadService } from "../../services/lead.service";
 import { upcomingProjectService } from "../../services/upcomingProject.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./UpcomingProjects.css";
 
 const DEFAULT_PROJECT = {
@@ -139,37 +140,12 @@ export default function UpcomingProjects({ previewData }) {
             aria-label="Upcoming Project Showcase"
         >
             <div className="upcoming-projects-container">
-                {/* SECTION HEADER */}
-                <div className="upcoming-header-row">
-                    <div className="upcoming-header-text">
-                        <div className="upcoming-eyebrow-wrap">
-                            <span className="upcoming-eyebrow-line" />
-                            <span className="upcoming-eyebrow">
-                                <Sparkles size={13} /> {eyebrowText}
-                            </span>
-                        </div>
-
-                        <h2 className="upcoming-title">
-                            {previewData?.heading ? (
-                                previewData.heading
-                            ) : (
-                                <>
-                                    {headingText.includes("Showcase") ? (
-                                        <>
-                                            {headingText.replace("Showcase", "").trim()}{" "}
-                                            <span>Showcase</span>
-                                        </>
-                                    ) : (
-                                        headingText
-                                    )}
-                                </>
-                            )}
-                        </h2>
-
-                        <p className="upcoming-subtitle">
-                            {subtitleText}
-                        </p>
-                    </div>
+                {/* SECTION HEADER (Curated Showcase Home Page Style) */}
+                <HomeSectionHeader
+                    eyebrow={eyebrowText}
+                    heading={previewData?.heading || headingText || "Upcoming Project Showcase"}
+                    subtitle={subtitleText}
+                >
 
                     {/* YouTube Channel & Direct Link CTA + Multiple Projects Switcher */}
                     <div className="upcoming-header-actions">
@@ -207,7 +183,7 @@ export default function UpcomingProjects({ previewData }) {
                             <ArrowUpRight size={15} />
                         </a>
                     </div>
-                </div>
+                </HomeSectionHeader>
 
                 {/* BIG CINEMATIC VIDEO THEATER STAGE */}
                 <div className="upcoming-theater">

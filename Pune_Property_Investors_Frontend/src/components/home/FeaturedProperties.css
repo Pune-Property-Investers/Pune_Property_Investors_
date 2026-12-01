@@ -40,11 +40,11 @@
 .pune-projects-eyebrow-line {
     width: clamp(28px, 4vw, 45px);
     height: 1.5px;
-    background: linear-gradient(90deg, transparent, #c49866);
+    background: linear-gradient(90deg, transparent, #0E948A);
 }
 
 .pune-projects-eyebrow-line:last-child {
-    background: linear-gradient(90deg, #c49866, transparent);
+    background: linear-gradient(90deg, #0E948A, transparent);
 }
 
 .pune-projects-eyebrow {
@@ -52,11 +52,10 @@
     font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
     letter-spacing: 2px;
-    color: #c49866;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    color: #C9A961;
+    display: inline-block;
     text-transform: uppercase;
+    margin-bottom: 6px;
 }
 
 .pune-projects-title {
@@ -71,7 +70,7 @@
 
 .pune-projects-title span {
     font-style: italic;
-    color: #c49866;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -153,7 +152,7 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    border-bottom: 2px solid #c49866;
+    border-bottom: 2px solid #C9A961;
 }
 
 /* Large Typographic Watermark on Left Stage */
@@ -367,8 +366,8 @@
 }
 
 .pune-stage-nav-arrow--left:hover {
-    background: #c49866;
-    border-color: #c49866;
+    background: #0E948A;
+    border-color: #C9A961;
     transform: translateY(-50%) scale(1.08);
 }
 
@@ -402,8 +401,8 @@
 }
 
 .pune-stage-side-circle-btn:hover {
-    background: #c49866;
-    border-color: #c49866;
+    background: #0E948A;
+    border-color: #C9A961;
     transform: scale(1.08);
 }
 
@@ -442,7 +441,7 @@
 }
 
 .pune-stage-circle-cta:hover {
-    background: #c49866;
+    background: #0E948A;
     color: #ffffff;
     transform: scale(1.08);
 }
@@ -796,7 +795,7 @@
 .pune-gallery-card__dot--active {
     width: clamp(12px, 1.4vw, 18px);
     border-radius: 9999px;
-    background: #c49866;
+    background: #0E948A;
 }
 
 /* --------------------------------------------------------------------------
@@ -996,7 +995,7 @@
 
 /* View Details Link (Warm Gold font matching reference image) */
 .pune-action-details-link {
-    color: #c49866;
+    color: #C9A961;
     background: transparent;
     border: none;
     padding: clamp(4px, 0.6vw, 7px) clamp(4px, 0.8vw, 8px);
@@ -1055,7 +1054,7 @@
 .pune-showcase-dot--active {
     width: clamp(22px, 2.5vw, 32px);
     border-radius: 9999px;
-    background: #c49866;
+    background: #0E948A;
 }
 
 /* ==========================================================================
@@ -1253,8 +1252,8 @@
 }
 
 .pune-slider-floating-arrow:hover {
-    background: #c49866;
-    border-color: #c49866;
+    background: #0E948A;
+    border-color: #C9A961;
     color: #0f172a;
     transform: translateY(-50%) scale(1.12);
     box-shadow: 0 12px 32px rgba(196, 152, 102, 0.55);

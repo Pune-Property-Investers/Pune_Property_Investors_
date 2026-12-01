@@ -22,9 +22,16 @@ const router = Router();
 
 router.get("/public", getPublicContent);
 router.get("/homepage", getHomepage);
+<<<<<<< HEAD
 router.put("/homepage/draft", verifyToken, requireAdmin, saveHomepageDraft);
 router.post("/homepage/publish", verifyToken, requireAdmin, publishHomepage);
 router.post("/homepage/revert", verifyToken, requireAdmin, revertHomepage);
+=======
+router.get("/public", getHomepage);
+router.put("/homepage/draft", saveHomepageDraft);
+router.post("/homepage/publish", publishHomepage);
+router.post("/homepage/revert", revertHomepage);
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
 router.post("/sections/:sectionKey/publish", verifyToken, requireAdmin, publishSection);
 router.post("/sections/:sectionKey/retrieve", verifyToken, requireAdmin, retrieveSection);

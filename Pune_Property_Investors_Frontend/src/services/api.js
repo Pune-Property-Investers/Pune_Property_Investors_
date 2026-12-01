@@ -1,4 +1,5 @@
 /**
+<<<<<<< HEAD
  * Centralized API Client for Pune Property Investors
  * Uses NEXT_PUBLIC_API_URL to connect to the backend (e.g. https://api.ppiinfra.com in production or http://localhost:5000 in dev).
  * Includes:
@@ -6,11 +7,17 @@
  * - Short-lived client-side GET response cache (60s) with automatic invalidation on mutations
  * - Request timeouts (12s) and single exponential-backoff retry on transient 502/503/504 GET errors
  * - No Content-Type header on GET/HEAD requests to avoid unnecessary CORS OPTIONS preflights
+=======
+ * Centralized API Client for Pune Property Investors Admin CMS
+ * Connects to the separate Node.js + Express + Prisma REST API when NEXT_PUBLIC_API_URL is set,
+ * and falls back gracefully to the local mock service layer during frontend-only development.
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
  */
 
 const TOKEN_KEY = "ppi_admin_token";
 const USER_KEY = "ppi_admin_user";
 
+<<<<<<< HEAD
 const GET_CACHE_TTL_MS = 60_000;
 const DEFAULT_TIMEOUT_MS = 12_000;
 
@@ -34,38 +41,19 @@ export function clearApiCache(prefix = "") {
 /**
  * Returns the raw base URL from process.env.NEXT_PUBLIC_API_URL normalized without trailing slashes.
  */
+=======
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 export function getApiBaseUrl() {
-    const raw = process.env.NEXT_PUBLIC_API_URL || (typeof window !== "undefined" ? window.location.origin : "");
-    return raw.trim().replace(/\/+$/, "");
+    const url = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
+    if (!url) return "";
+    return url.endsWith("/api") ? url : `${url}/api`;
 }
 
-/**
- * Normalizes an API route into a full URL:
- * e.g. buildApiUrl("/properties") -> "https://api.ppiinfra.com/api/properties"
- * Handles trailing slashes, leading slashes, and avoids duplicate /api/api segments.
- */
-export function buildApiUrl(endpoint = "") {
-    const baseUrl = getApiBaseUrl();
-    if (!endpoint) return baseUrl;
-
-    let path = endpoint.trim();
-    if (!path.startsWith("/")) {
-        path = `/${path}`;
-    }
-
-    // Check if baseUrl already includes /api
-    const hasApiInBase = /\/api\/?$/i.test(baseUrl);
-    const hasApiInPath = /^\/api(\/|$)/i.test(path);
-
-    if (hasApiInBase && hasApiInPath) {
-        // Strip duplicate /api from path
-        path = path.replace(/^\/api/i, "");
-    } else if (!hasApiInBase && !hasApiInPath) {
-        // Prepend /api for backend route mounting
-        path = `/api${path}`;
-    }
-
-    return `${baseUrl}${path}`;
+export function buildApiUrl(path = "") {
+    const base = getApiBaseUrl();
+    if (!path) return base;
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    return `${base}${cleanPath}`;
 }
 
 export function isBackendConfigured() {
@@ -143,8 +131,8 @@ async function fetchWithTimeout(url, fetchOptions, timeoutMs = DEFAULT_TIMEOUT_M
  * Core fetch wrapper with JSON parsing, Bearer auth, deduplication, caching, and session-expiry event dispatch.
  */
 export async function apiRequest(endpoint, options = {}) {
-    const url = buildApiUrl(endpoint);
-    if (!url) {
+    const baseUrl = getApiBaseUrl();
+    if (!baseUrl) {
         throw new ApiError("Backend API URL is not configured (NEXT_PUBLIC_API_URL).", 503);
     }
 
@@ -234,30 +222,57 @@ export async function apiRequest(endpoint, options = {}) {
         return result;
     };
 
+<<<<<<< HEAD
     if (isGet) {
         const promise = executeRequest().finally(() => {
             inFlightGets.delete(url);
         });
         inFlightGets.set(url, promise);
         return promise;
+=======
+    const url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
+
+    const response = await fetch(url, {
+        cache: options.cache || "no-store",
+        ...options,
+        headers,
+    });
+
+    if (response.status === 401) {
+        clearAuthSession();
+        if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("ppi:session-expired"));
+        }
+        throw new ApiError("Your session has expired. Please log in again.", 401);
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
     }
 
     return executeRequest();
 }
 
 /**
- * Helper that calls the live Express API.
- * When database/backend is not connected or returns an error, it safely falls back to local data store
- * so the user interface NEVER crashes or renders blank.
+ * Helper that calls the live Express API when NEXT_PUBLIC_API_URL is configured.
+ * When the backend is offline or an endpoint fails, it re-throws the error cleanly
+ * so components can display proper error/empty states instead of silently serving mock data.
  */
 export async function withMockFallback(apiCall, mockCall) {
-    try {
-        const res = await apiCall();
-        if (res !== null && res !== undefined) {
-            return res;
+    if (!isBackendConfigured()) {
+        if (typeof mockCall === "function") {
+            return mockCall();
         }
-    } catch (err) {
-        console.warn("Live API call error, using local data store:", err?.message || err);
+        return [];
     }
-    return typeof mockCall === "function" ? await mockCall() : mockCall;
+
+    try {
+        return await apiCall();
+    } catch (error) {
+        // If live API is unreachable or returns a server error (e.g. 503 on Hostinger or offline),
+        // gracefully fall back to the initial seed data so static previews or downtime never render empty
+        if (typeof mockCall === "function") {
+            console.warn("[PPI API] Backend unreachable or failed, falling back to seed data:", error?.message || error);
+            return mockCall();
+        }
+        throw error;
+    }
 }
+

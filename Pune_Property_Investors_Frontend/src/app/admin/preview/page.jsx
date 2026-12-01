@@ -410,7 +410,7 @@ function ShortPreview({ payload }) {
                         color: "#ffffff",
                     }}
                 >
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#f6d28b", marginBottom: 4 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#E8D5A3", marginBottom: 4 }}>
                         {s.developer} • {s.location}
                     </div>
                     <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 4 }}>{s.title || "Short Video Title"}</div>
@@ -474,7 +474,7 @@ function AdPreview({ payload }) {
                     />
                 )}
                 <div style={{ padding: 18 }}>
-                    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1, color: "#a77a48", marginBottom: 4 }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1, color: "#C9A961", marginBottom: 4 }}>
                         {ad.eyebrow || "SPONSORED"}
                     </div>
                     <h3 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 8px", color: "#0f172a" }}>

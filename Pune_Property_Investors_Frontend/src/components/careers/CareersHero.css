@@ -43,7 +43,7 @@
 
 .careers-hero__title em {
     font-style: italic;
-    color: #c49866;
+    color: #C9A961;
     font-weight: 600;
 }
 
@@ -333,7 +333,7 @@
 }
 
 .cinematic-btn--explore:hover {
-    background: #ba874a;
+    background: #0E948A;
 }
 
 /* Subtle Skyline Accent */
@@ -391,7 +391,7 @@
     padding: clamp(1.5px, 0.6cqw, 3px) clamp(5px, 1.6cqw, 7px);
     border-radius: 9999px;
     background: rgba(186, 135, 74, 0.12);
-    color: #ba874a;
+    color: #C9A961;
     font-size: clamp(6px, 1.7cqw, 7.8px);
     font-weight: 700;
     text-transform: uppercase;
@@ -488,7 +488,7 @@
 }
 
 .cinematic-btn--apply:hover {
-    background: #ba874a;
+    background: #0E948A;
 }
 
 .cinematic-btn--details {
@@ -692,7 +692,7 @@
 }
 
 .mobile-card__btn--primary:hover {
-    background: #ba874a;
+    background: #0E948A;
 }
 
 .mobile-card__btn--secondary {

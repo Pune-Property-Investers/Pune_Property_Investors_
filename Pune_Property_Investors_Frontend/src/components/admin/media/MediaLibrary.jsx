@@ -227,7 +227,7 @@ export default function MediaLibrary() {
                                     ) : item.type === "video" ? (
                                         <Film size={32} color="#64748b" />
                                     ) : (
-                                        <FileText size={32} color="#a77a48" />
+                                        <FileText size={32} color="#0E948A" />
                                     )}
                                 </div>
 

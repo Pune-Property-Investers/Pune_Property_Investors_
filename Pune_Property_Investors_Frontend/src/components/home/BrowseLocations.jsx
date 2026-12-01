@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
-import locationsData from "../../data/locationsData";
+import { ArrowRight, Sparkles, Search, X } from "lucide-react";
 import { locationService } from "../../services/location.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./BrowseLocations.css";
 
 // Individual Locality Card in the Track or Grid
@@ -208,7 +208,7 @@ export default function BrowseLocations({ customLocations, previewData }) {
         };
     }, []);
 
-    // Prioritize live MySQL database records as primary source of truth!
+    // Prioritize live MySQL database records as single source of truth!
     const activeLocations =
         Array.isArray(fetchedLocations) && fetchedLocations.length > 0
             ? fetchedLocations
@@ -216,15 +216,35 @@ export default function BrowseLocations({ customLocations, previewData }) {
                 ? previewData.items
                 : (Array.isArray(customLocations) && customLocations.length > 0
                     ? customLocations
-                    : locationsData));
+                    : []));
+
+    // Live search filter query
+    const [searchQuery, setSearchQuery] = useState("");
+
+    const filteredLocations = useMemo(() => {
+        if (!searchQuery.trim()) return activeLocations;
+        const q = searchQuery.toLowerCase().trim();
+        return activeLocations.filter(
+            (loc) =>
+                loc.name?.toLowerCase().includes(q) ||
+                loc.zone?.toLowerCase().includes(q) ||
+                loc.description?.toLowerCase().includes(q) ||
+                loc.searchLocation?.toLowerCase().includes(q)
+        );
+    }, [activeLocations, searchQuery]);
 
     // Split locations into Left Column (even index) & Right Column (odd index)
-    const leftColumn = activeLocations.filter((_, idx) => idx % 2 === 0);
-    const rightColumn = activeLocations.filter((_, idx) => idx % 2 === 1);
+    const leftColumn = filteredLocations.filter((_, idx) => idx % 2 === 0);
+    const rightColumn = filteredLocations.filter((_, idx) => idx % 2 === 1);
 
     // Duplicate arrays for seamless infinite marquee loop
-    const leftColDouble = [...leftColumn, ...leftColumn];
-    const rightColDouble = [...rightColumn, ...rightColumn];
+    const leftColDouble = leftColumn.length > 0 ? [...leftColumn, ...leftColumn] : [];
+    const rightColDouble =
+        rightColumn.length > 0
+            ? [...rightColumn, ...rightColumn]
+            : leftColumn.length > 0
+            ? [...leftColumn, ...leftColumn]
+            : [];
 
     // Refs for real-time boundary touch detection
     const wrapperRef = useRef(null);
@@ -248,7 +268,7 @@ export default function BrowseLocations({ customLocations, previewData }) {
             const matched = rightColumn.find((l) => String(l.id) === String(currentId));
             setActiveRightLocation(matched || rightColumn[0]);
         }
-    }, [activeLocations]);
+    }, [filteredLocations]);
 
     // Boundary Touch Detection:
     // Top Panel updates strictly when a left scrolling card touches the TOP edge.
@@ -336,120 +356,155 @@ export default function BrowseLocations({ customLocations, previewData }) {
     return (
         <section className="browse-locations" id="browse-locations" aria-label="Explore Properties by Locality">
             <div className="browse-locations__container">
-                {/* Section Heading matching reference */}
-                <div className="browse-locations__heading">
-                    <div className="browse-locations__heading-text">
-                        <span className="browse-locations__eyebrow">
-                            {previewData?.eyebrow || "FIND YOUR NEIGHBOURHOOD"}
-                        </span>
+                {/* Section Heading matching Curated Showcase style */}
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "EXPLORE PUNE"}
+                    heading={previewData?.heading || "Prime Localities"}
+                    subtitle={previewData?.subtitle || "Live market rates and curated inventory across East & West Pune."}
+                >
 
-                        <h2 className="browse-locations__title">
-                            {previewData?.heading || "Explore Properties by Locality"}
-                        </h2>
+                    {/* Centered Search Bar in Middle */}
+                    <div className="browse-locations__search-wrap">
+                        <div className="browse-locations__search-bar">
+                            <Search size={16} className="browse-locations__search-icon" />
+                            <input
+                                type="text"
+                                className="browse-locations__search-input"
+                                placeholder="Search localities (e.g. Kharadi, Baner, Wakad...)"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                aria-label="Search localities in Pune"
+                            />
+                            {searchQuery ? (
+                                <button
+                                    type="button"
+                                    className="browse-locations__search-clear"
+                                    onClick={() => setSearchQuery("")}
+                                    aria-label="Clear locality search"
+                                >
+                                    <X size={14} />
+                                </button>
+                            ) : (
+                                <span className="browse-locations__search-count">
+                                    {filteredLocations.length} Localities
+                                </span>
+                            )}
+                        </div>
 
-                        <p className="browse-locations__desc">
-                            {previewData?.subtitle ||
-                                (isLive
-                                    ? "Explore prominent residential and commercial destinations across Pune."
-                                    : "Explore prominent residential and commercial destinations. Listing counts strictly reflect current demonstration dataset.")}
-                        </p>
+                        <div className="browse-locations__search-meta">
+                            <Link
+                                href="/buy"
+                                className="browse-locations__explore-link"
+                            >
+                                <span>Explore all {activeLocations.length} localities</span>
+                                <ArrowRight size={14} className="browse-locations__explore-arrow" />
+                            </Link>
+                        </div>
+                    </div>
+                </HomeSectionHeader>
 
-                        <Link
-                            href="/buy"
-                            className="browse-locations__explore-link"
+                {/* Empty State when Search has no matches */}
+                {filteredLocations.length === 0 ? (
+                    <div className="browse-locations__empty">
+                        <p>No localities found matching &ldquo;{searchQuery}&rdquo;</p>
+                        <button
+                            type="button"
+                            className="browse-locations__empty-btn"
+                            onClick={() => setSearchQuery("")}
                         >
-                            <span>Explore all {activeLocations.length} localities</span>
-                            <ArrowRight size={15} className="browse-locations__explore-arrow" />
-                        </Link>
+                            Reset Search
+                        </button>
                     </div>
-                </div>
-
-                {/* Desktop Grid (Standard multi-column) */}
-                <div className="browse-locations__grid browse-locations__grid--desktop">
-                    {activeLocations.map((location) => (
-                        <LocalityCard
-                            key={location.id}
-                            location={location}
-                            keyPrefix="desktop-"
-                            isDesktop={true}
-                            isLive={isLive}
-                        />
-                    ))}
-                </div>
-
-                {/* Mobile & Tablet Interactive Showcase: Top Container + Dual Tracks + Bottom Container */}
-                <div className="browse-locations__mobile-showcase">
-                    {/* 1. ABOVE FULL SIZE CONTAINER (Updates when Left Column card touches TOP) */}
-                    <div className="browse-locations__spotlight-wrap browse-locations__spotlight-wrap--top">
-                        <div className="browse-locations__spotlight-header">
-                            <span className="browse-locations__spotlight-indicator">
-                                <span className="browse-locations__pulse-dot browse-locations__pulse-dot--up" />
-                                <span>UPWARD STREAM SPOTLIGHT</span>
-                            </span>
-                            <span className="browse-locations__spotlight-count">
-                                {String(activeLeftIdx + 1).padStart(2, "0")} / {String(leftColumn.length).padStart(2, "0")}
-                            </span>
+                ) : (
+                    <>
+                        {/* Desktop Grid (Standard multi-column) */}
+                        <div className="browse-locations__grid browse-locations__grid--desktop">
+                            {filteredLocations.map((location) => (
+                                <LocalityCard
+                                    key={location.id}
+                                    location={location}
+                                    keyPrefix="desktop-"
+                                    isDesktop={true}
+                                    isLive={isLive}
+                                />
+                            ))}
                         </div>
-                        <LocalitySpotlightCard location={activeLeftLocation} position="top" isLive={isLive} />
-                    </div>
 
-                    {/* 2. MIDDLE COUNTER-SCROLLING MARQUEE (Left UP, Right DOWN) */}
-                    <div
-                        ref={wrapperRef}
-                        className={`browse-locations__marquee-wrapper ${isPaused ? "is-paused" : ""}`}
-                        onTouchStart={() => setIsPaused(true)}
-                        onTouchEnd={() => setIsPaused(false)}
-                        onMouseEnter={() => setIsPaused(true)}
-                        onMouseLeave={() => setIsPaused(false)}
-                        aria-label="Localities counter-scrolling tracks"
-                    >
-                        {/* Column 1 (Left): Moves UPWARDS */}
-                        <div className="browse-locations__column">
-                            <div ref={leftTrackRef} className="browse-locations__track browse-locations__track--up">
-                                {leftColDouble.map((location, idx) => (
-                                    <LocalityCard
-                                        key={`left-${location.id}-${idx}`}
-                                        location={location}
-                                        keyPrefix={`left-${idx}-`}
-                                        activeType={location.id === activeLeftLocation?.id ? "top" : null}
-                                        onCardClick={() => setActiveLeftLocation(location)}
-                                        isLive={isLive}
-                                    />
-                                ))}
+                        {/* Mobile & Tablet Interactive Showcase: Top Container + Dual Tracks + Bottom Container */}
+                        <div className="browse-locations__mobile-showcase">
+                            {/* 1. ABOVE FULL SIZE CONTAINER (Updates when Left Column card touches TOP) */}
+                            <div className="browse-locations__spotlight-wrap browse-locations__spotlight-wrap--top">
+                                <div className="browse-locations__spotlight-header">
+                                    <span className="browse-locations__spotlight-indicator">
+                                        <span className="browse-locations__pulse-dot browse-locations__pulse-dot--up" />
+                                        <span>UPWARD STREAM SPOTLIGHT</span>
+                                    </span>
+                                    <span className="browse-locations__spotlight-count">
+                                        {String(activeLeftIdx + 1).padStart(2, "0")} / {String(leftColumn.length).padStart(2, "0")}
+                                    </span>
+                                </div>
+                                <LocalitySpotlightCard location={activeLeftLocation} position="top" isLive={isLive} />
+                            </div>
+
+                            {/* 2. MIDDLE COUNTER-SCROLLING MARQUEE (Left UP, Right DOWN) */}
+                            <div
+                                ref={wrapperRef}
+                                className={`browse-locations__marquee-wrapper ${isPaused ? "is-paused" : ""}`}
+                                onTouchStart={() => setIsPaused(true)}
+                                onTouchEnd={() => setIsPaused(false)}
+                                onMouseEnter={() => setIsPaused(true)}
+                                onMouseLeave={() => setIsPaused(false)}
+                                aria-label="Localities counter-scrolling tracks"
+                            >
+                                {/* Column 1 (Left): Moves UPWARDS */}
+                                <div className="browse-locations__column">
+                                    <div ref={leftTrackRef} className="browse-locations__track browse-locations__track--up">
+                                        {leftColDouble.map((location, idx) => (
+                                            <LocalityCard
+                                                key={`left-${location.id}-${idx}`}
+                                                location={location}
+                                                keyPrefix={`left-${idx}-`}
+                                                activeType={location.id === activeLeftLocation?.id ? "top" : null}
+                                                onCardClick={() => setActiveLeftLocation(location)}
+                                                isLive={isLive}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {/* Column 2 (Right): Moves DOWNWARDS */}
+                                <div className="browse-locations__column">
+                                    <div ref={rightTrackRef} className="browse-locations__track browse-locations__track--down">
+                                        {rightColDouble.map((location, idx) => (
+                                            <LocalityCard
+                                                key={`right-${location.id}-${idx}`}
+                                                location={location}
+                                                keyPrefix={`right-${idx}-`}
+                                                activeType={location.id === activeRightLocation?.id ? "bottom" : null}
+                                                onCardClick={() => setActiveRightLocation(location)}
+                                                isLive={isLive}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 3. BELOW FULL SIZE CONTAINER (Updates when Right Column card touches BOTTOM) */}
+                            <div className="browse-locations__spotlight-wrap browse-locations__spotlight-wrap--bottom">
+                                <div className="browse-locations__spotlight-header">
+                                    <span className="browse-locations__spotlight-indicator">
+                                        <span className="browse-locations__pulse-dot browse-locations__pulse-dot--down" />
+                                        <span>DOWNWARD STREAM SPOTLIGHT</span>
+                                    </span>
+                                    <span className="browse-locations__spotlight-count">
+                                        {String(activeRightIdx + 1).padStart(2, "0")} / {String(rightColumn.length).padStart(2, "0")}
+                                    </span>
+                                </div>
+                                <LocalitySpotlightCard location={activeRightLocation} position="bottom" isLive={isLive} />
                             </div>
                         </div>
-
-                        {/* Column 2 (Right): Moves DOWNWARDS */}
-                        <div className="browse-locations__column">
-                            <div ref={rightTrackRef} className="browse-locations__track browse-locations__track--down">
-                                {rightColDouble.map((location, idx) => (
-                                    <LocalityCard
-                                        key={`right-${location.id}-${idx}`}
-                                        location={location}
-                                        keyPrefix={`right-${idx}-`}
-                                        activeType={location.id === activeRightLocation?.id ? "bottom" : null}
-                                        onCardClick={() => setActiveRightLocation(location)}
-                                        isLive={isLive}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* 3. BELOW FULL SIZE CONTAINER (Updates when Right Column card touches BOTTOM) */}
-                    <div className="browse-locations__spotlight-wrap browse-locations__spotlight-wrap--bottom">
-                        <div className="browse-locations__spotlight-header">
-                            <span className="browse-locations__spotlight-indicator">
-                                <span className="browse-locations__pulse-dot browse-locations__pulse-dot--down" />
-                                <span>DOWNWARD STREAM SPOTLIGHT</span>
-                            </span>
-                            <span className="browse-locations__spotlight-count">
-                                {String(activeRightIdx + 1).padStart(2, "0")} / {String(rightColumn.length).padStart(2, "0")}
-                            </span>
-                        </div>
-                        <LocalitySpotlightCard location={activeRightLocation} position="bottom" isLive={isLive} />
-                    </div>
-                </div>
+                    </>
+                )}
             </div>
         </section>
     );

@@ -1,7 +1,160 @@
 import { query, isDBConnected } from "../config/db.js";
 import { newLaunchProjects as defaultNewLaunches } from "../../../Pune_Property_Investors_Frontend/src/data/newLaunchProjectsData.js";
 
-let memoryNewLaunches = [...defaultNewLaunches];
+const charoliNewLaunches = [
+    {
+        id: "nl-pwc-miami",
+        slug: "pwc-miami",
+        name: "PWC Miami Charoli",
+        title: "PWC Miami Charoli",
+        developer: "PWC Group",
+        developerLogo: "PWC Group",
+        location: "Charoli, Pune",
+        areaLocality: "Charoli",
+        type: "Luxury Residences",
+        propertyType: "Luxury Residences",
+        typeBadge: "Mega Launch",
+        configuration: "2, 3 & 4.5 BHK",
+        area: "785 - 2260 sq.ft",
+        price: "₹91 Lacs - 2.96 Cr",
+        numericPrice: 9100000,
+        rate: "Starting ₹91 Lacs*",
+        emi: "EMI starts ₹62,000 / mo*",
+        offer: "Zero Brokerage + Launch Inaugural Allotment Privileges",
+        status: "Newly Launched",
+        badge: "New Launch",
+        possession: "Dec 2027 - Dec 2028",
+        rera: "P52100048921",
+        reraNumber: "P52100048921",
+        towers: "9 Towers (3+23 Storeys)",
+        totalUnits: "10-Acre Master Parcel",
+        image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85",
+        gallery: [
+            "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85",
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"
+        ],
+        highlights: ["10 Acre Grand Township", "9 High-Rise Towers (3+23)", "Duplex & 4.5 BHK Sky Suites", "Direct Connectivity to Airport"],
+        description: "Charoli's most anticipated master planned development featuring 2, 3, and ultra-spacious 4.5 BHK apartments.",
+        displayOrder: 1,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    },
+    {
+        id: "nl-river-nest",
+        slug: "river-nest",
+        name: "River Nest Waterfront Living",
+        title: "River Nest Waterfront Living",
+        developer: "River Nest Developers",
+        developerLogo: "River Nest",
+        location: "Charoli, Pune",
+        areaLocality: "Charoli",
+        type: "Riverfront Condos",
+        propertyType: "Riverfront Condos",
+        typeBadge: "River View",
+        configuration: "2 & 3 BHK",
+        area: "635 - 945 sq.ft",
+        price: "₹52 Lacs - 81 Lacs",
+        numericPrice: 5200000,
+        rate: "Starting ₹52 Lacs*",
+        emi: "EMI starts ₹36,500 / mo*",
+        offer: "Pre-Booking Launch Benefits & Low Down Payment",
+        status: "Newly Launched",
+        badge: "Launch Preview",
+        possession: "March 2027",
+        rera: "P52100051234",
+        reraNumber: "P52100051234",
+        towers: "7 Towers (B+G+22 Storeys)",
+        totalUnits: "9-Acre Riverfront Township",
+        image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
+        gallery: [
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
+            "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85"
+        ],
+        highlights: ["9 Acre Riverfront Land", "B+G+22 Storey Towers", "Unobstructed River Views", "Possession in Mar 2027"],
+        description: "Enjoy peaceful riverfront living with smart layouts, green landscape gardens, and zero brokerage assistance.",
+        displayOrder: 2,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    },
+    {
+        id: "nl-kamalraj-akshardham",
+        slug: "kamalraj-akshardham",
+        name: "Kamalraj Akshardham Residences",
+        title: "Kamalraj Akshardham Residences",
+        developer: "Kamalraj Group",
+        developerLogo: "Kamalraj",
+        location: "Charoli, Pune",
+        areaLocality: "Charoli",
+        type: "Luxury Apartments & Penthouses",
+        propertyType: "Luxury Apartments & Penthouses",
+        typeBadge: "Fast Handover",
+        configuration: "2, 2.5, 3 BHK & Penthouse",
+        area: "754 - 2152 sq.ft",
+        price: "₹63 Lacs - 1.69 Cr",
+        numericPrice: 6300000,
+        rate: "Starting ₹63 Lacs*",
+        emi: "EMI starts ₹44,000 / mo*",
+        offer: "Possession this year in Dec 2026!",
+        status: "Newly Launched",
+        badge: "Possession 2026",
+        possession: "Dec 2026",
+        rera: "P52100052301",
+        reraNumber: "P52100052301",
+        towers: "3 Towers (G+13)",
+        totalUnits: "2.1 Acre Parcel",
+        image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=85",
+        gallery: [
+            "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=85"
+        ],
+        highlights: ["Possession within months (Dec 2026)", "Grand 2152 sq.ft Penthouses", "G+13 Storey Architecture"],
+        description: "Rare rapid-possession new launch opportunity with versatile configurations from 2 BHK to 2152 sq.ft penthouses.",
+        displayOrder: 3,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    },
+    {
+        id: "nl-topaz",
+        slug: "topaz",
+        name: "Topaz High-Rise Towers",
+        title: "Topaz High-Rise Towers",
+        developer: "Topaz Developers",
+        developerLogo: "Topaz",
+        location: "Charoli, Pune",
+        areaLocality: "Charoli",
+        type: "Modern Apartments",
+        propertyType: "Modern Apartments",
+        typeBadge: "Investor Pick",
+        configuration: "2 & 3 BHK",
+        area: "702 - 990 sq.ft",
+        price: "₹60 Lacs - 92 Lacs",
+        numericPrice: 6000000,
+        rate: "Starting ₹60 Lacs*",
+        emi: "EMI starts ₹42,000 / mo*",
+        offer: "Flexible Builder Construction Linked Payment Plan",
+        status: "Newly Launched",
+        badge: "Pre-Launch",
+        possession: "Dec 2030",
+        rera: "P52100049811",
+        reraNumber: "P52100049811",
+        towers: "4 Towers (B+G+23)",
+        totalUnits: "6.5 Acre Parcel",
+        image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
+        gallery: [
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85"
+        ],
+        highlights: ["6.5 Acre Landmark Development", "4 High-Rise Towers of B+G+23", "Optimal Vaastu Compliant Layouts"],
+        description: "Exceptional pre-launch pricing on 2 and 3 BHK homes in an expansive 6.5-acre development in Charoli.",
+        displayOrder: 4,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    }
+];
+
+let memoryNewLaunches = [...charoliNewLaunches];
 
 function parseJsonField(val) {
     if (!val) return [];
@@ -81,7 +234,7 @@ export const NewLaunchProjectModel = {
                     params.push(filters.developer);
                 }
 
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 if (Array.isArray(rows)) {
@@ -244,7 +397,8 @@ export const NewLaunchProjectModel = {
                         highlights = COALESCE(?, highlights),
                         description = COALESCE(?, description),
                         display_order = COALESCE(?, display_order),
-                        is_active = COALESCE(?, is_active)
+                        is_active = COALESCE(?, is_active),
+                        updated_at = CURRENT_TIMESTAMP
                     WHERE id = ?`,
                     [
                         payload.name ?? null,

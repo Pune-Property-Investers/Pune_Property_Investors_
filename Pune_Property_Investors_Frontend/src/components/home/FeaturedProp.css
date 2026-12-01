@@ -72,11 +72,11 @@
     display: inline-block;
     width: 44px;
     height: 1.5px;
-    background: linear-gradient(90deg, transparent, #c49866);
+    background: linear-gradient(90deg, transparent, #C9A961);
 }
 
 .featured-props-emblem-line:last-child {
-    background: linear-gradient(90deg, #c49866, transparent);
+    background: linear-gradient(90deg, #C9A961, transparent);
 }
 
 .featured-props-emblem-icon {
@@ -88,7 +88,7 @@
     border-radius: 50%;
     background: rgba(196, 152, 102, 0.12);
     border: 1px solid rgba(196, 152, 102, 0.35);
-    color: #a77a48;
+    color: #C9A961;
 }
 
 .featured-props-title {
@@ -235,7 +235,7 @@
 .featured-props-hero__nav-btn:hover {
     background: #ffffff;
     transform: translateY(-50%) scale(1.08);
-    color: #c49866;
+    color: #C9A961;
 }
 
 .featured-props-hero__nav-btn--prev {
@@ -499,12 +499,12 @@
 
 .featured-scroll-card:hover {
     transform: translateY(-3px) scale(1.015);
-    border-color: #c49866;
+    border-color: #C9A961;
     box-shadow: 0 10px 28px rgba(196, 152, 102, 0.22);
 }
 
 .featured-scroll-card--selected {
-    border-color: #c49866;
+    border-color: #C9A961;
     background: #fffdfa;
     box-shadow: 0 0 0 2px rgba(196, 152, 102, 0.35), 0 8px 24px rgba(196, 152, 102, 0.2);
 }
@@ -577,7 +577,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    color: #a77a48;
+    color: #C9A961;
 }
 
 .featured-scroll-card__title {
@@ -604,7 +604,7 @@
 }
 
 .featured-scroll-card__loc svg {
-    color: #a77a48;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -631,12 +631,12 @@
     height: 22px;
     border-radius: 50%;
     background: #faf5ee;
-    color: #a77a48;
+    color: #C9A961;
     transition: all 0.2s ease;
 }
 
 .featured-scroll-card:hover .featured-scroll-card__arrow {
-    background: #a77a48;
+    background: #0E948A;
     color: #ffffff;
     transform: translateX(2px);
 }
@@ -718,7 +718,7 @@
     font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 1.5px;
-    color: #c49866;
+    color: #C9A961;
     margin-bottom: 6px;
 }
 
@@ -757,7 +757,7 @@
 
 .featured-props-modal__price-badge strong {
     font-size: 16px;
-    color: #a77a48;
+    color: #C9A961;
 }
 
 .featured-props-modal__form {
@@ -788,7 +788,7 @@
 }
 
 .featured-props-modal__field input:focus {
-    border-color: #c49866;
+    border-color: #C9A961;
     box-shadow: 0 0 0 3px rgba(196, 152, 102, 0.2);
 }
 

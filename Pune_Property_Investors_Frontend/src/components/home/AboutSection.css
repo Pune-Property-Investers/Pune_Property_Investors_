@@ -33,8 +33,8 @@
     left: -16px;
     width: 110px;
     height: 110px;
-    border-top: 2.5px solid #c49866;
-    border-left: 2.5px solid #c49866;
+    border-top: 2.5px solid #C9A961;
+    border-left: 2.5px solid #C9A961;
     pointer-events: none;
     z-index: 1;
 }
@@ -152,7 +152,7 @@
 }
 
 .about-ppi-title-gold {
-    color: #a77a48;
+    color: #C9A961;
 }
 
 .about-ppi-lead {
@@ -193,7 +193,7 @@
 }
 
 .about-ppi-check-icon {
-    color: #c49866;
+    color: #C9A961;
     flex-shrink: 0;
 }
 

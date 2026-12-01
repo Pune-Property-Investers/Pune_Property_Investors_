@@ -1,12 +1,4 @@
-import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, "../.env") });
-// Also fallback to root .env if present
-dotenv.config();
-
+import { logEnvStatus } from "./config/env.js";
 import app from "./app.js";
 import { connectDB, closeDB, isDBConnected } from "./config/db.js";
 
@@ -14,8 +6,20 @@ const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
 const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 30000);
 
+<<<<<<< HEAD
 let server = null;
 let isShuttingDown = false;
+=======
+const startServer = async () => {
+    logEnvStatus();
+
+    try {
+        await connectDB();
+    } catch (err) {
+        console.error(`❌ Fatal startup error: ${err.message}`);
+        process.exit(1);
+    }
+>>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
 const initDatabaseWithRetry = async () => {
     const pool = await connectDB();

@@ -195,7 +195,7 @@ export const PropertyShortModel = {
                     params.push(`%${filters.location}%`);
                 }
 
-                sql += " ORDER BY display_order ASC, id ASC";
+                sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
 
                 const rows = await query(sql, params);
                 if (rows && rows.length > 0) {
@@ -325,6 +325,7 @@ export const PropertyShortModel = {
                 if (data.isVisible !== undefined) { fields.push("is_visible = ?"); params.push(data.isVisible ? 1 : 0); }
                 if (data.displayOrder !== undefined) { fields.push("display_order = ?"); params.push(data.displayOrder); }
                 if (data.propertyId !== undefined) { fields.push("property_id = ?"); params.push(data.propertyId); }
+                fields.push("updated_at = CURRENT_TIMESTAMP");
 
                 if (fields.length > 0) {
                     params.push(id);

@@ -4,7 +4,7 @@
 
 .property-details {
     --pd-green: var(--text-primary, #0f172a);
-    --pd-gold: #ad7c48;
+    --pd-gold: #C9A961;
     --pd-text: var(--text-secondary, #334155);
     --pd-muted: var(--text-muted, #64748b);
     --pd-border: #e9e5df;
@@ -116,7 +116,7 @@
 
 .property-details__badge--featured {
     background: transparent;
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 .property-details__badge-divider {
@@ -168,7 +168,7 @@
     border-radius: 12px;
     background: #fdfaf7;
     border: 1px solid #ebd9c8;
-    color: #ad7c48;
+    color: #C9A961;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -953,7 +953,7 @@
 
 .property-details__not-found>svg {
     margin-bottom: 22px;
-    color: var(--pd-gold, #ad7c48);
+    color: var(--pd-gold, #C9A961);
 }
 
 .property-details__not-found .property-details__eyebrow {
@@ -1325,7 +1325,7 @@
     width: 46px;
     height: 46px;
     padding: 0;
-    background: linear-gradient(135deg, #c59b6d 0%, #ad7c48 50%, #8c5e2d 100%);
+    background: linear-gradient(135deg, #c59b6d 0%, #C9A961 50%, #8c5e2d 100%);
     color: #ffffff;
     border: 1.5px solid rgba(255, 255, 255, 0.45);
     border-radius: 50%;
@@ -1339,7 +1339,7 @@
 .property-floating-enquiry-btn:hover {
     transform: translateY(-3px) scale(1.08);
     box-shadow: 0 12px 28px rgba(173, 124, 72, 0.6);
-    background: linear-gradient(135deg, #d6b36a 0%, #c59b6d 50%, #ad7c48 100%);
+    background: linear-gradient(135deg, #C9A961 0%, #c59b6d 50%, #C9A961 100%);
 }
 
 .property-floating-enquiry-btn:active {
@@ -1666,7 +1666,7 @@
 }
 
 .vtp-card-badge__status {
-    color: #ad7c48;
+    color: #C9A961;
     font-weight: 700;
 }
 
@@ -1756,7 +1756,7 @@
 }
 
 .vtp-bhk-price-item:hover {
-    border-color: #ad7c48;
+    border-color: #C9A961;
     background: #fdfaf5;
 }
 
@@ -1778,7 +1778,7 @@
 }
 
 .vtp-bhk-price-item--active .vtp-bhk-price-item__price {
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 .vtp-bhk-price-item__bhk {
@@ -1792,7 +1792,7 @@
 .vtp-bhk-price-item__price {
     font-size: 11px;
     font-weight: 700;
-    color: #ad7c48;
+    color: #C9A961;
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -1834,13 +1834,13 @@
 }
 
 .vtp-carpet-variant-chip:hover {
-    border-color: #ad7c48;
+    border-color: #C9A961;
     background: #fdfaf5;
 }
 
 .vtp-carpet-variant-chip--active {
     background: #fdfaf5;
-    border-color: #ad7c48;
+    border-color: #C9A961;
     box-shadow: 0 2px 8px rgba(173, 124, 72, 0.16);
 }
 
@@ -1855,7 +1855,7 @@
 .vtp-carpet-variant-chip__price {
     font-size: 10.5px;
     font-weight: 600;
-    color: #ad7c48;
+    color: #C9A961;
     line-height: 1.2;
     white-space: nowrap;
 }

@@ -116,7 +116,7 @@
 
 .property-gallery__arrow:hover {
     transform: translateY(-50%) scale(1.05);
-    background: #ad7c48;
+    background: #0E948A;
     color: #ffffff;
 }
 
@@ -192,7 +192,7 @@
 }
 
 .property-gallery__view-all-corner-btn:hover {
-    background: #ad7c48;
+    background: #0E948A;
     color: #ffffff;
     transform: scale(1.08);
 }
@@ -220,7 +220,7 @@
 }
 
 .property-gallery__side-image--active {
-    border-color: #ad7c48;
+    border-color: #C9A961;
 }
 
 .property-gallery__side-image img {
@@ -282,7 +282,7 @@
 }
 
 .property-gallery__thumbnail--active {
-    border-color: #ad7c48;
+    border-color: #C9A961;
     box-shadow: 0 0 0 2px rgba(173, 124, 72, 0.6), 0 4px 12px rgba(0, 0, 0, 0.5);
     transform: scale(1.05);
 }
@@ -317,7 +317,7 @@
 }
 
 .property-gallery__empty > svg {
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 .property-gallery__empty h3 {
@@ -423,7 +423,7 @@
 }
 
 .property-gallery__lightbox-arrow:hover {
-    background: #ad7c48;
+    background: #0E948A;
 }
 
 .property-gallery__lightbox-thumbnails {

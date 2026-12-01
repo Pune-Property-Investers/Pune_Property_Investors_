@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { Sparkles } from "lucide-react";
 import { developerService } from "../../services/developer.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./DeveloperLogos.css";
 
 export const developers = [
@@ -57,9 +59,8 @@ function DeveloperTrack({ reverse = false, items = developers }) {
     return (
         <div className="developer-track-window">
             <div
-                className={`developer-track ${
-                    reverse ? "developer-track--reverse" : ""
-                }`}
+                className={`developer-track ${reverse ? "developer-track--reverse" : ""
+                    }`}
             >
                 {repeatedDevelopers.map((developer, index) => (
                     <DeveloperCard
@@ -106,27 +107,11 @@ export default function DeveloperLogos({ previewData }) {
 
     return (
         <section className="developer-logos-section">
-            <div className="developer-logos-heading">
-                <span className="developer-logos-eyebrow">
-                    {previewData?.eyebrow || "OUR TRUSTED NETWORK"}
-                </span>
-
-                <h2>
-                    {previewData?.heading ? (
-                        previewData.heading
-                    ) : (
-                        <>
-                            Leading Real Estate <span>Developers</span>
-                        </>
-                    )}
-                </h2>
-
-                <p>
-                    {previewData?.subtitle || "Explore trusted developers and quality properties across Pune."}
-                </p>
-
-                <div className="developer-heading-line" />
-            </div>
+            <HomeSectionHeader
+                eyebrow={previewData?.eyebrow || "CHANNEL PARTNERSHIPS"}
+                heading={previewData?.heading || "Authorized Partner With Top Builders"}
+                subtitle={previewData?.subtitle || "Explore trusted developers and quality properties across Pune."}
+            />
 
             <div className="developer-logos-rows">
                 <DeveloperTrack items={activeDevelopers} />

@@ -1,6 +1,6 @@
 /* ==========================================================================
    PROPERTY FLOOR PLANS — HORIZONTAL SCROLL WITH 30-40% BLUR & CALL BUTTON
-   Luxury Architectural Aesthetic: Emerald, Champagne Gold (#D6B36A), Charcoal
+   Luxury Architectural Aesthetic: Emerald, Champagne Gold (#C9A961), Charcoal
    ========================================================================== */
 
 .property-floor-plans {
@@ -42,7 +42,7 @@
     font-weight: 800;
     letter-spacing: 1.6px;
     text-transform: uppercase;
-    color: #ad7c48;
+    color: #C9A961;
     margin-bottom: 4px;
 }
 
@@ -102,7 +102,7 @@
 }
 
 .floor-plans__rera-badge .rera-badge__icon {
-    color: #ad7c48;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -112,7 +112,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
-    color: #ad7c48;
+    color: #C9A961;
     line-height: 1.1;
 }
 
@@ -170,7 +170,7 @@
 
 .floor-plans__filter-btn:hover {
     background: #f1ebd8;
-    border-color: #d6b36a;
+    border-color: #C9A961;
     color: #0f172a;
 }
 
@@ -203,7 +203,7 @@
 
 .floor-plans__filter-btn--active .filter-btn__count {
     background: rgba(214, 179, 106, 0.35);
-    color: #F4D58A;
+    color: #E8D5A3;
 }
 
 /* Horizontal Scroll Arrow Buttons */
@@ -254,7 +254,7 @@
     padding: 4px 2px 16px;
     margin: 0 -4px;
     scrollbar-width: thin;
-    scrollbar-color: #d6b36a #f1ede7;
+    scrollbar-color: #C9A961 #f1ede7;
 }
 
 .floor-plans__horizontal-track::-webkit-scrollbar {
@@ -267,7 +267,7 @@
 }
 
 .floor-plans__horizontal-track::-webkit-scrollbar-thumb {
-    background: linear-gradient(90deg, #d6b36a, #ad7c48);
+    background: linear-gradient(90deg, #C9A961, #C9A961);
     border-radius: 9999px;
 }
 
@@ -309,7 +309,7 @@
 
 .floor-plan-card:hover {
     transform: translateY(-3px);
-    border-color: #d6b36a;
+    border-color: #C9A961;
     box-shadow: 0 8px 24px rgba(214, 179, 106, 0.18), 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 
@@ -362,7 +362,7 @@
 }
 
 .floor-plan-card__facing svg {
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 /* Title & Config Row */
@@ -403,7 +403,7 @@
 }
 
 .floor-plan-card__preview-viewport:hover {
-    border-color: #ad7c48;
+    border-color: #C9A961;
     box-shadow: 0 4px 14px rgba(173, 124, 72, 0.15);
 }
 
@@ -498,7 +498,7 @@
 }
 
 .area-info__icon {
-    color: #ad7c48;
+    color: #C9A961;
     flex-shrink: 0;
 }
 
@@ -678,7 +678,7 @@
     border-radius: 8px;
     background: linear-gradient(135deg, #104238 0%, #082922 100%);
     border: 1px solid rgba(214, 179, 106, 0.45);
-    color: #F4D58A;
+    color: #E8D5A3;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 12px;
     font-weight: 700;
@@ -691,7 +691,7 @@
 
 .floor-plan-card__call-btn:hover {
     background: linear-gradient(135deg, #165649 0%, #0c382f 100%);
-    border-color: #F4D58A;
+    border-color: #E8D5A3;
     color: #ffffff;
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(8, 41, 34, 0.35);
@@ -767,7 +767,7 @@
     font-weight: 700;
     letter-spacing: 1.4px;
     text-transform: uppercase;
-    color: #F4D58A;
+    color: #E8D5A3;
     margin-bottom: 2px;
 }
 
@@ -905,7 +905,7 @@
 
 .modal__header--preview {
     background: linear-gradient(135deg, #0b2f27 0%, #08241e 100%);
-    border-bottom: 2px solid #d6b36a;
+    border-bottom: 2px solid #C9A961;
 }
 
 .wa-modal__icon-wrap {
@@ -921,7 +921,7 @@
 }
 
 .wa-modal__icon-wrap--gold {
-    background: linear-gradient(135deg, #F4D58A 0%, #d6b36a 100%) !important;
+    background: linear-gradient(135deg, #E8D5A3 0%, #C9A961 100%) !important;
     color: #0b2f27 !important;
     box-shadow: 0 2px 10px rgba(214, 179, 106, 0.45) !important;
 }
@@ -1190,7 +1190,7 @@
 .floor-plans__tower-count {
     font-size: 11px;
     font-weight: 600;
-    color: #ba874a;
+    color: #C9A961;
     background: rgba(186, 135, 74, 0.08);
     border: 1px solid rgba(186, 135, 74, 0.2);
     padding: 2px 8px;

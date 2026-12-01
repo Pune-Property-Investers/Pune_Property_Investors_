@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { featuredPropertyService } from "../../services/featuredProperty.service";
+import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -425,10 +426,6 @@ export default function FeaturedProperties({ previewData }) {
         }
     }, [totalSlides, activeIndex]);
 
-    if (totalSlides === 0) {
-        return null;
-    }
-
     const handlePrevProject = (e) => {
         if (e && e.stopPropagation) e.stopPropagation();
         setActiveIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
@@ -548,6 +545,10 @@ export default function FeaturedProperties({ previewData }) {
         window.addEventListener("mouseup", onMouseUp);
     };
 
+    if (totalSlides === 0) {
+        return null;
+    }
+
     return (
         <section
             className="pune-projects-showcase-section"
@@ -556,30 +557,14 @@ export default function FeaturedProperties({ previewData }) {
         >
             <div className="pune-projects-showcase-container">
                 {/* Section Header (Curated Asset Classes Style) */}
-                <div className="pune-projects-header">
-                    <div className="pune-projects-eyebrow-wrap">
-                        <span className="pune-projects-eyebrow-line" />
-                        <span className="pune-projects-eyebrow">
-                            <Sparkles size={13} /> {previewData?.eyebrow || "CURATED ASSET CLASSES"}
-                        </span>
-                        <span className="pune-projects-eyebrow-line" />
-                    </div>
-
-                    <h2 className="pune-projects-title">
-                        {previewData?.heading ? (
-                            previewData.heading
-                        ) : (
-                            <>
-                                Properties in <span>Pune</span>
-                            </>
-                        )}
-                    </h2>
-
-                    <p className="pune-projects-subtitle">
-                        {previewData?.subtitle ||
-                            "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."}
-                    </p>
-                </div>
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "CURATED ASSET CLASSES"}
+                    heading={previewData?.heading || "Properties in Pune"}
+                    subtitle={
+                        previewData?.subtitle ||
+                        "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."
+                    }
+                />
 
                 {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
                 <div

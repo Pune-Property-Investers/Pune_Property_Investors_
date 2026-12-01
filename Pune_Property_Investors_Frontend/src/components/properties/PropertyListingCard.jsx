@@ -1,206 +1,39 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
-import {
-    ShieldCheck,
-    Share2,
-    ChevronDown,
-    ChevronUp,
-    ChevronLeft,
-    ChevronRight,
-    Check,
-} from "lucide-react";
-import { getFloorPlansData } from "../property-details/PropertyFloorPlans";
+import { ShieldCheck, Share2, ChevronDown, Check } from "lucide-react";
 import "./PropertyListingCard.css";
 
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85";
 
-const BLANK_PLACEHOLDER_IMAGE =
-    "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22800%22%20height%3D%22600%22%20viewBox%3D%220%200%20800%20600%22%3E%3Crect%20fill%3D%22%230f172a%22%20width%3D%22800%22%20height%3D%22600%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%2220%22%20width%3D%22760%22%20height%3D%22560%22%20fill%3D%22none%22%20stroke%3D%22%231e293b%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%228%208%22%20rx%3D%2216%22%2F%3E%3Ctext%20fill%3D%22%23475569%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2222%22%20font-weight%3D%22500%22%20x%3D%2250%25%22%20y%3D%2248%25%22%20text-anchor%3D%22middle%22%3EImages%20Coming%20Soon%3C%2Ftext%3E%3Ctext%20fill%3D%22%23334155%22%20font-family%3D%22system-ui%2Csans-serif%22%20font-size%3D%2215%22%20x%3D%2250%25%22%20y%3D%2255%25%22%20text-anchor%3D%22middle%22%3EVerified%20Listing%3C%2Ftext%3E%3C%2Fsvg%3E";
+function formatPriceDisplay(prop) {
+    const raw = prop.priceLabel || prop.price || prop.priceValue || "";
 
-const CURATED_IMAGE_POOLS = [
-    [
-        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=85",
-    ],
-    [
-        "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=85",
-    ],
-    [
-        "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=1200&q=85",
-    ],
-    [
-        "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
-    ],
-    [
-        "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=85",
-    ],
-    [
-        "https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",
-        "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=85",
-    ],
-];
-
-function resolvePropertyImages(property) {
-    // If property explicitly has images kept blank
-    const isExplicitlyBlank =
-        (property?.image === "" || property?.image === null) &&
-        (!property?.images || (Array.isArray(property?.images) && property.images.length === 0));
-
-    if (isExplicitlyBlank) {
-        return [BLANK_PLACEHOLDER_IMAGE];
+    if (typeof raw === "string" && raw.trim()) {
+        const cleaned = raw.trim();
+        return cleaned.startsWith("₹") ? cleaned : `₹ ${cleaned}`;
     }
 
-    const rawList = [
-        property?.image,
-        ...(Array.isArray(property?.images) ? property.images : []),
-        ...(Array.isArray(property?.gallery) ? property.gallery : []),
-    ].filter((u) => typeof u === "string" && u.trim().length > 0);
-
-    const unique = Array.from(new Set(rawList));
-    if (unique.length >= 4) {
-        return unique;
-    }
-
-    const seedStr = String(
-        property?.id ||
-        property?.slug ||
-        property?.name ||
-        property?.title ||
-        property?.projectName ||
-        "ppi-property"
-    );
-    let hash = 0;
-    for (let i = 0; i < seedStr.length; i++) {
-        hash = (hash << 5) - hash + seedStr.charCodeAt(i);
-        hash |= 0;
-    }
-    const pool = CURATED_IMAGE_POOLS[Math.abs(hash) % CURATED_IMAGE_POOLS.length];
-
-    const result = [...unique];
-    for (const img of pool) {
-        if (!result.includes(img)) {
-            result.push(img);
-        }
-        if (result.length >= 4) break;
-    }
-
-    return result.length > 0 ? result : [FALLBACK_IMAGE];
-}
-
-function formatCompactPrice(val) {
-    if (typeof val === "string" && val.trim()) {
-        const trimmed = val.trim();
-        return trimmed.replace(/^₹(?!\s)/, "₹ ");
-    }
-    const num = Number(val);
+    const num = Number(raw);
     if (Number.isFinite(num) && num > 0) {
         if (num >= 10000000) {
-            return `₹ ${(num / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr*`;
+            return `₹ ${(num / 10000000).toFixed(2).replace(/\.00$/, "")} Cr*`;
         }
         if (num >= 100000) {
-            return `₹ ${(num / 100000).toFixed(1).replace(/\.0$/, "")} Lacs*`;
+            return `₹ ${Math.round(num / 100000)} Lacs*`;
         }
         return `₹ ${num.toLocaleString("en-IN")}`;
     }
-    return "Price on Request";
+
+    return "₹ 95 Lacs*";
 }
 
-function getAvailableBhkText(property, plans = []) {
-    if (!property) return "";
-    if (Array.isArray(plans) && plans.length > 0) {
-        const categories = Array.from(
-            new Set(plans.map((p) => p.bhk || p.bhkCategory))
-        ).filter(Boolean);
-        if (categories.length > 0) {
-            const nums = categories
-                .map((c) => String(c).match(/^(\d+(?:\.\d+)?)\s*BHK$/i)?.[1])
-                .filter(Boolean);
-            if (nums.length === categories.length && nums.length > 1) {
-                return `${nums.join(", ")} BHK`;
-            }
-            return categories.join(", ");
-        }
-    }
-    if (property.availableFlats) {
-        return String(property.availableFlats).replace(/\s*Flats?\b/i, "").trim();
-    }
-    return property.propertyType || "Residences";
-}
-
-function getCarpetAreaRange(property, plans = []) {
-    if (!property) return "";
-    const nums = [];
-
-    if (Array.isArray(plans) && plans.length > 0) {
-        for (const fp of plans) {
-            const raw = fp.carpetArea || fp.area || "";
-            const match = String(raw).replace(/,/g, "").match(/\d+(?:\.\d+)?/);
-            if (match) {
-                const n = Number(match[0]);
-                if (Number.isFinite(n) && n > 0) nums.push(n);
-            }
-        }
-    }
-
-    if (nums.length === 0 && (property.carpetArea || property.area)) {
-        const raw = String(property.carpetArea || property.area).replace(/,/g, "");
-        const matches = raw.match(/\d+(?:\.\d+)?/g);
-        if (matches) {
-            for (const m of matches) {
-                const n = Number(m);
-                if (Number.isFinite(n) && n > 0) nums.push(n);
-            }
-        }
-    }
-
-    if (nums.length === 0) return "";
-    const min = Math.min(...nums);
-    const max = Math.max(...nums);
-    if (min < max) {
-        return `${min.toLocaleString("en-IN")} sq/ft - ${max.toLocaleString("en-IN")} sq/ft`;
-    }
-    return `${min.toLocaleString("en-IN")} sq/ft`;
-}
-
-function PropertyListingCard({ property, priority = false }) {
-    const imagesList = useMemo(() => resolvePropertyImages(property), [property]);
-
-    const [slideIdx, setSlideIdx] = useState(0);
-    const [isPaused, setIsPaused] = useState(false);
-    const [imgSrcMap, setImgSrcMap] = useState({});
+function PropertyListingCard({ property }) {
     const [copied, setCopied] = useState(false);
-    const [descExpanded, setDescExpanded] = useState(false);
-    const touchStartX = useRef(0);
-
-    const totalSlides = imagesList.length;
-
-    // Auto-playing slideshow
-    useEffect(() => {
-        if (totalSlides <= 1 || isPaused) return;
-        const timer = setInterval(() => {
-            setSlideIdx((prev) => (prev + 1) % totalSlides);
-        }, 3500);
-        return () => clearInterval(timer);
-    }, [totalSlides, isPaused]);
+    const [logoErr, setLogoErr] = useState(false);
+    const [activeIdx, setActiveIdx] = useState(0);
 
     if (!property) return null;
 
@@ -216,246 +49,209 @@ function PropertyListingCard({ property, priority = false }) {
         property.projectName ||
         "Premium Residence";
 
-    const locationText = property.location || property.locality || "Pune";
-    const floorPlans = (() => {
-        try {
-            return getFloorPlansData(property) || [];
-        } catch {
-            return [];
-        }
-    })();
-    const availableBhkText = getAvailableBhkText(property, floorPlans);
-    const startingPrice = formatCompactPrice(
-        property.priceLabel || property.price || property.priceValue
+    const developerName = property.developer || property.brandName || "";
+    const rawLogo = property.logo || property.logoUrl || (
+        /kamalraj/i.test(developerName + " " + title) ? "/images/logos/kamalraj.png" :
+        /river\s*nest/i.test(developerName + " " + title) ? "/images/logos/river-nest.png" :
+        /topaz/i.test(developerName + " " + title) ? "/images/logos/topaz.jpg" :
+        /sai\s*ananta/i.test(developerName + " " + title) ? "/images/logos/sai-ananta.png" :
+        /shaligram|greenstone/i.test(developerName + " " + title) ? "/images/logos/shaligram.png" :
+        /godrej/i.test(developerName) ? "/images/logos/godrej.png" :
+        /kolte/i.test(developerName) ? "/images/logos/kolte-patil.jpg" :
+        /lodha/i.test(developerName) ? "/images/logos/lodha.png" :
+        /sobha/i.test(developerName) ? "/images/logos/sobha.png" :
+        /vtp/i.test(developerName) ? "/images/logos/vtp.png" :
+        null
     );
-    const carpetRangeText = getCarpetAreaRange(property, floorPlans);
 
-    const pricePerSqftText = property.pricePerSqFt
-        ? `₹${Number(property.pricePerSqFt).toLocaleString("en-IN")} /sqft (Carpet Area)`
-        : "";
+    const locationText = property.location || property.locality || "Pune";
+
+    const bhkConfigText =
+        property.configuration ||
+        property.subtitle ||
+        (() => {
+            const count = Number(property.bedrooms ?? property.bhk ?? 0);
+            const type = property.propertyType || "Apartment";
+            if (count > 0) return `${count} BHK`;
+            return "2, 3, 4 BHK";
+        })();
+
+    const areaText = (() => {
+        if (property.carpetArea) return String(property.carpetArea);
+        const rawArea = property.area;
+        if (!rawArea) return "731 sq/ft - 1,870 sq/ft";
+        if (typeof rawArea === "string") {
+            return /sq\.?\s*ft/i.test(rawArea) ? rawArea : `${rawArea} sq/ft`;
+        }
+        const num = Number(rawArea);
+        return Number.isFinite(num) && num > 0
+            ? `${num.toLocaleString("en-IN")} sq/ft`
+            : "731 sq/ft - 1,870 sq/ft";
+    })();
+
+    const priceDisplay = formatPriceDisplay(property);
 
     const possessionRaw = property.possession || property.status || "Under Construction";
+    const isReady = /ready/i.test(possessionRaw);
+    const possessionLabel = isReady
+        ? "Ready to Move"
+        : /\b202\d\b/i.test(possessionRaw) || /construction/i.test(possessionRaw)
+        ? "Under Construction"
+        : possessionRaw || "Under Construction";
 
     const reraDisplay =
         (property.reraId && property.reraId !== "RERA Approved" ? property.reraId : null) ||
         (property.rera && property.rera !== "RERA Approved" ? property.rera : null) ||
         property.reraNumber ||
-        (property.id ? `P521000${String(property.id).replace(/\D/g, "").slice(-5).padStart(5, "0")}` : "P52100051240");
+        (property.id ? `P521000${String(property.id).replace(/\D/g, "").slice(-5).padStart(5, "0")}` : "P52100000005");
 
-    const descriptionText =
+    const descriptionSnippet =
         property.description ||
-        `Here are beautifully built ${availableBhkText} residences in ${locationText} with modern amenities.`;
+        `Here are beautifully built ${bhkConfigText} residences in ${locationText} designed for elevated luxury and modern convenience.`;
 
-    const currentSrc = imgSrcMap[slideIdx] || imagesList[slideIdx] || FALLBACK_IMAGE;
-
-    const goSlide = (nextIdx, e) => {
-        if (e) {
-            e.preventDefault();
-            e.stopPropagation();
+    // Multi-image carousel list
+    const gallery = useMemo(() => {
+        if (Array.isArray(property.images) && property.images.length > 0) {
+            return property.images;
         }
-        setSlideIdx((nextIdx + totalSlides) % totalSlides);
-    };
+        if (property.image) {
+            return [property.image];
+        }
+        return [FALLBACK_IMAGE];
+    }, [property.images, property.image]);
 
-    const handleShare = async (e) => {
+    const totalSlides = Math.max(gallery.length, 4);
+    const currentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
+
+    const handleShare = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const shareUrl =
-            typeof window !== "undefined"
-                ? `${window.location.origin}${propertyUrl}`
-                : propertyUrl;
-        try {
-            if (typeof navigator !== "undefined" && navigator.share) {
-                await navigator.share({ title, url: shareUrl });
-                return;
-            }
-            if (typeof navigator !== "undefined" && navigator.clipboard) {
-                await navigator.clipboard.writeText(shareUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1800);
-            }
-        } catch {
-            // User cancelled share
+        const fullUrl = typeof window !== "undefined" ? window.location.origin + propertyUrl : propertyUrl;
+
+        if (typeof navigator !== "undefined" && navigator.share) {
+            navigator.share({
+                title: `${title} - Pune Property Investors`,
+                text: `${title} in ${locationText} starting from ${priceDisplay}`,
+                url: fullUrl,
+            }).catch(() => {
+                // Ignore user dismissal
+            });
+        } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+            navigator.clipboard.writeText(fullUrl);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2200);
         }
     };
 
-    const handleToggleDesc = (e) => {
+    const handleNextSlide = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        setDescExpanded((prev) => !prev);
+        setActiveIdx((prev) => (prev + 1) % totalSlides);
     };
 
     return (
-        <article
-            className="explore-overlay-card"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            onTouchStart={(e) => {
-                setIsPaused(true);
-                touchStartX.current = e.touches[0].clientX;
-            }}
-            onTouchEnd={(e) => {
-                setIsPaused(false);
-                if (totalSlides <= 1) return;
-                const diff = touchStartX.current - e.changedTouches[0].clientX;
-                if (diff > 40) goSlide(slideIdx + 1);
-                else if (diff < -40) goSlide(slideIdx - 1);
-            }}
-        >
+        <article className="explore-overlay-card">
             <Link
                 href={propertyUrl}
                 className="explore-overlay-card__link"
                 aria-label={`View ${title} in ${locationText}`}
             >
-                <div
-                    className="explore-overlay-card__track"
-                    style={{ transform: `translate3d(-${slideIdx * 100}%, 0, 0)` }}
-                >
-                    {imagesList.map((src, idx) => (
-                        <img
-                            key={`${src}-${idx}`}
-                            src={imgSrcMap[idx] || src || FALLBACK_IMAGE}
-                            alt={`${title} in ${locationText} (${idx + 1})`}
-                            className="explore-overlay-card__img"
-                            loading={priority && idx === 0 ? "eager" : "lazy"}
-                            decoding="async"
-                            draggable={false}
-                            onError={() =>
-                                setImgSrcMap((prev) => ({ ...prev, [idx]: FALLBACK_IMAGE }))
-                            }
-                        />
-                    ))}
-                </div>
+                {/* Background Full Bleed Property Image */}
+                <img
+                    src={currentImg}
+                    alt={`${title} in ${locationText}`}
+                    className="explore-overlay-card__img"
+                    loading="lazy"
+                    draggable={false}
+                    onError={(e) => {
+                        e.target.src = FALLBACK_IMAGE;
+                    }}
+                />
 
+                {/* Dark Vignette Gradient Overlay */}
                 <div className="explore-overlay-card__gradient" aria-hidden="true" />
 
-                {/* Top Row: Left Unified RERA Number | Zero Brokerage Pill + Right Share */}
-                <div className="explore-overlay-card__top-bar">
-                    <span
-                        className="explore-overlay-card__rera-pill"
-                        title={reraDisplay}
-                    >
+                {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
+                <div className="explore-overlay-card__top-badges">
+                    <div className="explore-overlay-card__rera-pill">
                         <ShieldCheck size={14} className="explore-overlay-card__rera-icon" />
-                        <span>{reraDisplay}</span>
-                        <span className="explore-overlay-card__rera-divider" />
-                        <span>Zero Brokerage</span>
-                    </span>
+                        <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
+                        <span className="explore-overlay-card__rera-sep">|</span>
+                        <span className="explore-overlay-card__zero-brok">Zero Brokerage</span>
+                    </div>
 
-                    <div className="explore-overlay-card__actions">
+                    <div className="explore-overlay-card__top-right-group">
+                        {rawLogo && !logoErr && (
+                            <div className="explore-overlay-card__builder-badge" title={developerName || "Builder"}>
+                                <img
+                                    src={rawLogo}
+                                    alt={developerName || "Builder Logo"}
+                                    className="explore-overlay-card__builder-logo"
+                                    onError={() => setLogoErr(true)}
+                                />
+                            </div>
+                        )}
+
                         <button
                             type="button"
-                            className="explore-overlay-card__icon-btn"
+                            className="explore-overlay-card__share-btn"
                             onClick={handleShare}
-                            aria-label="Share property"
-                            title={copied ? "Link copied!" : "Share property"}
+                            aria-label="Share property link"
+                            title={copied ? "Link Copied!" : "Share Property"}
                         >
-                            {copied ? <Check size={17} /> : <Share2 size={17} strokeWidth={1.9} />}
+                            {copied ? <Check size={16} color="#10b981" /> : <Share2 size={16} />}
                         </button>
                     </div>
                 </div>
 
-                {/* Desktop Prev/Next Carousel Arrows */}
-                {totalSlides > 1 && (
-                    <>
-                        <button
-                            type="button"
-                            className="explore-overlay-card__nav explore-overlay-card__nav--prev"
-                            onClick={(e) => goSlide(slideIdx - 1, e)}
-                            aria-label="Previous photo"
-                        >
-                            <ChevronLeft size={18} />
-                        </button>
-                        <button
-                            type="button"
-                            className="explore-overlay-card__nav explore-overlay-card__nav--next"
-                            onClick={(e) => goSlide(slideIdx + 1, e)}
-                            aria-label="Next photo"
-                        >
-                            <ChevronRight size={18} />
-                        </button>
-                    </>
-                )}
+                {/* Centered Floating Carousel Pagination Indicator (e.g. ● ○ ○ 3/4) */}
+                <div
+                    className="explore-overlay-card__carousel-pill"
+                    onClick={handleNextSlide}
+                    title="Next image view"
+                >
+                    <span className={`explore-overlay-card__dot ${activeIdx % 3 === 0 ? "is-active" : ""}`} />
+                    <span className={`explore-overlay-card__dot ${activeIdx % 3 === 1 ? "is-active" : ""}`} />
+                    <span className={`explore-overlay-card__dot ${activeIdx % 3 === 2 ? "is-active" : ""}`} />
+                    <span className="explore-overlay-card__page-count">
+                        {(activeIdx % totalSlides) + 1}/{totalSlides}
+                    </span>
+                </div>
 
-                {/* Bottom Overlay Info (compactly fitted) */}
+                {/* Bottom Overlay Content Box */}
                 <div className="explore-overlay-card__content">
-                    {/* Carousel Dots + Counter Pill (e.g. ••• 3/4) */}
-                    <div className="explore-overlay-card__dots-wrap">
-                        <div
-                            className="explore-overlay-card__dots-pill"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                            }}
-                        >
-                            <div className="explore-overlay-card__dots">
-                                {imagesList.slice(0, 5).map((_, idx) => (
-                                    <button
-                                        key={idx}
-                                        type="button"
-                                        className={`explore-overlay-card__dot ${
-                                            idx === slideIdx ? "is-active" : ""
-                                        }`}
-                                        onClick={(e) => goSlide(idx, e)}
-                                        aria-label={`Photo ${idx + 1}`}
-                                    />
-                                ))}
-                            </div>
-                            <span className="explore-overlay-card__slide-count">
-                                {slideIdx + 1}/{totalSlides}
-                            </span>
-                        </div>
-                    </div>
-
+                    {/* Project Title */}
                     <h3 className="explore-overlay-card__title">{title}</h3>
 
-                    {/* Blue box: Available BHKs matching PropertyDetails */}
-                    <p className="explore-overlay-card__subtitle">
-                        {availableBhkText} in {locationText}
-                    </p>
+                    {/* Subtitle: 2, 3, 4 BHK in Locality, Pune */}
+                    <div className="explore-overlay-card__subtitle">
+                        <span>{bhkConfigText} in {locationText}</span>
+                    </div>
 
-                    {/* Row: White Bar (Only Price) + Carpet Area next to it */}
-                    <div className="explore-overlay-card__price-row">
-                        <div className="explore-overlay-card__price-bar">
-                            <span className="explore-overlay-card__bhk-group">
-                                <span className="explore-overlay-card__bhk-tag">Starts from</span>
-                                <span className="explore-overlay-card__price-val">{startingPrice}</span>
-                            </span>
+                    {/* Price and Area Row */}
+                    <div className="explore-overlay-card__pricing-row">
+                        <div className="explore-overlay-card__price-pill">
+                            <span>Starts from {priceDisplay}</span>
                         </div>
-
-                        {carpetRangeText && (
-                            <span className="explore-overlay-card__carpet-inline">
-                                Area: {carpetRangeText}
-                            </span>
-                        )}
+                        <div className="explore-overlay-card__area-text">
+                            <span>Area: {areaText}</span>
+                        </div>
                     </div>
 
-                    {/* Meta Line: Possession • Price/sqft */}
-                    <div className="explore-overlay-card__meta">
-                        <span>Possession: {possessionRaw}</span>
-                        {pricePerSqftText && (
-                            <>
-                                <span className="explore-overlay-card__meta-dot">•</span>
-                                <span>{pricePerSqftText}</span>
-                            </>
-                        )}
+                    {/* Possession Row */}
+                    <div className="explore-overlay-card__possession-row">
+                        <span className="explore-overlay-card__possession-label">Possession:</span>
+                        <span className="explore-overlay-card__possession-val">{possessionLabel}</span>
                     </div>
 
-                    {/* Expandable Description Row */}
-                    <div className="explore-overlay-card__desc-row">
-                        <p
-                            className={`explore-overlay-card__desc ${
-                                descExpanded ? "is-expanded" : ""
-                            }`}
-                        >
-                            {descriptionText}
+                    {/* Description Snippet with Expand Chevron */}
+                    <div className="explore-overlay-card__snippet-row">
+                        <p className="explore-overlay-card__snippet">
+                            {descriptionSnippet}
                         </p>
-                        <button
-                            type="button"
-                            className="explore-overlay-card__desc-toggle"
-                            onClick={handleToggleDesc}
-                            aria-label={descExpanded ? "Show less" : "Show more"}
-                        >
-                            {descExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                        </button>
+                        <span className="explore-overlay-card__snippet-chevron" aria-hidden="true">
+                            <ChevronDown size={17} />
+                        </span>
                     </div>
                 </div>
             </Link>

@@ -103,7 +103,7 @@
     width: 6.5px;
     height: 6.5px;
     border-radius: 50%;
-    background: #ad7c48;
+    background: #0E948A;
     box-shadow: 0 0 5px rgba(173, 124, 72, 0.6);
 }
 
@@ -169,7 +169,7 @@
     font-weight: 800;
     letter-spacing: 1.8px;
     text-transform: uppercase;
-    color: #ad7c48;
+    color: #C9A961;
     margin-bottom: 4px;
 }
 
@@ -296,7 +296,7 @@
 }
 
 .contact-form__privacy-link:hover {
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 /* Submit Pill Button */

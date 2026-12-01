@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
+import HomeSectionHeader from "./HomeSectionHeader";
 import {
     ChevronLeft,
     ChevronRight,
@@ -178,13 +179,13 @@ export default function NewLaunchProjects({ previewData }) {
         };
     }, []);
 
-    // Prioritize live MySQL database records as primary source of truth!
+    // Prioritize live MySQL database records as single source of truth!
     const activeProjects =
         Array.isArray(fetchedProjects) && fetchedProjects.length > 0
             ? fetchedProjects
             : (Array.isArray(previewData?.items) && previewData.items.length > 0
                 ? previewData.items
-                : newLaunchProjects);
+                : []);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [imgIndices, setImgIndices] = useState({});
@@ -300,74 +301,23 @@ export default function NewLaunchProjects({ previewData }) {
             onTouchEnd={() => setIsPaused(false)}
         >
             <div className="new-launch__container">
-                {/* Section Header */}
-                <div className="new-launch__heading">
-                    <div className="new-launch__intro">
-                        <span className="new-launch__eyebrow">
-                            <span className="new-launch__eyebrow-line" />
-                            {previewData?.eyebrow || "DISCOVER WHAT'S NEXT"}
-                        </span>
-
-                        <h2>
-                            {previewData?.heading ? (
-                                previewData.heading
-                            ) : (
-                                <>
-                                    New launches.
-                                    <br />
-                                    <span>New possibilities.</span>
-                                </>
-                            )}
-                        </h2>
-
-                        <p className="new-launch__desc-desktop">
-                            {previewData?.subtitle ||
-                                "Explore exciting luxury residential opportunities across Pune. Find a home that fits your lifestyle and your future plans."}
-                        </p>
-
-                        {/* Mobile Header Subtitle & Date Link matching reference design */}
-                        <div className="new-launch__mobile-header-sub">
-                            <p className="new-launch__mobile-subtext">
-                                Baner, Wakad, Hinjawadi, and Kothrud.
-                            </p>
-                            <Link href="/new-launches" className="new-launch__mobile-date-link">
-                                <span>View all listings by date</span>
-                                <ArrowRight size={13} />
-                            </Link>
-                        </div>
-                    </div>
+                {/* Section Header (Matches Curated Showcase Style) */}
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "FRESH INVENTORY"}
+                    heading={previewData?.heading || "New Launch Projects"}
+                    subtitle={
+                        previewData?.subtitle ||
+                        "Early-bird allocations and inaugural builder pricing across Pune corridors."
+                    }
+                >
 
                     <div className="new-launch__header-actions">
-                        {/* Slideshow Indicator & Play/Pause Toggle */}
-                        <button
-                            type="button"
-                            className={`new-launch-slideshow-toggle ${
-                                !isPaused ? "new-launch-slideshow-toggle--active" : ""
-                            }`}
-                            onClick={() => setIsPaused((prev) => !prev)}
-                            aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
-                            title={isPaused ? "Play slideshow" : "Pause slideshow"}
-                        >
-                            {!isPaused ? (
-                                <>
-                                    <span className="new-launch-pulse-dot" />
-                                    <Pause size={13} />
-                                    <span>Slideshow On</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Play size={13} />
-                                    <span>Paused</span>
-                                </>
-                            )}
-                        </button>
-
                         <Link href="/new-launches" className="new-launch__view-all">
-                            Explore all new launches
-                            <ArrowRight size={18} />
+                            <span>Explore all new launches</span>
+                            <ArrowRight size={14} />
                         </Link>
                     </div>
-                </div>
+                </HomeSectionHeader>
 
                 {/* DISTINCT PROJECT CONTAINER SLIDESHOW */}
                 <div

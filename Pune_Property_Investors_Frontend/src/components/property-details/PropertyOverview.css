@@ -19,7 +19,7 @@
 
 .property-overview__project {
     margin: 0 0 8px;
-    color: #ad7c48;
+    color: #C9A961;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -46,7 +46,7 @@
 
 .property-overview__location svg {
     flex-shrink: 0;
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 .property-overview__verified {
@@ -116,7 +116,7 @@
 
 .property-overview__spec > svg {
     flex-shrink: 0;
-    color: #ad7c48;
+    color: #C9A961;
 }
 
 .property-overview__spec > div {
