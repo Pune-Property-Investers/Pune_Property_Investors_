@@ -23,6 +23,9 @@ const initDatabaseWithRetry = async () => {
 
 const startServer = () => {
     logEnvStatus();
+    // Begin MySQL connection immediately so incoming requests await connectPromise if still connecting
+    initDatabaseWithRetry().catch(() => {});
+
     const onListening = () => {
         console.log(
             JSON.stringify({
@@ -34,8 +37,6 @@ const startServer = () => {
                 timestamp: new Date().toISOString()
             })
         );
-        // Connect to MySQL without blocking HTTP port binding
-        initDatabaseWithRetry();
     };
 
     if (isNamedPipeOrSocket) {
