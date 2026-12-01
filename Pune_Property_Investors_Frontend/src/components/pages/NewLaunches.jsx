@@ -39,7 +39,6 @@ import {
     Search,
 } from "lucide-react";
 import { newLaunchProjects } from "../../data/newLaunchProjectsData";
-import "./NewLaunches.css";
 
 const PUNE_LOCATIONS = [
     "All Locations",

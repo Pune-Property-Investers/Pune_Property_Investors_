@@ -7,15 +7,16 @@ import {
     updateHeroBadge,
     deleteHeroBadge,
 } from "../controllers/heroSettingController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
 router.get("/", getHeroSettings);
-router.put("/", updateHeroSettings);
+router.put("/", verifyToken, requireAdmin, updateHeroSettings);
 
 router.get("/badges", getHeroBadges);
-router.post("/badges", createHeroBadge);
-router.put("/badges/:id", updateHeroBadge);
-router.delete("/badges/:id", deleteHeroBadge);
+router.post("/badges", verifyToken, requireAdmin, createHeroBadge);
+router.put("/badges/:id", verifyToken, requireAdmin, updateHeroBadge);
+router.delete("/badges/:id", verifyToken, requireAdmin, deleteHeroBadge);
 
 export default router;

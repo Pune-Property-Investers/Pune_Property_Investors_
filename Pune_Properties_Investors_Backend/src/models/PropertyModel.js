@@ -1,4 +1,5 @@
 import { query, isDBConnected } from "../config/db.js";
+import { cache } from "../utils/cache.js";
 
 /**
  * Property Model (Data Layer)
@@ -2757,15 +2758,17 @@ function formatRow(row) {
 
 export const PropertyModel = {
     async findAll() {
-        if (isDBConnected()) {
-            try {
-                const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
-                if (Array.isArray(rows) && rows.length > 0) return rows.map(formatRow);
-            } catch (err) {
-                console.error("PropertyModel.findAll DB error:", err.message);
+        return cache.getOrSet("properties:all", 60_000, async () => {
+            if (isDBConnected()) {
+                try {
+                    const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
+                    if (Array.isArray(rows) && rows.length > 0) return rows.map(formatRow);
+                } catch (err) {
+                    console.error("PropertyModel.findAll DB error:", err.message);
+                }
             }
-        }
-        return [...memoryProperties];
+            return [...memoryProperties];
+        });
     },
 
     async findBySlugOrId(identifier) {

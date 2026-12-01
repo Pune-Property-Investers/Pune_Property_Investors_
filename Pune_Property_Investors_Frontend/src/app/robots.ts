@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
             allow: "/",
             disallow: ["/api/", "/admin/"],
         },
-        sitemap: "https://punepropertyinvestor.com/sitemap.xml",
+        sitemap: "https://puneproperty.ppiinfra.com/sitemap.xml",
     };
 }
 

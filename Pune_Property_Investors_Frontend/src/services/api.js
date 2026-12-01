@@ -1,10 +1,35 @@
 /**
  * Centralized API Client for Pune Property Investors
  * Uses NEXT_PUBLIC_API_URL to connect to the backend (e.g. https://api.ppiinfra.com in production or http://localhost:5000 in dev).
+ * Includes:
+ * - In-flight GET request deduplication
+ * - Short-lived client-side GET response cache (60s) with automatic invalidation on mutations
+ * - Request timeouts (12s) and single exponential-backoff retry on transient 502/503/504 GET errors
+ * - No Content-Type header on GET/HEAD requests to avoid unnecessary CORS OPTIONS preflights
  */
 
 const TOKEN_KEY = "ppi_admin_token";
 const USER_KEY = "ppi_admin_user";
+
+const GET_CACHE_TTL_MS = 60_000;
+const DEFAULT_TIMEOUT_MS = 12_000;
+
+const inFlightGets = new Map();
+const getCache = new Map();
+
+const PRIVATE_ENDPOINTS = ["/auth", "/enquiries", "/leads", "/dashboard", "/uploads", "/floor-plans/enquiries"];
+
+export function clearApiCache(prefix = "") {
+    if (!prefix) {
+        getCache.clear();
+        return;
+    }
+    for (const key of getCache.keys()) {
+        if (key.includes(prefix)) {
+            getCache.delete(key);
+        }
+    }
+}
 
 /**
  * Returns the raw base URL from process.env.NEXT_PUBLIC_API_URL normalized without trailing slashes.
@@ -101,8 +126,21 @@ export class ApiError extends Error {
     }
 }
 
+async function fetchWithTimeout(url, fetchOptions, timeoutMs = DEFAULT_TIMEOUT_MS) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        return await fetch(url, {
+            ...fetchOptions,
+            signal: fetchOptions.signal || (controller ? controller.signal : undefined),
+        });
+    } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+    }
+}
+
 /**
- * Core fetch wrapper with JSON parsing, Bearer auth, and session-expiry event dispatch.
+ * Core fetch wrapper with JSON parsing, Bearer auth, deduplication, caching, and session-expiry event dispatch.
  */
 export async function apiRequest(endpoint, options = {}) {
     const url = buildApiUrl(endpoint);
@@ -110,42 +148,101 @@ export async function apiRequest(endpoint, options = {}) {
         throw new ApiError("Backend API URL is not configured (NEXT_PUBLIC_API_URL).", 503);
     }
 
-    const token = getAuthToken();
-    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+    const method = (options.method || "GET").toUpperCase();
+    const isGet = method === "GET" || method === "HEAD";
+    const isPrivate = PRIVATE_ENDPOINTS.some((prefix) => endpoint.startsWith(prefix));
+    const useCache = isGet && !isPrivate && options.cache !== "no-store" && !options.skipCache;
 
-    const headers = {
-        ...(isFormData ? {} : { "Content-Type": "application/json" }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {}),
+    // 1. Return from short-lived client cache if fresh
+    if (useCache) {
+        const cached = getCache.get(url);
+        if (cached && Date.now() < cached.expiresAt) {
+            return cached.data;
+        }
+    }
+
+    // 2. Deduplicate identical concurrent GET requests
+    if (isGet && inFlightGets.has(url)) {
+        return inFlightGets.get(url);
+    }
+
+    const executeRequest = async () => {
+        const token = getAuthToken();
+        const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+
+        // Only attach Content-Type on requests with a body (avoids CORS OPTIONS preflight on GETs)
+        const headers = {
+            ...(!isGet && !isFormData ? { "Content-Type": "application/json" } : {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(options.headers || {}),
+        };
+
+        const fetchOptions = {
+            ...options,
+            method,
+            headers,
+        };
+
+        let response;
+        try {
+            response = await fetchWithTimeout(url, fetchOptions);
+            // Single exponential-backoff retry for idempotent GETs on transient 502/503/504
+            if (isGet && [502, 503, 504].includes(response.status)) {
+                await new Promise((r) => setTimeout(r, 500));
+                response = await fetchWithTimeout(url, fetchOptions);
+            }
+        } catch (networkErr) {
+            if (isGet && networkErr?.name !== "AbortError") {
+                await new Promise((r) => setTimeout(r, 500));
+                response = await fetchWithTimeout(url, fetchOptions);
+            } else {
+                throw new ApiError(
+                    networkErr?.name === "AbortError" ? "Request timed out" : (networkErr?.message || "Network error"),
+                    503
+                );
+            }
+        }
+
+        if (response.status === 401) {
+            clearAuthSession();
+            if (typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("ppi:session-expired"));
+            }
+            throw new ApiError("Your session has expired. Please log in again.", 401);
+        }
+
+        const contentType = response.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json")
+            ? await response.json().catch(() => null)
+            : await response.text().catch(() => null);
+
+        if (!response.ok) {
+            const msg =
+                (payload && typeof payload === "object" && (payload.message || payload.error)) ||
+                `Request failed with status ${response.status}`;
+            throw new ApiError(msg, response.status, payload);
+        }
+
+        const result = payload?.data !== undefined ? payload.data : payload;
+
+        if (useCache) {
+            getCache.set(url, { data: result, expiresAt: Date.now() + GET_CACHE_TTL_MS });
+        } else if (!isGet) {
+            clearApiCache();
+        }
+
+        return result;
     };
 
-    const response = await fetch(url, {
-        cache: options.cache || "no-store",
-        ...options,
-        headers,
-    });
-
-    if (response.status === 401) {
-        clearAuthSession();
-        if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("ppi:session-expired"));
-        }
-        throw new ApiError("Your session has expired. Please log in again.", 401);
+    if (isGet) {
+        const promise = executeRequest().finally(() => {
+            inFlightGets.delete(url);
+        });
+        inFlightGets.set(url, promise);
+        return promise;
     }
 
-    const contentType = response.headers.get("content-type") || "";
-    const payload = contentType.includes("application/json")
-        ? await response.json().catch(() => null)
-        : await response.text().catch(() => null);
-
-    if (!response.ok) {
-        const msg =
-            (payload && typeof payload === "object" && (payload.message || payload.error)) ||
-            `Request failed with status ${response.status}`;
-        throw new ApiError(msg, response.status, payload);
-    }
-
-    return payload?.data !== undefined ? payload.data : payload;
+    return executeRequest();
 }
 
 /**

@@ -6,14 +6,15 @@ import {
     updateArticle,
     deleteArticle
 } from "../controllers/articleController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", listArticles);
 router.get("/:id", getArticleById);
-router.post("/", createArticle);
-router.put("/:id", updateArticle);
-router.patch("/:id", updateArticle);
-router.delete("/:id", deleteArticle);
+router.post("/", verifyToken, requireAdmin, createArticle);
+router.put("/:id", verifyToken, requireAdmin, updateArticle);
+router.patch("/:id", verifyToken, requireAdmin, updateArticle);
+router.delete("/:id", verifyToken, requireAdmin, deleteArticle);
 
 export default router;

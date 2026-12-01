@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "Pune Property Investors | Verified Luxury Properties in Pune",
         description: "Zero brokerage property consultancy for premium flats, villas, and commercial real estate in Pune.",
-        url: "https://punepropertyinvestor.com",
+        url: "https://puneproperty.ppiinfra.com",
         siteName: "Pune Property Investors",
         locale: "en_IN",
         type: "website",

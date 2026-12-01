@@ -22,7 +22,6 @@ import { propertyShorts, extractYouTubeId } from "../../data/shortsData";
 import { usePublishedCms } from "../../services/liveContent";
 import { isBackendConfigured } from "../../services/api";
 import Header from "../layouts/Header";
-import "./Shorts.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 

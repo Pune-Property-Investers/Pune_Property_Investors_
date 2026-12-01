@@ -6,14 +6,15 @@ import {
     updatePropertyShort,
     deletePropertyShort
 } from "../controllers/propertyShortController.js";
+import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", listPropertyShorts);
 router.get("/:id", getPropertyShortById);
-router.post("/", createPropertyShort);
-router.put("/:id", updatePropertyShort);
-router.patch("/:id", updatePropertyShort);
-router.delete("/:id", deletePropertyShort);
+router.post("/", verifyToken, requireAdmin, createPropertyShort);
+router.put("/:id", verifyToken, requireAdmin, updatePropertyShort);
+router.patch("/:id", verifyToken, requireAdmin, updatePropertyShort);
+router.delete("/:id", verifyToken, requireAdmin, deletePropertyShort);
 
 export default router;

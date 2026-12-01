@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://puneproperty.ppiinfra.com").replace(/\/+$/, "");
 
 export const viewport: Viewport = {
     width: "device-width",
@@ -10,7 +11,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-    metadataBase: new URL("https://punepropertyinvestor.com"),
+    metadataBase: new URL(siteUrl),
     title: {
         default: "Pune Property Investors | Verified Properties & Real Estate in Pune",
         template: "%s | Pune Property Investors",
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
     openGraph: {
         type: "website",
         locale: "en_IN",
-        url: "https://punepropertyinvestor.com",
+        url: siteUrl,
         siteName: "Pune Property Investors",
         title: "Pune Property Investors | Real Estate Advisory in Pune",
         description:
@@ -96,7 +97,23 @@ export default function RootLayout({
                 <link rel="shortcut icon" href={`${basePath}/logo/logo.png`} />
                 <link rel="apple-touch-icon" href={`${basePath}/logo/logo.png`} />
             </head>
-            <body suppressHydrationWarning>{children}</body>
+            <body suppressHydrationWarning>
+                <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{
+                        __html: JSON.stringify({
+                            "@context": "https://schema.org",
+                            "@type": "RealEstateAgent",
+                            name: "Pune Property Investors",
+                            url: siteUrl,
+                            areaServed: "Pune, Maharashtra, India",
+                            description:
+                                "Verified residential properties, new launches, luxury apartments, commercial spaces, and investment plots across Pune with zero brokerage."
+                        })
+                    }}
+                />
+                {children}
+            </body>
         </html>
     );
 }

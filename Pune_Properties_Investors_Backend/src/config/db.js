@@ -9,6 +9,9 @@ dotenv.config();
 
 let pool = null;
 let isConnected = false;
+let schemaInitialized = false;
+
+const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_MS || 500);
 
 /**
  * Initializes MySQL Connection Pool
@@ -23,12 +26,27 @@ export const connectDB = async () => {
             MYSQL_PASSWORD = "",
             MYSQL_DATABASE = "ppi_real_estate",
             MYSQL_PORT = 3306,
-            MYSQL_SSL = "false"
+            MYSQL_SSL = "false",
+            MYSQL_POOL_LIMIT = "20"
         } = process.env;
+
+        const poolOptions = {
+            waitForConnections: true,
+            connectionLimit: Math.max(5, Math.min(50, Number(MYSQL_POOL_LIMIT) || 20)),
+            maxIdle: 10,
+            idleTimeout: 60000,
+            queueLimit: 100,
+            connectTimeout: 5000,
+            enableKeepAlive: true,
+            keepAliveInitialDelay: 10000
+        };
 
         // Configuration object
         const config = DATABASE_URL
-            ? { uri: DATABASE_URL }
+            ? {
+                  uri: DATABASE_URL,
+                  ...poolOptions
+              }
             : {
                   host: MYSQL_HOST,
                   user: MYSQL_USER,
@@ -36,9 +54,7 @@ export const connectDB = async () => {
                   database: MYSQL_DATABASE,
                   port: Number(MYSQL_PORT),
                   ssl: MYSQL_SSL === "true" ? { rejectUnauthorized: true } : undefined,
-                  waitForConnections: true,
-                  connectionLimit: 10,
-                  queueLimit: 0
+                  ...poolOptions
               };
 
         // If no credentials or connection string provided in production, warn
@@ -47,16 +63,31 @@ export const connectDB = async () => {
             return null;
         }
 
-        pool = mysql.createPool(config);
+        if (!pool) {
+            pool = mysql.createPool(config);
+            pool.on("error", (err) => {
+                console.error("⚠️ MySQL Pool error:", err.code || err.message);
+                if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
+                    isConnected = false;
+                }
+            });
+        }
 
         // Test connection
         const connection = await pool.getConnection();
-        console.log("✅ MySQL Database connected successfully!");
-        connection.release();
-        isConnected = true;
+        try {
+            await connection.ping();
+            console.log("✅ MySQL Database connected successfully!");
+            isConnected = true;
+        } finally {
+            connection.release();
+        }
 
-        // Auto-run schema migrations
-        await initializeSchema();
+        // Auto-run schema migrations once per process lifetime
+        if (!schemaInitialized) {
+            await initializeSchema();
+            schemaInitialized = true;
+        }
 
         return pool;
     } catch (error) {
@@ -68,17 +99,62 @@ export const connectDB = async () => {
 };
 
 /**
- * Executes a parameterized SQL query safely
+ * Executes a parameterized SQL query safely with slow-query monitoring
  */
 export const query = async (sql, params = []) => {
     if (!pool || !isConnected) {
         return null;
     }
-    const [results] = await pool.execute(sql, params);
-    return results;
+    const start = Date.now();
+    try {
+        const [results] = await pool.execute(sql, params);
+        const duration = Date.now() - start;
+        if (duration > SLOW_QUERY_THRESHOLD_MS) {
+            console.warn(`🐢 Slow query (${duration}ms): ${sql.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+        }
+        return results;
+    } catch (error) {
+        if (error.code === "PROTOCOL_CONNECTION_LOST" || error.code === "ECONNREFUSED" || error.code === "ETIMEDOUT") {
+            isConnected = false;
+        }
+        throw error;
+    }
 };
 
 export const isDBConnected = () => isConnected;
+
+/**
+ * Active MySQL health check for /health endpoint
+ */
+export const pingDB = async () => {
+    if (!pool) return { connected: false, latencyMs: null };
+    const start = Date.now();
+    try {
+        await pool.query("SELECT 1");
+        isConnected = true;
+        return { connected: true, latencyMs: Date.now() - start };
+    } catch (err) {
+        isConnected = false;
+        return { connected: false, latencyMs: Date.now() - start, error: err.code || "DB_PING_FAILED" };
+    }
+};
+
+/**
+ * Graceful pool shutdown
+ */
+export const closeDB = async () => {
+    if (pool) {
+        try {
+            await pool.end();
+            console.log("🛑 MySQL connection pool closed.");
+        } catch (err) {
+            console.error("Error closing MySQL pool:", err.message);
+        } finally {
+            pool = null;
+            isConnected = false;
+        }
+    }
+};
 
 /**
  * Auto-creates tables if they do not exist
@@ -836,6 +912,22 @@ async function initializeSchema() {
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+
+        // 25. Performance Indexes (safe idempotent additions; never drops data)
+        const indexStatements = [
+            "CREATE INDEX idx_properties_created ON properties (created_at)",
+            "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
+            "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",
+            "CREATE INDEX idx_dev_active_order ON developers (is_active, display_order)",
+            "CREATE INDEX idx_enquiries_phone ON enquiries (phone)"
+        ];
+        for (const stmt of indexStatements) {
+            try {
+                await pool.execute(stmt);
+            } catch (_) {
+                // Index already exists or column absent in legacy schema; ignore safely
+            }
+        }
 
         console.log("🛡️ MySQL Tables initialized successfully (admins, properties, enquiries, floor_plans, floor_plan_enquiries, settings, projects, locations, developers, articles, jobs, featured_projects, new_launch_projects, featured_properties, property_shorts, upcoming_projects, workflow_steps, trust_stats, trust_highlights, advertisements, testimonials, hero_settings, hero_trust_badges, contact_settings, advertisement_popup_settings).");
     } catch (err) {

@@ -3,7 +3,12 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-export const JWT_SECRET = process.env.JWT_SECRET || "ppi_secure_jwt_secret_key_2026_super_safe";
+const DEFAULT_FALLBACK_SECRET = "ppi_secure_jwt_secret_key_2026_super_safe";
+export const JWT_SECRET = process.env.JWT_SECRET || DEFAULT_FALLBACK_SECRET;
+
+if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
+    console.warn("⚠️ SECURITY WARNING: JWT_SECRET environment variable is not set in production. Set a strong secret in Hostinger!");
+}
 
 /**
  * Middleware: Verify Bearer JWT Token
@@ -31,11 +36,10 @@ export const verifyToken = (req, res, next) => {
         const decoded = jwt.verify(token, JWT_SECRET);
         req.user = decoded;
         next();
-    } catch (error) {
+    } catch {
         return res.status(401).json({
             success: false,
-            message: "Access Denied: Invalid or expired token",
-            error: error.message
+            message: "Access Denied: Invalid or expired token"
         });
     }
 };

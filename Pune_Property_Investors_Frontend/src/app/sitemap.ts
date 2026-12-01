@@ -5,7 +5,7 @@ import trendingProjects from "../data/trendingProjectsData.js";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = "https://punepropertyinvestor.com";
+    const baseUrl = "https://puneproperty.ppiinfra.com";
 
     const staticRoutes = [
         "",
