@@ -312,30 +312,6 @@ export default function NewLaunchProjects({ previewData }) {
                 >
 
                     <div className="new-launch__header-actions">
-                        {/* Slideshow Indicator & Play/Pause Toggle */}
-                        <button
-                            type="button"
-                            className={`new-launch-slideshow-toggle ${
-                                !isPaused ? "new-launch-slideshow-toggle--active" : ""
-                            }`}
-                            onClick={() => setIsPaused((prev) => !prev)}
-                            aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
-                            title={isPaused ? "Play slideshow" : "Pause slideshow"}
-                        >
-                            {!isPaused ? (
-                                <>
-                                    <span className="new-launch-pulse-dot" />
-                                    <Pause size={13} />
-                                    <span>Slideshow On</span>
-                                </>
-                            ) : (
-                                <>
-                                    <Play size={13} />
-                                    <span>Paused</span>
-                                </>
-                            )}
-                        </button>
-
                         <Link href="/new-launches" className="new-launch__view-all">
                             <span>Explore all new launches</span>
                             <ArrowRight size={14} />
