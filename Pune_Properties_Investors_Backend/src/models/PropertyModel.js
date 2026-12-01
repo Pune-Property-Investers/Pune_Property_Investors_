@@ -4993,7 +4993,7 @@ function formatRow(row) {
 
 export const PropertyModel = {
     async findAll() {
-        return cache.getOrSet("properties:all", 60_000, async () => {
+        return cache.getOrSet("properties:all", 15_000, async () => {
             if (isDBConnected()) {
                 try {
                     const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");

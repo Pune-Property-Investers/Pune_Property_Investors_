@@ -11,7 +11,7 @@
 const TOKEN_KEY = "ppi_admin_token";
 const USER_KEY = "ppi_admin_user";
 
-const GET_CACHE_TTL_MS = 60_000;
+const GET_CACHE_TTL_MS = 15_000;
 const DEFAULT_TIMEOUT_MS = 12_000;
 
 const inFlightGets = new Map();

@@ -155,7 +155,7 @@ export const ContentModel = {
     },
 
     async getPublicContent() {
-        return cache.getOrSet("content:public", 60_000, async () => {
+        return cache.getOrSet("content:public", 15_000, async () => {
             const [homepage, festivalPopup, shorts, testimonials, advertisements, locations, projects, properties, articles, developers, jobs] =
                 await Promise.all([
                     readSetting(KEYS.homepagePublished, memoryContent.homepagePublished),

@@ -120,7 +120,7 @@ app.use("/api", (req, res, next) => {
         if (isPrivate) {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         } else {
-            res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+            res.setHeader("Cache-Control", "public, max-age=10, must-revalidate");
         }
     } else if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
         res.setHeader("Cache-Control", "no-store");

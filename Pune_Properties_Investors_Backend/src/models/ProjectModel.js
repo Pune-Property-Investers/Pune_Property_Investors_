@@ -995,15 +995,27 @@ let memoryProjects = [
 
 export const ProjectModel = {
     async list(filters = {}) {
-        if (!isDBConnected()) return [];
-        const rows = await query("SELECT * FROM projects ORDER BY created_at DESC");
-        return Array.isArray(rows) ? rows : [];
+        if (isDBConnected()) {
+            try {
+                const rows = await query("SELECT * FROM projects ORDER BY created_at DESC");
+                if (Array.isArray(rows) && rows.length > 0) return rows;
+            } catch (err) {
+                console.error("ProjectModel.list DB error:", err.message);
+            }
+        }
+        return [...memoryProjects];
     },
 
     async getById(id) {
-        if (!isDBConnected()) return null;
-        const rows = await query("SELECT * FROM projects WHERE id = ? OR slug = ? LIMIT 1", [id, id]);
-        return rows && rows.length > 0 ? rows[0] : null;
+        if (isDBConnected()) {
+            try {
+                const rows = await query("SELECT * FROM projects WHERE id = ? OR slug = ? LIMIT 1", [id, id]);
+                if (rows && rows.length > 0) return rows[0];
+            } catch (err) {
+                console.error("ProjectModel.getById DB error:", err.message);
+            }
+        }
+        return memoryProjects.find((p) => String(p.id) === String(id) || p.slug === id) || null;
     },
 
     async create(payload) {

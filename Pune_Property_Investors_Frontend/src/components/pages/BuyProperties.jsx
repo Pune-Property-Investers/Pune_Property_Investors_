@@ -20,6 +20,7 @@ import PropertyListingCard from "../properties/PropertyListingCard";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
+import { propertyService } from "../../services/property.service.js";
 import { projectService } from "../../services/project.service.js";
 import { usePublishedCms } from "../../services/liveContent";
 import "./BuyProperties.css";
@@ -35,21 +36,31 @@ const DEFAULT_FILTERS = {
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const published = usePublishedCms();
-    const [dbProjects, setDbProjects] = useState([]);
+    const [dbProperties, setDbProperties] = useState([]);
     const [isLoadingDb, setIsLoadingDb] = useState(true);
 
     useEffect(() => {
         let isMounted = true;
-        projectService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbProjects(list);
+        Promise.allSettled([propertyService.list(), projectService.list()])
+            .then(([propResult, projResult]) => {
+                if (!isMounted) return;
+                const propList =
+                    propResult.status === "fulfilled"
+                        ? (Array.isArray(propResult.value) ? propResult.value : propResult.value?.data)
+                        : [];
+                const projList =
+                    projResult.status === "fulfilled"
+                        ? (Array.isArray(projResult.value) ? projResult.value : projResult.value?.data)
+                        : [];
+
+                if (Array.isArray(propList) && propList.length > 0) {
+                    setDbProperties(propList);
+                } else if (Array.isArray(projList) && projList.length > 0) {
+                    setDbProperties(projList);
                 }
             })
             .catch((err) => {
-                console.error("Failed to load projects from DB:", err);
+                console.error("Failed to load properties from DB:", err);
             })
             .finally(() => {
                 if (isMounted) setIsLoadingDb(false);
@@ -61,15 +72,15 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     }, []);
 
     const sourceProperties = useMemo(() => {
-        if (dbProjects.length > 0) {
-            return dbProjects;
+        if (dbProperties.length > 0) {
+            return dbProperties;
         }
         const publishedList = Array.isArray(published?.properties) ? published.properties : [];
         if (publishedList.length > 0) {
             return publishedList;
         }
         return [];
-    }, [dbProjects, published?.properties]);
+    }, [dbProperties, published?.properties]);
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
