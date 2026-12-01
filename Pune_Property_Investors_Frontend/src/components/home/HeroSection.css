@@ -459,13 +459,13 @@
     right: 0;
     z-index: 5;
     width: 100%;
-    background: linear-gradient(180deg, rgba(13, 27, 42, 0.92) 0%, rgba(9, 18, 29, 0.98) 100%);
-    border-top: 1.5px solid rgba(240, 208, 120, 0.35);
-    box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    background: transparent;
+    border-top: 1px solid rgba(240, 208, 120, 0.65);
+    box-shadow: none;
     padding: 12px 0;
     overflow: hidden;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
     user-select: none;
 }
 
@@ -496,8 +496,8 @@
     gap: 9px;
     padding: 7px 18px;
     margin-right: 14px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: transparent;
+    border: 1px solid rgba(240, 208, 120, 0.78);
     border-radius: 9999px;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 13.5px;
@@ -505,14 +505,14 @@
     white-space: nowrap;
     flex-shrink: 0;
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    box-shadow: none;
 }
 
 .hero-oyo-trust-item:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(240, 208, 120, 0.5);
+    background: rgba(240, 208, 120, 0.12);
+    border-color: #F0D078;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(240, 208, 120, 0.15);
+    box-shadow: 0 4px 12px rgba(240, 208, 120, 0.2);
 }
 
 .hero-oyo-trust-item strong {
@@ -848,14 +848,14 @@
         right: auto;
         margin-top: auto;
         width: 100%;
-        background: linear-gradient(180deg, rgba(13, 27, 42, 0.95) 0%, rgba(9, 18, 29, 0.99) 100%);
-        border-top: 1.5px solid rgba(240, 208, 120, 0.35);
+        background: transparent;
+        border-top: 1px solid rgba(240, 208, 120, 0.65);
         padding: 9px 0;
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
         z-index: 5;
         overflow: hidden;
-        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.4);
+        box-shadow: none;
     }
 
     .hero-oyo-trust-track {
