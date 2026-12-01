@@ -1,5 +1,4 @@
 /**
-<<<<<<< HEAD
  * Centralized API Client for Pune Property Investors
  * Uses NEXT_PUBLIC_API_URL to connect to the backend (e.g. https://api.ppiinfra.com in production or http://localhost:5000 in dev).
  * Includes:
@@ -7,17 +6,11 @@
  * - Short-lived client-side GET response cache (60s) with automatic invalidation on mutations
  * - Request timeouts (12s) and single exponential-backoff retry on transient 502/503/504 GET errors
  * - No Content-Type header on GET/HEAD requests to avoid unnecessary CORS OPTIONS preflights
-=======
- * Centralized API Client for Pune Property Investors Admin CMS
- * Connects to the separate Node.js + Express + Prisma REST API when NEXT_PUBLIC_API_URL is set,
- * and falls back gracefully to the local mock service layer during frontend-only development.
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
  */
 
 const TOKEN_KEY = "ppi_admin_token";
 const USER_KEY = "ppi_admin_user";
 
-<<<<<<< HEAD
 const GET_CACHE_TTL_MS = 60_000;
 const DEFAULT_TIMEOUT_MS = 12_000;
 
@@ -41,8 +34,6 @@ export function clearApiCache(prefix = "") {
 /**
  * Returns the raw base URL from process.env.NEXT_PUBLIC_API_URL normalized without trailing slashes.
  */
-=======
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 export function getApiBaseUrl() {
     const url = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
     if (!url) return "";
@@ -222,29 +213,12 @@ export async function apiRequest(endpoint, options = {}) {
         return result;
     };
 
-<<<<<<< HEAD
     if (isGet) {
         const promise = executeRequest().finally(() => {
             inFlightGets.delete(url);
         });
         inFlightGets.set(url, promise);
         return promise;
-=======
-    const url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-
-    const response = await fetch(url, {
-        cache: options.cache || "no-store",
-        ...options,
-        headers,
-    });
-
-    if (response.status === 401) {
-        clearAuthSession();
-        if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("ppi:session-expired"));
-        }
-        throw new ApiError("Your session has expired. Please log in again.", 401);
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
     }
 
     return executeRequest();

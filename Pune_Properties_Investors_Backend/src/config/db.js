@@ -61,7 +61,6 @@ export const connectDB = async () => {
           };
 
     try {
-<<<<<<< HEAD
         const {
             DATABASE_URL,
             MYSQL_HOST = "localhost",
@@ -85,7 +84,7 @@ export const connectDB = async () => {
         };
 
         // Configuration object
-        const config = DATABASE_URL
+        const mergedConfig = DATABASE_URL
             ? {
                   uri: DATABASE_URL,
                   ...poolOptions
@@ -107,7 +106,7 @@ export const connectDB = async () => {
         }
 
         if (!pool) {
-            pool = mysql.createPool(config);
+            pool = mysql.createPool(mergedConfig);
             pool.on("error", (err) => {
                 console.error("⚠️ MySQL Pool error:", err.code || err.message);
                 if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
@@ -115,30 +114,17 @@ export const connectDB = async () => {
                 }
             });
         }
-=======
-        pool = mysql.createPool(config);
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
         const connection = await pool.getConnection();
         try {
-<<<<<<< HEAD
-            await connection.ping();
-            console.log("✅ MySQL Database connected successfully!");
+            const [dbRows] = await connection.query("SELECT DATABASE() AS db");
+            const [tableRows] = await connection.query("SHOW TABLES");
+            const activeDb = dbRows?.[0]?.db || process.env.MYSQL_DATABASE || "unknown";
+            console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
             isConnected = true;
         } finally {
             connection.release();
         }
-=======
-            const [dbRows] = await connection.query("SELECT DATABASE() AS db");
-            const [tableRows] = await connection.query("SHOW TABLES");
-            const activeDb = dbRows?.[0]?.db || mysqlDatabase || "unknown";
-            console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
-        } finally {
-            connection.release();
-        }
-
-        isConnected = true;
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
         // Auto-run schema migrations once per process lifetime
         if (!schemaInitialized) {
@@ -979,7 +965,6 @@ async function initializeSchema() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
-<<<<<<< HEAD
         // 25. Performance Indexes (safe idempotent additions; never drops data)
         const indexStatements = [
             "CREATE INDEX idx_properties_created ON properties (created_at)",
@@ -993,8 +978,10 @@ async function initializeSchema() {
                 await pool.execute(stmt);
             } catch (_) {
                 // Index already exists or column absent in legacy schema; ignore safely
-=======
-        // 25. Charoli Inventory Auto-Seed (projects, properties, floor_plans)
+            }
+        }
+
+        // 26. Charoli Inventory Auto-Seed (projects, properties, floor_plans)
         const [projectCount] = await pool.execute("SELECT COUNT(*) as count FROM projects");
         if (projectCount && (projectCount[0]?.count === 0 || projectCount[0]?.count < 50)) {
             try {
@@ -1013,7 +1000,6 @@ async function initializeSchema() {
                 }
             } catch (seedErr) {
                 console.warn("Charoli seed warning:", seedErr.message);
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
             }
         }
 

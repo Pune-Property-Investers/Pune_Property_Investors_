@@ -6,20 +6,8 @@ const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
 const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS || 30000);
 
-<<<<<<< HEAD
 let server = null;
 let isShuttingDown = false;
-=======
-const startServer = async () => {
-    logEnvStatus();
-
-    try {
-        await connectDB();
-    } catch (err) {
-        console.error(`❌ Fatal startup error: ${err.message}`);
-        process.exit(1);
-    }
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 
 const initDatabaseWithRetry = async () => {
     const pool = await connectDB();
@@ -34,6 +22,7 @@ const initDatabaseWithRetry = async () => {
 };
 
 const startServer = () => {
+    logEnvStatus();
     const onListening = () => {
         console.log(
             JSON.stringify({

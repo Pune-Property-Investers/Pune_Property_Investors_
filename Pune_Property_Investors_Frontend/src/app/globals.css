@@ -27,7 +27,6 @@
 @import "../components/pages/Shorts.css";
 @import "./not-found.css";
 
-<<<<<<< HEAD
 /* Careers & Common Styles */
 @import "../components/careers/CareersHero.css";
 @import "../components/common/AdvertisementPopup.css";
@@ -38,10 +37,7 @@
 @import "../components/common/PlaceholderPage.css";
 
 /* Section & Component Styles */
-=======
-/* Section & Component Styles (Active) */
 @import "../components/home/HomeSectionHeader.css";
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
 @import "../components/home/HeroSection.css";
 @import "../components/home/TrustHighlights.css";
 @import "../components/home/PropertySearch.css";
@@ -88,8 +84,3 @@
     --font-serif: "Playfair Display", Georgia, serif;
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-<<<<<<< HEAD
-=======
-
-/* cache-bust: 1795946800000 */
->>>>>>> 25f88a42d6d9eb5674d093aa52760b3e9452a2a7
