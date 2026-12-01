@@ -10,23 +10,29 @@ const wrongTxtEnvPath = path.join(backendRoot, ".env.txt");
 
 let loadedFrom = null;
 
-if (fs.existsSync(backendEnvPath)) {
-    const result = dotenv.config({ path: backendEnvPath });
+// Check backendRoot/.env, cwd/.env, and persistent parent directories (e.g. Hostinger domain root)
+const candidateEnvPaths = [
+    backendEnvPath,
+    path.resolve(process.cwd(), ".env"),
+    path.resolve(backendRoot, "../.env"),
+    path.resolve(backendRoot, "../../.env"),
+    path.resolve(backendRoot, "../../../.env")
+];
+
+const existingEnvPath = candidateEnvPaths.find((p) => fs.existsSync(p));
+
+if (existingEnvPath) {
+    const result = dotenv.config({ path: existingEnvPath });
     if (result.error) {
-        console.error(`❌ Failed to parse .env at ${backendEnvPath}: ${result.error.message}`);
+        console.error(`❌ Failed to parse .env at ${existingEnvPath}: ${result.error.message}`);
     } else {
-        loadedFrom = backendEnvPath;
+        loadedFrom = existingEnvPath;
     }
 } else {
     if (fs.existsSync(wrongTxtEnvPath)) {
         console.error(`❌ Found .env.txt at ${wrongTxtEnvPath} instead of .env. Rename it to .env.`);
     } else {
-        console.warn(`⚠️ No .env file found at ${backendEnvPath}.`);
-    }
-    // Fallback to process.cwd()/.env if present
-    const fallbackResult = dotenv.config();
-    if (!fallbackResult.error) {
-        loadedFrom = path.resolve(process.cwd(), ".env");
+        console.warn(`⚠️ No .env file found at ${backendEnvPath} (if using Hostinger Environment Variables UI, this is normal).`);
     }
 }
 

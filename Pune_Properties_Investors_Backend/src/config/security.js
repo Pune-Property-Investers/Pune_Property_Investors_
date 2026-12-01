@@ -9,25 +9,42 @@ import cors from "cors";
 export const securityConfig = {
     cors: {
         origin: (origin, callback) => {
-            const rawOrigins = process.env.FRONTEND_URL 
-                ? process.env.FRONTEND_URL.split(",").map(o => o.trim())
-                : ["https://puneproperty.ppiinfra.com"];
+            const rawOrigins = process.env.FRONTEND_URL
+                ? process.env.FRONTEND_URL.split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean)
+                : [];
 
-            const allowedOrigins = [
+            const allowedOrigins = new Set([
                 ...rawOrigins,
                 "https://puneproperty.ppiinfra.com",
+                "https://www.puneproperty.ppiinfra.com",
                 "https://puneproperties.ppiinfra.com",
+                "https://www.puneproperties.ppiinfra.com",
+                "https://ppiinfra.com",
+                "https://www.ppiinfra.com",
+                "https://punepropertyinvestor.com",
+                "https://www.punepropertyinvestor.com",
+                "https://punepropertyinvestors.com",
+                "https://www.punepropertyinvestors.com",
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
                 "http://localhost:3001",
                 "http://127.0.0.1:3001"
-            ];
+            ]);
 
-            // Allow requests with no origin (mobile apps, server-to-server, curl)
-            if (!origin || allowedOrigins.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+            const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : "";
+
+            // Allow requests with no origin (mobile apps, server-to-server, curl),
+            // explicit allowed origins, *.ppiinfra.com, *.punepropertyinvestor(s).com, or localhost
+            if (
+                !normalizedOrigin ||
+                allowedOrigins.has(normalizedOrigin) ||
+                /^https:\/\/([a-z0-9-]+\.)*ppiinfra\.com$/i.test(normalizedOrigin) ||
+                /^https:\/\/([a-z0-9-]+\.)*punepropert(y|ies)investors?\.com$/i.test(normalizedOrigin) ||
+                /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin)
+            ) {
                 return callback(null, true);
             }
-            return callback(new Error("CORS policy violation: Access denied"), false);
+            return callback(new Error(`CORS policy violation: Access denied for origin ${normalizedOrigin}`), false);
         },
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -134,15 +151,21 @@ export const createRateLimiter = (maxHits = 300, windowMs = 15 * 60 * 1000) => {
  * Applies security middlewares to Express app
  */
 export const applySecurity = (app) => {
-    // 1. Helmet HTTP Security Headers
+    // Trust Hostinger/Nginx reverse proxy so req.ip reflects the real client IP
+    app.set("trust proxy", 1);
+
+    // 1. Block automated scanner/exploit probes early
+    app.use(blockAttackProbes);
+
+    // 2. Helmet HTTP Security Headers
     app.use(helmet(securityConfig.helmet));
 
-    // 2. CORS Security
+    // 3. CORS Security
     app.use(cors(securityConfig.cors));
 
-    // 3. Global API Rate Limiter
+    // 4. Global API Rate Limiter
     app.use("/api", createRateLimiter(securityConfig.rateLimit.maxRequestsPerWindow));
 
-    // 4. Hide implementation details
+    // 5. Hide implementation details
     app.disable("x-powered-by");
 };
