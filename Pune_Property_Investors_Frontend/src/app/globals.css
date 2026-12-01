@@ -22,12 +22,10 @@
 @import "../components/pages/Blog.css";
 @import "../components/pages/Career.css";
 @import "../components/pages/Contact.css";
-@import "../components/pages/NewLaunches.css";
 @import "../components/pages/Shorts.css";
 @import "./not-found.css";
 
 /* Careers & Common Styles */
-@import "../components/careers/CareersHero.css";
 @import "../components/common/AdvertisementPopup.css";
 @import "../components/common/FestivalOfferPopup.css";
 @import "../components/common/ScrollToTopButton.css";
@@ -57,7 +55,6 @@
 @import "../components/properties/PropertyFilters.css";
 @import "../components/properties/PropertyListingCard.css";
 @import "../components/properties/PropertyFlightSearchBar.css";
-@import "../components/common/AdvertisementSidebar.css";
 @import "../components/property-details/PropertyOverview.css";
 @import "../components/property-details/PropertyGallery.css";
 @import "../components/property-details/PropertyAmenities.css";
@@ -68,7 +65,6 @@
 @import "../components/property-details/PropertyReels.css";
 @import "../components/property-details/SimilarProperties.css";
 @import "../components/property-details/BuilderProperties.css";
-@import "../components/property-details/DeveloperAdvisorSection.css";
 
 @theme {
     --font-serif: "Playfair Display", Georgia, serif;
