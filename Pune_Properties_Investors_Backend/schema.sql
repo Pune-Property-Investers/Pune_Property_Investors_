@@ -98,25 +98,7 @@
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
     -- ------------------------------------------------------------------------------
-    -- 4. LOCATIONS TABLE (Container 1: Browse Locations / Investment Hubs)
-    -- Purpose: Locality hubs & investment appreciation data across Pune
-    -- ------------------------------------------------------------------------------
-    CREATE TABLE IF NOT EXISTS `locations` (
-        `id` INT AUTO_INCREMENT PRIMARY KEY,
-        `slug` VARCHAR(100) NOT NULL UNIQUE,
-        `name` VARCHAR(100) NOT NULL,
-        `tagline` VARCHAR(200),
-        `avg_price_per_sqft` INT DEFAULT 0,
-        `price_growth_rate` VARCHAR(50),
-        `landmarks` JSON,
-        `image` TEXT,
-        `description` TEXT,
-        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-    -- ------------------------------------------------------------------------------
-    -- 5. FLOOR PLANS TABLE
+    -- 4. FLOOR PLANS TABLE
     -- Purpose: Architectural configurations and layouts per property
     -- ------------------------------------------------------------------------------
     CREATE TABLE IF NOT EXISTS `floor_plans` (
