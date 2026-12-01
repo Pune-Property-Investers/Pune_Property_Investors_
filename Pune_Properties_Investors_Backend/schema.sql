@@ -279,6 +279,7 @@
         `possession` VARCHAR(60) DEFAULT 'Under Construction',
         `rera_id` VARCHAR(100) DEFAULT 'RERA Approved',
         `image_url` TEXT NOT NULL,
+        `image_urls` JSON NULL,
         `badge` VARCHAR(100) DEFAULT 'Featured',
         `description` TEXT,
         `amenities` JSON,

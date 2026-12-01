@@ -496,6 +496,7 @@ async function initializeSchema() {
                 possession VARCHAR(60) DEFAULT 'Under Construction',
                 rera_id VARCHAR(100) DEFAULT 'RERA Approved',
                 image_url TEXT NOT NULL,
+                image_urls JSON NULL,
                 badge VARCHAR(100) DEFAULT 'Featured',
                 description TEXT,
                 amenities JSON,
@@ -844,6 +845,7 @@ async function initializeSchema() {
         // Performance Indexes & Legacy Column Backfills (safe idempotent additions; never drops data)
         const indexStatements = [
             "ALTER TABLE developers ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+            "ALTER TABLE featured_projects ADD COLUMN image_urls JSON NULL",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",
