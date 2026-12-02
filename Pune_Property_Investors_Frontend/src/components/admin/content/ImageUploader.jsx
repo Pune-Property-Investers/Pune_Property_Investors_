@@ -22,19 +22,27 @@ export default function ImageUploader({
     onChange,
     accept = "image/*",
     helperText,
+    developerSlug,
+    projectId,
+    projectSlug,
 }) {
     const { showToast } = useToast();
     const inputRef = useRef(null);
     const [uploading, setUploading] = useState(false);
     const [libraryOpen, setLibraryOpen] = useState(false);
     const [mediaItems, setMediaItems] = useState([]);
+    const [librarySearch, setLibrarySearch] = useState("");
 
     const handleFileSelect = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         setUploading(true);
         try {
-            const uploaded = await uploadService.uploadFile(file, "image");
+            const uploaded = await uploadService.uploadFile(file, "image", {
+                developerSlug,
+                projectId,
+                projectSlug,
+            });
             onChange?.(uploaded.url);
             showToast(`Uploaded "${file.name}"`, "success");
         } catch (err) {
@@ -47,8 +55,8 @@ export default function ImageUploader({
 
     const openLibrary = async () => {
         setLibraryOpen(true);
-        const items = await uploadService.listMedia("image");
-        setMediaItems(items);
+        const items = await uploadService.listMedia({ type: "image" });
+        setMediaItems(Array.isArray(items) ? items : []);
     };
 
     return (
@@ -172,8 +180,17 @@ export default function ImageUploader({
             <AdminModal
                 open={libraryOpen}
                 onClose={() => setLibraryOpen(false)}
-                title="Select Image from Media Library"
+                title="Select Image from Hostinger Media Library"
+                maxWidth="760px"
             >
+                <div style={{ marginBottom: 12 }}>
+                    <input
+                        className="admin-input"
+                        placeholder="Search by file name or developer/project folder..."
+                        value={librarySearch}
+                        onChange={(e) => setLibrarySearch(e.target.value)}
+                    />
+                </div>
                 <div
                     style={{
                         display: "grid",
@@ -181,7 +198,17 @@ export default function ImageUploader({
                         gap: 12,
                     }}
                 >
-                    {mediaItems.map((item) => (
+                    {mediaItems
+                        .filter((item) => {
+                            if (!librarySearch.trim()) return true;
+                            const q = librarySearch.toLowerCase();
+                            return [item.name, item.folderPath, item.url]
+                                .filter(Boolean)
+                                .join(" ")
+                                .toLowerCase()
+                                .includes(q);
+                        })
+                        .map((item) => (
                         <button
                             key={item.id}
                             type="button"

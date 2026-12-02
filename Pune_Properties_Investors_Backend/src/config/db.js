@@ -845,17 +845,52 @@ async function initializeSchema() {
             }
         }
 
-        // 26. Media Library Table (Aligned with uploadController)
+        // 26. Media Library Table (Aligned with uploadController & Hostinger Media Storage)
         await pool.execute(`
             CREATE TABLE IF NOT EXISTS media (
                 id VARCHAR(64) PRIMARY KEY,
                 name VARCHAR(255) NOT NULL,
+                original_name VARCHAR(255) NULL,
                 url TEXT NOT NULL,
                 type VARCHAR(50) DEFAULT 'image',
+                mime_type VARCHAR(120) NULL,
                 size VARCHAR(50),
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                file_size_bytes BIGINT DEFAULT 0,
+                developer_slug VARCHAR(150) NULL,
+                project_id VARCHAR(64) NULL,
+                project_slug VARCHAR(191) NULL,
+                folder_path VARCHAR(255) NULL,
+                storage_path TEXT NULL,
+                width INT NULL,
+                height INT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+
+        const mediaMigrations = [
+            "ALTER TABLE media ADD COLUMN original_name VARCHAR(255) NULL",
+            "ALTER TABLE media ADD COLUMN mime_type VARCHAR(120) NULL",
+            "ALTER TABLE media ADD COLUMN file_size_bytes BIGINT DEFAULT 0",
+            "ALTER TABLE media ADD COLUMN developer_slug VARCHAR(150) NULL",
+            "ALTER TABLE media ADD COLUMN project_id VARCHAR(64) NULL",
+            "ALTER TABLE media ADD COLUMN project_slug VARCHAR(191) NULL",
+            "ALTER TABLE media ADD COLUMN folder_path VARCHAR(255) NULL",
+            "ALTER TABLE media ADD COLUMN storage_path TEXT NULL",
+            "ALTER TABLE media ADD COLUMN width INT NULL",
+            "ALTER TABLE media ADD COLUMN height INT NULL",
+            "ALTER TABLE media ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+            "CREATE INDEX idx_media_type ON media (type)",
+            "CREATE INDEX idx_media_folder ON media (developer_slug, project_slug)",
+            "CREATE INDEX idx_media_project ON media (project_id)"
+        ];
+        for (const stmt of mediaMigrations) {
+            try {
+                await pool.execute(stmt);
+            } catch (_) {
+                // Column or index already exists; ignore safely
+            }
+        }
 
         console.log("🛡️ MySQL schema verified (all required tables ready, no auto-seeding).");
     } catch (err) {

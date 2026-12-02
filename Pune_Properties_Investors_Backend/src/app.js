@@ -5,6 +5,7 @@ import { errorHandler } from "./middlewares/errorHandler.js";
 import { renderError } from "./views/responseView.js";
 import { pingDB } from "./config/db.js";
 import { cache } from "./utils/cache.js";
+import { MEDIA_STORAGE_DIR } from "./config/mediaStorage.js";
 
 const app = express();
 
@@ -96,7 +97,20 @@ app.get("/", (req, res) => {
     });
 });
 
-// 7. API Routes
+// 7. Serve Hostinger Local Media Storage with browser caching & video range streaming
+const mediaStaticOptions = {
+    maxAge: "30d",
+    immutable: true,
+    acceptRanges: true,
+    setHeaders: (res) => {
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+};
+app.use("/media", express.static(MEDIA_STORAGE_DIR, mediaStaticOptions));
+app.use("/uploads", express.static(MEDIA_STORAGE_DIR, mediaStaticOptions));
+
+// 8. API Routes
 app.use("/api", apiRoutes);
 
 // 8. 404 Handler

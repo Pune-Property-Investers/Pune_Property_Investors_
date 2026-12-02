@@ -1,19 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Star, Crown, ArrowUpRight } from "lucide-react";
+import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import "./PropertyCard.css";
 
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85";
 
-function PropertyCard({ property }) {
-    const [imgSrc, setImgSrc] = useState(property?.image || FALLBACK_IMAGE);
+function PropertyCard({ property, disableLink = false }) {
+    const [slideIdx, setSlideIdx] = useState(0);
+    const [isHovered, setIsHovered] = useState(false);
+    const [failedUrls, setFailedUrls] = useState({});
     const [isStarred, setIsStarred] = useState(false);
     const [logoFailed, setLogoFailed] = useState(false);
 
+    const slides = useMemo(() => {
+        if (!property) return [FALLBACK_IMAGE];
+        const rawList = Array.isArray(property.imageUrls)
+            ? property.imageUrls
+            : Array.isArray(property.images)
+                ? property.images
+                : [];
+        const combined = [...rawList, property.image]
+            .map((u) => (typeof u === "string" ? u.trim() : ""))
+            .filter(Boolean);
+        const unique = Array.from(new Set(combined));
+        return unique.length > 0 ? unique : [FALLBACK_IMAGE];
+    }, [property]);
+
+    useEffect(() => {
+        setSlideIdx(0);
+    }, [slides.length, property?.id]);
+
+    useEffect(() => {
+        setLogoFailed(false);
+    }, [property?.logo, property?.logoUrl, property?.developer]);
+
+    useEffect(() => {
+        if (slides.length <= 1 || isHovered) return;
+        const timer = setInterval(() => {
+            setSlideIdx((prev) => (prev + 1) % slides.length);
+        }, 3200);
+        return () => clearInterval(timer);
+    }, [slides.length, isHovered]);
+
     if (!property) return null;
+
+    const activeRawImg = slides[slideIdx % slides.length] || FALLBACK_IMAGE;
+    const imgSrc = failedUrls[activeRawImg] ? FALLBACK_IMAGE : activeRawImg;
 
     const propertyUrl = property.slug
         ? `/properties/${property.slug}`
@@ -62,13 +98,11 @@ function PropertyCard({ property }) {
             ? property.reraId
             : property.rera || "RERA Approved";
 
-    // Base path support for GitHub Pages and relative asset resolution
-    const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
     const rawLogo = property.logo || property.logoUrl;
     const developerDomain = property.domain || "parasbuildtech.com";
-    const logoSrc = rawLogo
-        ? (rawLogo.startsWith("http") ? rawLogo : `${basePath}${rawLogo}`)
-        : `https://www.google.com/s2/favicons?domain=${developerDomain}&sz=128`;
+    const logoSrc =
+        resolveDeveloperLogoUrl(rawLogo, developerName) ||
+        `https://www.google.com/s2/favicons?domain=${developerDomain}&sz=128`;
 
     const toggleStar = (e) => {
         e.preventDefault();
@@ -76,48 +110,63 @@ function PropertyCard({ property }) {
         setIsStarred((prev) => !prev);
     };
 
-    return (
-        <article className="property-card">
-            <Link
-                href={propertyUrl}
-                className="property-card__link"
-                aria-label={`View ${property.name} in ${property.location}`}
-            >
-                {/* TOP MEDIA AREA WITH BUILDING SITE IMAGE */}
-                <div className="property-card__media">
-                    <img
-                        src={imgSrc}
-                        alt={`${property.name} site view`}
-                        className="property-card__img"
-                        loading="lazy"
-                        draggable={false}
-                        onError={() => setImgSrc(FALLBACK_IMAGE)}
+    const cardInner = (
+        <>
+            {/* TOP MEDIA AREA WITH BUILDING SITE IMAGE SLIDESHOW */}
+            <div className="property-card__media">
+                <img
+                    src={imgSrc}
+                    alt={`${property.name} site view ${slideIdx + 1}`}
+                    className="property-card__img"
+                    loading="lazy"
+                    draggable={false}
+                    onError={() =>
+                        setFailedUrls((prev) => ({ ...prev, [activeRawImg]: true }))
+                    }
+                />
+
+                {/* Featured Tag (Magenta Pill) */}
+                <span className="property-card__badge">
+                    {badgeText}
+                </span>
+
+                {/* Star Favorite Button */}
+                <button
+                    type="button"
+                    className={`property-card__star-btn ${isStarred ? "property-card__star-btn--active" : ""
+                        }`}
+                    onClick={toggleStar}
+                    aria-label={
+                        isStarred ? "Remove from favorites" : "Add to favorites"
+                    }
+                >
+                    <Star
+                        size={16}
+                        fill={isStarred ? "#fbbf24" : "none"}
+                        color={isStarred ? "#fbbf24" : "#ffffff"}
+                        strokeWidth={2}
                     />
+                </button>
 
-                    {/* Featured Tag (Magenta Pill) */}
-                    <span className="property-card__badge">
-                        {badgeText}
-                    </span>
-
-                    {/* Star Favorite Button */}
-                    <button
-                        type="button"
-                        className={`property-card__star-btn ${isStarred ? "property-card__star-btn--active" : ""
-                            }`}
-                        onClick={toggleStar}
-                        aria-label={
-                            isStarred ? "Remove from favorites" : "Add to favorites"
-                        }
-                    >
-                        <Star
-                            size={16}
-                            fill={isStarred ? "#fbbf24" : "none"}
-                            color={isStarred ? "#fbbf24" : "#ffffff"}
-                            strokeWidth={2}
-                        />
-                    </button>
-
-                </div>
+                {/* Multi-image Slideshow Dots */}
+                {slides.length > 1 && (
+                    <div className="property-card__slide-dots" aria-label="Property image slides">
+                        {slides.map((_, idx) => (
+                            <button
+                                key={idx}
+                                type="button"
+                                className={`property-card__slide-dot ${idx === slideIdx ? "property-card__slide-dot--active" : ""}`}
+                                aria-label={`Show image ${idx + 1}`}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setSlideIdx(idx);
+                                }}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
 
                 {/* ── INNER CARD (smaller, sits inside the outer card's bottom) ── */}
                 <div className="property-card__inner">
@@ -195,7 +244,26 @@ function PropertyCard({ property }) {
                         </div>
                     </div>
                 </div>
-            </Link>
+        </>
+    );
+
+    return (
+        <article
+            className="property-card"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+        >
+            {disableLink ? (
+                <div className="property-card__link">{cardInner}</div>
+            ) : (
+                <Link
+                    href={propertyUrl}
+                    className="property-card__link"
+                    aria-label={`View ${property.name} in ${property.location}`}
+                >
+                    {cardInner}
+                </Link>
+            )}
         </article>
     );
 }

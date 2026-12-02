@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
     LayoutDashboard,
     Building2,
+    LayoutGrid,
     FolderKanban,
     BriefcaseBusiness,
     MapPin,
@@ -56,6 +57,7 @@ export const SIDEBAR_GROUPS = [
         title: "Property Management",
         items: [
             { label: "All Properties", href: "/admin/properties", icon: Building2 },
+            { label: "Property Card Management", href: "/admin/property-cards", icon: LayoutGrid },
         ],
     },
     {
