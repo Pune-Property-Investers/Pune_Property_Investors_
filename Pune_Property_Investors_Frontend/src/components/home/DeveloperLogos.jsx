@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Sparkles } from "lucide-react";
 import { developerService } from "../../services/developer.service";
+import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./DeveloperLogos.css";
 
@@ -26,10 +27,9 @@ export const developers = [
 function DeveloperCard({ developer }) {
     const [imageFailed, setImageFailed] = useState(false);
 
-    // Loads custom logo if provided, otherwise website icon from Google's favicon service.
+    // Loads custom logo (resolving renamed /logos/ files), otherwise website icon from Google's favicon service.
     const imageUrl =
-        developer.logoUrl ||
-        developer.logo_url ||
+        resolveDeveloperLogoUrl(developer.logoUrl || developer.logo_url || developer.logo, developer.name) ||
         (developer.domain ? `https://www.google.com/s2/favicons?domain=${developer.domain}&sz=128` : "");
 
     return (
