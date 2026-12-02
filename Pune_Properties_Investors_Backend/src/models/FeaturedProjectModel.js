@@ -14,6 +14,19 @@ function mapRowToFeaturedProject(row) {
         parsedAmenities = row.amenities;
     }
 
+    let parsedImageUrls = [];
+    if (typeof row.image_urls === "string") {
+        try {
+            parsedImageUrls = JSON.parse(row.image_urls);
+        } catch (_) {
+            parsedImageUrls = [];
+        }
+    } else if (Array.isArray(row.image_urls)) {
+        parsedImageUrls = row.image_urls;
+    }
+
+    const primaryImage = row.image_url || row.image || (parsedImageUrls[0] || "");
+
     return {
         id: row.id,
         slug: row.slug || String(row.id),
@@ -34,7 +47,8 @@ function mapRowToFeaturedProject(row) {
         status: row.status || "Under Construction",
         possession: row.possession || "Under Construction",
         reraId: row.rera_id || "RERA Approved",
-        image: row.image_url || row.image || "",
+        image: primaryImage,
+        imageUrls: parsedImageUrls.length > 0 ? parsedImageUrls : (primaryImage ? [primaryImage] : []),
         badge: row.badge || "Featured",
         description: row.description || "",
         amenities: parsedAmenities,
@@ -82,13 +96,19 @@ export const FeaturedProjectModel = {
                 .replace(/[^a-z0-9]+/g, "-")
                 .replace(/^-+|-+$/g, "");
 
+        const imageUrlsInput = Array.isArray(payload.imageUrls)
+            ? payload.imageUrls
+            : Array.isArray(payload.image_urls)
+                ? payload.image_urls
+                : (payload.image || payload.imageUrl ? [payload.image || payload.imageUrl] : []);
+
         const res = await query(
             `INSERT INTO featured_projects (
                 slug, name, developer, logo_url, domain, logo_brand, logo_sub,
                 location, price, numeric_price, property_type, configuration,
-                subtitle, area, status, possession, rera_id, image_url,
+                subtitle, area, status, possession, rera_id, image_url, image_urls,
                 badge, description, amenities, display_order, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 slug,
                 payload.name || "New Featured Project",
@@ -107,7 +127,8 @@ export const FeaturedProjectModel = {
                 payload.status || "Under Construction",
                 payload.possession || "Under Construction",
                 payload.reraId || "RERA Approved",
-                payload.image || payload.imageUrl || "",
+                payload.image || payload.imageUrl || imageUrlsInput[0] || "",
+                JSON.stringify(imageUrlsInput),
                 payload.badge || "Featured",
                 payload.description || "",
                 JSON.stringify(Array.isArray(payload.amenities) ? payload.amenities : []),
@@ -119,6 +140,12 @@ export const FeaturedProjectModel = {
     },
 
     async update(id, payload) {
+        const imageUrlsVal = Array.isArray(payload.imageUrls)
+            ? JSON.stringify(payload.imageUrls)
+            : Array.isArray(payload.image_urls)
+                ? JSON.stringify(payload.image_urls)
+                : null;
+
         await query(
             `UPDATE featured_projects SET
                 name = COALESCE(?, name),
@@ -136,6 +163,7 @@ export const FeaturedProjectModel = {
                 possession = COALESCE(?, possession),
                 rera_id = COALESCE(?, rera_id),
                 image_url = COALESCE(?, image_url),
+                image_urls = COALESCE(?, image_urls),
                 badge = COALESCE(?, badge),
                 description = COALESCE(?, description),
                 amenities = COALESCE(?, amenities),
@@ -161,6 +189,7 @@ export const FeaturedProjectModel = {
                 payload.possession ?? null,
                 payload.reraId ?? null,
                 (payload.image || payload.imageUrl) ?? null,
+                imageUrlsVal,
                 payload.badge ?? null,
                 payload.description ?? null,
                 payload.amenities ? JSON.stringify(payload.amenities) : null,

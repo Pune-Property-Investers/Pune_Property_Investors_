@@ -25,6 +25,7 @@ export const securityConfig = {
                 "https://www.punepropertyinvestor.com",
                 "https://punepropertyinvestors.com",
                 "https://www.punepropertyinvestors.com",
+                "https://pune-property-investers.github.io",
                 "http://localhost:3000",
                 "http://127.0.0.1:3000",
                 "http://localhost:3001",
@@ -34,12 +35,13 @@ export const securityConfig = {
             const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : "";
 
             // Allow requests with no origin (mobile apps, server-to-server, curl),
-            // explicit allowed origins, *.ppiinfra.com, *.punepropertyinvestor(s).com, or localhost
+            // explicit allowed origins, *.ppiinfra.com, *.punepropertyinvestor(s).com, *.hostingersite.com, or localhost
             if (
                 !normalizedOrigin ||
                 allowedOrigins.has(normalizedOrigin) ||
                 /^https:\/\/([a-z0-9-]+\.)*ppiinfra\.com$/i.test(normalizedOrigin) ||
                 /^https:\/\/([a-z0-9-]+\.)*punepropert(y|ies)investors?\.com$/i.test(normalizedOrigin) ||
+                /^https:\/\/[a-z0-9-]+\.hostingersite\.com$/i.test(normalizedOrigin) ||
                 /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin)
             ) {
                 return callback(null, true);

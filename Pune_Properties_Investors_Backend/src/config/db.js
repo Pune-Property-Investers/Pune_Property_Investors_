@@ -4,6 +4,7 @@ import mysql from "mysql2/promise";
 let pool = null;
 let isConnected = false;
 let schemaInitialized = false;
+let connectPromise = null;
 
 const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_MS || 500);
 
@@ -18,6 +19,14 @@ const sanitizeDbError = (error) => {
  * Supports both DATABASE_URL (connection URI) and discrete environment variables.
  */
 export const connectDB = async () => {
+    if (pool && isConnected) {
+        return pool;
+    }
+    if (connectPromise) {
+        return connectPromise;
+    }
+
+    connectPromise = (async () => {
     const nodeEnv = (process.env.NODE_ENV || "development").trim();
     const useInMemory = process.env.USE_IN_MEMORY_DB === "true";
 
@@ -144,13 +153,25 @@ export const connectDB = async () => {
         const safeError = sanitizeDbError(error);
         console.error(`❌ MySQL connection failed: ${safeError}`);
         throw new Error(`MySQL connection failed: ${safeError}`);
+    } finally {
+        connectPromise = null;
     }
+    })();
+
+    return connectPromise;
 };
 
 /**
  * Executes a parameterized SQL query safely with slow-query monitoring
  */
 export const query = async (sql, params = []) => {
+    if ((!pool || !isConnected) && connectPromise) {
+        try {
+            await connectPromise;
+        } catch (_) {
+            // Let the guard below throw standard error
+        }
+    }
     if (!pool || !isConnected) {
         throw new Error("MySQL database is not connected");
     }
@@ -374,24 +395,7 @@ async function initializeSchema() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
-        // 8. Locations Table
-        await pool.execute(`
-            CREATE TABLE IF NOT EXISTS locations (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                slug VARCHAR(100) NOT NULL UNIQUE,
-                name VARCHAR(100) NOT NULL,
-                tagline VARCHAR(200),
-                avg_price_per_sqft INT DEFAULT 0,
-                price_growth_rate VARCHAR(50),
-                landmarks JSON,
-                image TEXT,
-                description TEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-        `);
-
-        // 9. Developers Table
+        // 8. Developers Table
         await pool.execute(`
             CREATE TABLE IF NOT EXISTS developers (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -475,6 +479,7 @@ async function initializeSchema() {
                 possession VARCHAR(60) DEFAULT 'Under Construction',
                 rera_id VARCHAR(100) DEFAULT 'RERA Approved',
                 image_url TEXT NOT NULL,
+                image_urls JSON NULL,
                 badge VARCHAR(100) DEFAULT 'Featured',
                 description TEXT,
                 amenities JSON,
@@ -820,8 +825,10 @@ async function initializeSchema() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
-        // Performance Indexes (safe idempotent additions; never drops data)
+        // Performance Indexes & Legacy Column Backfills (safe idempotent additions; never drops data)
         const indexStatements = [
+            "ALTER TABLE developers ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+            "ALTER TABLE featured_projects ADD COLUMN image_urls JSON NULL",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",

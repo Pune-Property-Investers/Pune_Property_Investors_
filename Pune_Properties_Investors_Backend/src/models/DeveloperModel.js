@@ -33,7 +33,7 @@ export const DeveloperModel = {
             sql += " AND is_active = 1";
         }
 
-        sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
+        sql += " ORDER BY display_order ASC, id DESC";
 
         const rows = await query(sql, params);
         return (rows || []).map(formatDeveloper);
