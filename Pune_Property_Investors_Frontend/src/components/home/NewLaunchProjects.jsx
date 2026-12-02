@@ -11,9 +11,7 @@ import {
     Play,
     Pause,
     Sparkles,
-    Scale,
     Heart,
-    Camera,
     MapPin,
 } from "lucide-react";
 import { newLaunchService } from "../../services/newLaunch.service";
@@ -378,32 +376,9 @@ export default function NewLaunchProjects({ previewData }) {
                                                 <span className="nl-badge-type">
                                                     {project.typeBadge || project.badge || "New Launch"}
                                                 </span>
-                                                <button
-                                                    type="button"
-                                                    className="nl-badge-count"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        switchProjectImage(project.id, projectImages.length);
-                                                    }}
-                                                    title="Switch photo"
-                                                >
-                                                    <Camera size={12} /> {(projectImgIdx % projectImages.length) + 1}/{projectImages.length}
-                                                </button>
                                             </div>
 
                                             <div className="new-launch-project-card__actions">
-                                                <button
-                                                    type="button"
-                                                    className={`nl-action-circle ${isCompared ? "nl-action-circle--active" : ""}`}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        toggleCompare(project.id);
-                                                    }}
-                                                    aria-label="Compare property"
-                                                    title={isCompared ? "In Comparison" : "Compare"}
-                                                >
-                                                    <Scale size={14} />
-                                                </button>
                                                 <button
                                                     type="button"
                                                     className={`nl-action-circle nl-action-circle--fav ${isFav ? "is-fav" : ""}`}
@@ -451,7 +426,6 @@ export default function NewLaunchProjects({ previewData }) {
                                         <div className="new-launch-project-card__bottom">
                                             <div className="nl-card-price-row">
                                                 <span className="nl-card-price">{project.price}</span>
-                                                <span className="nl-card-rate">{project.rate}</span>
                                             </div>
 
                                             <div className="nl-card-type">{project.propertyType}</div>

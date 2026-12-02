@@ -885,26 +885,6 @@ export default function PropertyFloorPlans({ property, onEnquire, selectedBhk = 
                         Floor Plans & Unit Configurations
                     </h2>
                 </div>
-
-                <div className="property-floor-plans__header-actions">
-                    {/* Measurement Unit Toggle */}
-                    <div className="floor-plans__unit-toggle" role="group" aria-label="Area measurement unit">
-                        <button
-                            type="button"
-                            className={`unit-toggle__btn ${unitMeasure === "sq.ft" ? "unit-toggle__btn--active" : ""}`}
-                            onClick={() => setUnitMeasure("sq.ft")}
-                        >
-                            Sq. Ft.
-                        </button>
-                        <button
-                            type="button"
-                            className={`unit-toggle__btn ${unitMeasure === "sq.m" ? "unit-toggle__btn--active" : ""}`}
-                            onClick={() => setUnitMeasure("sq.m")}
-                        >
-                            Sq. M.
-                        </button>
-                    </div>
-                </div>
             </div>
 
             {/* Filter Pills Bar */}
