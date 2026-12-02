@@ -83,21 +83,6 @@ function PropertyCard({ property, disableLink = false }) {
         }
     }
 
-    /* ── Possession / Status pill ── */
-    const possessionRaw = property.possession || property.status || "Under Construction";
-    const isReady = /ready/i.test(possessionRaw);
-    const possessionLabel = isReady
-        ? "Ready to Move"
-        : (/\b202\d\b/i.test(possessionRaw) || /construction/i.test(possessionRaw)
-            ? "Under Construction"
-            : `Possession ${possessionRaw}`);
-
-    /* ── RERA: show the actual RERA ID when available ── */
-    const reraDisplay =
-        property.reraId && property.reraId !== "RERA Approved"
-            ? property.reraId
-            : property.rera || "RERA Approved";
-
     const rawLogo = property.logo || property.logoUrl;
     const developerDomain = property.domain || "parasbuildtech.com";
     const logoSrc =
@@ -212,7 +197,7 @@ function PropertyCard({ property, disableLink = false }) {
                             {configText},…
                         </p>
 
-                        {/* Price & Status Row */}
+                        {/* Price Row */}
                         <div className="property-card__price-row">
                             <strong className="property-card__price">
                                 <span className="property-card__price-amount">{priceAmount}</span>
@@ -220,21 +205,12 @@ function PropertyCard({ property, disableLink = false }) {
                                     <span className="property-card__price-unit">{priceUnit}</span>
                                 )}
                             </strong>
-
-                            <span
-                                className={`property-card__status ${isReady
-                                    ? "property-card__status--ready"
-                                    : "property-card__status--possession"
-                                    }`}
-                            >
-                                {possessionLabel}
-                            </span>
                         </div>
 
-                        {/* Footer Row: RERA ID & View Project CTA */}
+                        {/* Footer Row: Static RERA Approved & View Project CTA */}
                         <div className="property-card__footer">
                             <span className="property-card__rera">
-                                {reraDisplay}
+                                RERA Approved
                             </span>
 
                             <span className="property-card__cta">

@@ -330,12 +330,12 @@ export default function PropertyCardManager() {
             ),
         },
         {
-            key: "status",
-            label: "Status & RERA",
+            key: "location",
+            label: "Location & RERA",
             render: (row) => (
                 <div>
-                    <span className="admin-badge admin-badge--blue">{row.possession || row.status || "—"}</span>
-                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 3 }}>{row.reraId || "RERA Approved"}</div>
+                    <div style={{ fontWeight: 500, color: "#0f172a" }}>{row.location || "Pune"}</div>
+                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>RERA Approved</div>
                 </div>
             ),
         },
@@ -526,28 +526,6 @@ export default function PropertyCardManager() {
                                     value={form.badge}
                                     onChange={(e) => setForm((p) => ({ ...p, badge: e.target.value }))}
                                     placeholder="Featured"
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Status / Possession</label>
-                                <input
-                                    className="admin-input"
-                                    value={form.possession}
-                                    onChange={(e) =>
-                                        setForm((p) => ({ ...p, possession: e.target.value, status: e.target.value }))
-                                    }
-                                    placeholder="Ready to Move / Dec 2027"
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">RERA ID</label>
-                                <input
-                                    className="admin-input"
-                                    value={form.reraId}
-                                    onChange={(e) => setForm((p) => ({ ...p, reraId: e.target.value }))}
-                                    placeholder="e.g. P52100000450"
                                 />
                             </div>
                         </div>
