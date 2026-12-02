@@ -120,7 +120,7 @@ function Header({
             if (isMounted && Array.isArray(list)) {
                 setPropertiesData(list);
             }
-        }).catch(() => {});
+        }).catch(() => { });
         return () => {
             isMounted = false;
         };
@@ -384,8 +384,8 @@ function Header({
                     {transparentAtTop ? (
                         <div
                             className={`property-header-container ${!(showFilterChips && !normalizedPath.startsWith("/property") && !/^\/properties\/.+/.test(normalizedPath))
-                                    ? "property-header-container--compact"
-                                    : ""
+                                ? "property-header-container--compact"
+                                : ""
                                 }`}
                         >
                             <PropertyFlightSearchBar
@@ -496,18 +496,18 @@ function Header({
                                     );
                                 })}
 
-                                {/* Search Link for Desktop/Laptop View (Hidden on Home page) */}
-                                {!isHome && (
+                                {/* Search Icon Only (Desktop Right Corner: shown on scroll or non-home pages) */}
+                                {(!isHome || isScrolled) && (
                                     <div className="header-nav-item">
                                         <div className="header-nav-item__main">
                                             <Link
                                                 href="/properties?focus=search#property-search"
                                                 onClick={handleSearchClick}
-                                                className="header-nav-link header-nav-link--search"
+                                                className="header-mobile-search-btn"
                                                 aria-label="Search properties"
+                                                title="Search properties"
                                             >
-                                                <Search size={15} style={{ display: "inline-block", marginRight: "6px", verticalAlign: "-2px" }} />
-                                                <span>Search</span>
+                                                <Search size={20} strokeWidth={2.1} />
                                             </Link>
                                         </div>
                                     </div>
@@ -516,12 +516,13 @@ function Header({
 
                             {/* Mobile Header Actions (Right corner in logo row) */}
                             <div className="header-mobile-actions">
-                                {!isHome && (
+                                {(!isHome || isScrolled) && (
                                     <Link
                                         href="/properties?focus=search#property-search"
                                         onClick={handleSearchClick}
                                         className="header-mobile-search-btn"
                                         aria-label="Search properties"
+                                        title="Search properties"
                                     >
                                         <Search size={22} strokeWidth={2.1} />
                                     </Link>

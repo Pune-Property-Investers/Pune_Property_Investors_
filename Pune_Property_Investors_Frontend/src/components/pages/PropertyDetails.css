@@ -1469,8 +1469,8 @@
 .vtp-hero-viewport {
     position: relative;
     width: 100%;
-    height: min(72vh, 660px);
-    min-height: 484px;
+    height: min(76vh, 700px);
+    min-height: 524px;
     background: #0c1523;
     overflow: hidden;
 }
@@ -1994,8 +1994,8 @@
 }
 
 .vtp-stat-value {
-    font-size: 19px;
-    font-weight: 800;
+    font-size: 15px;
+    font-weight: 700;
     color: #0c1523;
     line-height: 1.2;
 }
@@ -2064,8 +2064,8 @@
 /* Responsive adjustments */
 @media (max-width: 640px) {
     .vtp-hero-viewport {
-        height: 60vh;
-        min-height: 418px;
+        height: 64vh;
+        min-height: 464px;
     }
 
     .vtp-hero-top-bar {
@@ -2081,6 +2081,7 @@
 
     .vtp-floating-card-wrapper {
         margin-top: -45px;
+        margin-bottom: 10px;
     }
 
     .vtp-hero-thumbs-bar {
@@ -2111,7 +2112,7 @@
     }
 
     .vtp-stat-value {
-        font-size: 16px;
+        font-size: 13px;
     }
 
     .vtp-stat-label {

@@ -727,23 +727,7 @@ function PropertyDetailsContent({ property }) {
                         </section>
                     </div>
 
-                    {/* 3. TABS BAR: Overview | Floor Plan | Amenities | Similar Property */}
-                    <nav className="vtp-tabs-bar" role="tablist" aria-label="Property sections">
-                        {PROPERTY_TABS.map((tab) => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeThemeTab === tab.id}
-                                className={`vtp-tab-btn ${activeThemeTab === tab.id ? "vtp-tab-btn--active" : ""}`}
-                                onClick={() => handleTabClick(tab.id)}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </nav>
-
-                    {/* 4. 3-COLUMN STATS ROW: Carpet Area | Possession | Property Price */}
+                    {/* 3. 3-COLUMN STATS ROW: Carpet Area | Possession | Property Price */}
                     <div className="vtp-stats-row">
                         <div className="vtp-stat-item">
                             <div className="vtp-stat-value">{displayCarpetArea}</div>
@@ -764,6 +748,22 @@ function PropertyDetailsContent({ property }) {
                             <div className="vtp-stat-label">Starting Price</div>
                         </div>
                     </div>
+
+                    {/* 4. TABS BAR: Overview | Floor Plan | Amenities | Similar Property */}
+                    <nav className="vtp-tabs-bar" role="tablist" aria-label="Property sections">
+                        {PROPERTY_TABS.map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={activeThemeTab === tab.id}
+                                className={`vtp-tab-btn ${activeThemeTab === tab.id ? "vtp-tab-btn--active" : ""}`}
+                                onClick={() => handleTabClick(tab.id)}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </nav>
 
                     {/* Overview Anchor: Project Specifications + About Property + Reels */}
                     <div id="overview" className="vtp-section-anchor">

@@ -146,21 +146,30 @@ function AdvertisementPopup({ customAds }) {
                 setHasScrolledBelowHero(true);
                 return;
             }
-            const heroThreshold = Math.max(320, Math.round(window.innerHeight * 0.55));
-            setHasScrolledBelowHero(window.scrollY >= heroThreshold);
+            const heroEl = document.querySelector(".hero-section, .hero-oyo");
+            if (heroEl) {
+                setHasScrolledBelowHero(heroEl.getBoundingClientRect().bottom <= 80);
+            } else {
+                const heroThreshold = Math.max(420, Math.round(window.innerHeight * 0.7));
+                setHasScrolledBelowHero(window.scrollY >= heroThreshold);
+            }
         };
 
         checkScroll();
         window.addEventListener("scroll", checkScroll, { passive: true });
-        return () => window.removeEventListener("scroll", checkScroll);
+        window.addEventListener("resize", checkScroll, { passive: true });
+        return () => {
+            window.removeEventListener("scroll", checkScroll);
+            window.removeEventListener("resize", checkScroll);
+        };
     }, []);
 
     useEffect(() => {
-        if (isDismissed || shortsList.length === 0) return;
-        if (popupConfig && popupConfig.isEnabled === false) return;
-        if (hasStayedDelay && hasScrolledBelowHero) {
-            setIsVisible(true);
+        if (isDismissed || shortsList.length === 0 || (popupConfig && popupConfig.isEnabled === false)) {
+            setIsVisible(false);
+            return;
         }
+        setIsVisible(Boolean(hasStayedDelay && hasScrolledBelowHero));
     }, [hasStayedDelay, hasScrolledBelowHero, isDismissed, shortsList.length, popupConfig]);
 
     if (isDismissed || !isVisible || shortsList.length === 0) {

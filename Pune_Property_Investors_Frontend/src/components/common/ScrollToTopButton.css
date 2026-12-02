@@ -51,7 +51,61 @@
     outline-offset: 4px;
 }
 
+.floating-call-btn {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border: 1.5px solid #d9b477;
+    border-radius: 50%;
+    background: #0E948A;
+    color: #ffffff;
+    font-size: 16px;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(14, 148, 138, 0.35);
+    transition:
+        bottom 0.25s ease,
+        transform 0.25s ease,
+        background 0.25s ease,
+        color 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.floating-call-btn.is-shifted {
+    bottom: 82px;
+}
+
+.floating-call-btn:hover {
+    transform: translateY(-3px);
+    background: #0b7a71;
+    border-color: #e2c18c;
+    color: #ffffff;
+}
+
+.floating-call-btn:focus-visible {
+    outline: 2px solid #d9b477;
+    outline-offset: 4px;
+}
+
 @media (max-width: 768px) {
+    .floating-call-btn {
+        right: 16px;
+        bottom: calc(88px + env(safe-area-inset-bottom, 16px));
+        width: 42px;
+        height: 42px;
+        font-size: 15px;
+    }
+
+    .floating-call-btn.is-shifted {
+        bottom: calc(140px + env(safe-area-inset-bottom, 16px));
+    }
+
     .scroll-to-top {
         right: 16px;
         bottom: calc(88px + env(safe-area-inset-bottom, 16px));
@@ -70,4 +124,3 @@
         transform: none;
     }
 }
-
