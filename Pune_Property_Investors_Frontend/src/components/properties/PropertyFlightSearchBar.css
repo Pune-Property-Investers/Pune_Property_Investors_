@@ -25,14 +25,15 @@
 .property-search-filter-wrapper--compact-rounded .property-search-bar-row {
     max-width: 520px;
     margin: 0 auto;
-    gap: 8px;
+    gap: 4px;
 }
 
 .property-search-filter-wrapper--compact-rounded .property-search-bar__back-btn,
 .property-search-filter-wrapper--compact-rounded .property-search-bar__back-btn:hover {
-    width: 36px;
+    width: 28px;
     height: 36px;
-    min-width: 36px;
+    min-width: 28px;
+    justify-content: flex-start;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
@@ -74,21 +75,21 @@
 .property-search-bar-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 4px;
     width: 100%;
 }
 
 .property-search-bar__back-btn {
-    width: 44px;
+    width: 30px;
     height: 44px;
-    min-width: 44px;
+    min-width: 30px;
     border-radius: 8px;
     background: transparent;
     border: none !important;
     box-shadow: none !important;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     color: #121816;
     cursor: pointer;
     flex-shrink: 0;
