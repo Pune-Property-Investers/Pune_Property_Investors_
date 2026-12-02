@@ -86,7 +86,7 @@
 
 .unit-toggle__btn--active {
     background: #ffffff;
-    color: #0e382f;
+    color: #0e948a;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
@@ -175,15 +175,15 @@
 }
 
 .floor-plans__filter-btn--active {
-    background: #0e382f;
-    border-color: #0e382f;
+    background: #0e948a;
+    border-color: #0e948a;
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(14, 56, 47, 0.25);
+    box-shadow: 0 4px 12px rgba(14, 148, 138, 0.25);
 }
 
 .floor-plans__filter-btn--active:hover {
-    background: #14493e;
-    border-color: #14493e;
+    background: #0e948a;
+    border-color: #0e948a;
     color: #ffffff;
 }
 
@@ -230,11 +230,11 @@
 }
 
 .scroll-arrow-btn:hover {
-    background: #0e382f;
-    border-color: #0e382f;
+    background: #0e948a;
+    border-color: #0e948a;
     color: #ffffff;
     transform: scale(1.05);
-    box-shadow: 0 4px 12px rgba(14, 56, 47, 0.2);
+    box-shadow: 0 4px 12px rgba(14, 148, 138, 0.2);
 }
 
 .scroll-arrow-btn:active {
@@ -341,7 +341,7 @@
 }
 
 .plan-badge--bhk {
-    background: #0e382f;
+    background: #0e948a;
     color: #ffffff;
 }
 
@@ -434,7 +434,7 @@
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 11px;
     font-weight: 700;
-    fill: #0e382f;
+    fill: #0e948a;
 }
 
 .svg-room-title--green {
@@ -460,7 +460,7 @@
     border-radius: 9999px;
     background: rgba(255, 255, 255, 0.94);
     border: 1px solid #ebd9c8;
-    color: #0e382f;
+    color: #0e948a;
     font-size: 10.5px;
     font-weight: 700;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -470,9 +470,9 @@
 }
 
 .floor-plan-card:hover .floor-plan-card__preview-chip {
-    background: #0e382f;
+    background: #0e948a;
     color: #ffffff;
-    border-color: #0e382f;
+    border-color: #0e948a;
 }
 
 /* -------------------------------------------------------------
@@ -494,7 +494,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #0e382f;
+    color: #c9a961;
 }
 
 .area-info__icon {
@@ -510,7 +510,7 @@
 .area-info__carpet strong {
     font-size: 13.5px;
     font-weight: 700;
-    color: #0e382f;
+    color: #c9a961;
 }
 
 .area-info__super {
@@ -543,7 +543,7 @@
 }
 
 .rooms-strip__icon {
-    color: #0e382f;
+    color: #0e948a;
     margin-right: 5px;
     flex-shrink: 0;
 }
@@ -593,7 +593,7 @@
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
     font-size: 17px;
     font-weight: 800;
-    color: #0e382f;
+    color: #c9a961;
     line-height: 1.1;
     white-space: nowrap;
 }
@@ -676,7 +676,7 @@
     gap: 5px;
     padding: 7px 12px;
     border-radius: 8px;
-    background: linear-gradient(135deg, #104238 0%, #082922 100%);
+    background: linear-gradient(135deg, #0e948a 0%, #0e948a 100%);
     border: 1px solid rgba(214, 179, 106, 0.45);
     color: #E8D5A3;
     font-family: var(--font-sans), Inter, sans-serif;
@@ -684,17 +684,17 @@
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(8, 41, 34, 0.25);
+    box-shadow: 0 2px 8px rgba(14, 148, 138, 0.25);
     transition: all 0.2s ease;
     white-space: nowrap;
 }
 
 .floor-plan-card__call-btn:hover {
-    background: linear-gradient(135deg, #165649 0%, #0c382f 100%);
+    background: linear-gradient(135deg, #0e948a 0%, #0e948a 100%);
     border-color: #E8D5A3;
     color: #ffffff;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(8, 41, 34, 0.35);
+    box-shadow: 0 4px 12px rgba(14, 148, 138, 0.35);
 }
 
 .floor-plan-card__call-btn:active {
@@ -756,7 +756,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 18px 24px;
-    background: #0e382f;
+    background: #0e948a;
     color: #ffffff;
     border-bottom: 1.5px solid rgba(214, 179, 106, 0.35);
 }
@@ -821,7 +821,7 @@
 .rooms-breakdown__title {
     font-size: 12.5px;
     font-weight: 700;
-    color: #0e382f;
+    color: #c9a961;
     text-transform: uppercase;
     letter-spacing: 0.8px;
     margin: 0 0 10px;
@@ -873,7 +873,7 @@
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
     font-size: 19px;
     font-weight: 800;
-    color: #0e382f;
+    color: #c9a961;
 }
 
 .modal__footer-carpet {
@@ -899,12 +899,12 @@
 }
 
 .modal__header--wa {
-    background: linear-gradient(135deg, #0e382f 0%, #0d4638 100%);
+    background: linear-gradient(135deg, #0e948a 0%, #0e948a 100%);
     border-bottom: 2px solid #25D366;
 }
 
 .modal__header--preview {
-    background: linear-gradient(135deg, #0b2f27 0%, #08241e 100%);
+    background: linear-gradient(135deg, #0e948a 0%, #0e948a 100%);
     border-bottom: 2px solid #C9A961;
 }
 
@@ -922,7 +922,7 @@
 
 .wa-modal__icon-wrap--gold {
     background: linear-gradient(135deg, #E8D5A3 0%, #C9A961 100%) !important;
-    color: #0b2f27 !important;
+    color: #0e948a !important;
     box-shadow: 0 2px 10px rgba(214, 179, 106, 0.45) !important;
 }
 
@@ -1001,7 +1001,7 @@
 }
 
 .plan-summary__bhk {
-    background: #0e382f;
+    background: #0e948a;
     color: #ffffff;
     font-size: 11px;
     font-weight: 700;
@@ -1031,7 +1031,7 @@
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
     font-size: 16px;
     font-weight: 800;
-    color: #0e382f;
+    color: #c9a961;
     white-space: nowrap;
 }
 
@@ -1127,7 +1127,7 @@
     font-family: var(--font-serif), Georgia, serif;
     font-size: 18px;
     font-weight: 700;
-    color: #0e382f;
+    color: #c9a961;
     margin: 0;
 }
 

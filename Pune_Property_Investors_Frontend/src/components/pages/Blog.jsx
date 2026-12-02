@@ -936,7 +936,7 @@ export default function Blog() {
                             </p>
                             <div className="dream-modal-actions">
                                 <a
-                                    href="https://api.whatsapp.com/send?phone=917398174444&text=Hello,%20I%20would%20like%20to%20schedule%20a%20private%20tour%20for%20this%20estate."
+                                    href="https://api.whatsapp.com/send?phone=917019707070&text=Hello,%20I%20would%20like%20to%20schedule%20a%20private%20tour%20for%20this%20estate."
                                     target="_blank"
                                     rel="noreferrer"
                                     className="dream-modal-wa-btn"

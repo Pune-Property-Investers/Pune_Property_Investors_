@@ -866,7 +866,7 @@ function Header({
 
                 {/* 3. WhatsApp */}
                 <a
-                    href="https://wa.me/917398174444?text=Hello%20Pune%20Property%20Investors%2C%20I%20would%20like%20to%20know%20more%20about%20your%20properties."
+                    href="https://wa.me/917019707070?text=Hello%20Pune%20Property%20Investors%2C%20I%20would%20like%20to%20know%20more%20about%20your%20properties."
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => {

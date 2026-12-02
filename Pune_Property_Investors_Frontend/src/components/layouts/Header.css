@@ -459,25 +459,26 @@
     justify-content: center;
     width: 38px;
     height: 38px;
-    background: #0E948A !important;
-    border: 1.5px solid #d9b477 !important;
+    background: transparent !important;
+    border: none !important;
     outline: none !important;
-    box-shadow: 0 4px 14px rgba(14, 148, 138, 0.35) !important;
+    box-shadow: none !important;
     border-radius: 50% !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     color: #ffffff !important;
     text-decoration: none;
     cursor: pointer;
-    transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    transition: transform 0.2s ease, opacity 0.2s ease;
     flex-shrink: 0;
     -webkit-tap-highlight-color: transparent;
 }
 
 .header-mobile-search-btn:hover {
-    background: #0b7a71 !important;
-    border-color: #e2c18c !important;
+    background: transparent !important;
+    border: none !important;
     color: #ffffff !important;
+    opacity: 0.85;
     transform: scale(1.08);
 }
 
@@ -486,9 +487,9 @@
 }
 
 .site-header--scrolled .header-mobile-search-btn {
-    background: #0E948A !important;
-    border: 1.5px solid #d9b477 !important;
-    box-shadow: 0 4px 14px rgba(14, 148, 138, 0.35) !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     color: #ffffff !important;
 }
 
@@ -741,7 +742,7 @@
 
 .mobile-drawer__link:hover,
 .mobile-drawer__link:active {
-    color: #0f3d2e;
+    color: #0e948a;
     transform: translateX(2px);
 }
 
@@ -764,7 +765,7 @@
 }
 
 .mobile-drawer__link-title:hover {
-    color: #0f3d2e;
+    color: #0e948a;
 }
 
 .mobile-drawer__dropdown-trigger {
@@ -790,7 +791,7 @@
 
 .mobile-drawer__chevron--rotated {
     transform: rotate(180deg);
-    color: #0f3d2e;
+    color: #0e948a;
 }
 
 .mobile-drawer__submenu {
@@ -832,7 +833,7 @@
 
 .mobile-drawer__sublink:hover {
     background: #ffffff;
-    color: #0f3d2e;
+    color: #0e948a;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
@@ -847,7 +848,7 @@
 
 .mobile-drawer__link:hover .mobile-drawer__arrow {
     transform: translateX(3px);
-    color: #0f3d2e;
+    color: #0e948a;
 }
 
 /* Thin Section Divider */
@@ -929,15 +930,15 @@
 
 /* Deep Forest Green Pill Button */
 .mobile-drawer__btn--search {
-    background: #0f3d2e;
+    background: #0e948a;
     color: #ffffff;
     border: none;
-    box-shadow: 0 4px 14px rgba(15, 61, 46, 0.25);
+    box-shadow: 0 4px 14px rgba(14, 148, 138, 0.25);
 }
 
 .mobile-drawer__btn--search:hover {
-    background: #09281e;
-    box-shadow: 0 6px 18px rgba(15, 61, 46, 0.35);
+    background: #0e948a;
+    box-shadow: 0 6px 18px rgba(14, 148, 138, 0.35);
 }
 
 .mobile-drawer__caption {

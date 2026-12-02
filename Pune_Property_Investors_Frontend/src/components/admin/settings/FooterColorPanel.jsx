@@ -10,7 +10,7 @@ const PRESET_SWATCHES = [
     { name: "Slate Steel", color: "#475569" },
     { name: "Royal Charcoal", color: "#18181b" },
     { name: "Deep Emerald", color: "#064e3b" },
-    { name: "Forest Teal", color: "#0f3d3e" },
+    { name: "Forest Teal", color: "#0e948a" },
     { name: "Imperial Plum", color: "#2e1065" },
     { name: "Rich Espresso", color: "#2c1810" },
     { name: "Burgundy Wine", color: "#4c0519" },

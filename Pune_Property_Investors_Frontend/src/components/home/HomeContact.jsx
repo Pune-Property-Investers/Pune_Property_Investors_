@@ -16,7 +16,7 @@ import { contactSettingService } from "../../services/contactSetting.service";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./HomeContact.css";
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VILLA_BG_IMAGE = `${BASE_PATH}/images/luxury-villa-bg.jpg`;
 
@@ -49,8 +49,9 @@ export default function HomeContact({ previewData }) {
         dbContact?.cardSubtitle ||
         "Complete the form and get a personalized list of verified properties within 24 hours.";
     const officeLocation = previewData?.officeLocation || dbContact?.officeLocation || "Gera Imperium Alpha, Kharadi";
-    const phoneNumber = previewData?.phoneNumber || dbContact?.phoneNumber || "+91 73981 74444";
-    const whatsappNum = (previewData?.whatsappNumber || dbContact?.whatsappNumber || WHATSAPP_NUMBER).replace(/\D/g, "");
+    const phoneNumber = previewData?.phoneNumber || dbContact?.phoneNumber || "+91 70197 07070 / +91 73981 74444";
+    const rawWa = (previewData?.whatsappNumber || dbContact?.whatsappNumber || WHATSAPP_NUMBER).replace(/\D/g, "");
+    const whatsappNum = rawWa === "917398174444" || !rawWa ? WHATSAPP_NUMBER : rawWa;
     const bgImage = previewData?.backgroundImage || dbContact?.backgroundImage || VILLA_BG_IMAGE;
 
     const [formData, setFormData] = useState({
