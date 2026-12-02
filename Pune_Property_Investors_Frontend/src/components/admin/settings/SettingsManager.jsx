@@ -16,6 +16,17 @@ const SETTINGS_TABS = [
     { key: "password", label: "Change Password", icon: Shield },
 ];
 
+const FOOTER_COLOR_PRESETS = [
+    { name: "Sapphire Ocean (Default)", color: "#1b4263" },
+    { name: "Midnight Navy", color: "#0f172a" },
+    { name: "Royal Charcoal", color: "#18181b" },
+    { name: "Deep Emerald", color: "#064e3b" },
+    { name: "Forest Teal", color: "#0f3d3e" },
+    { name: "Imperial Plum", color: "#2e1065" },
+    { name: "Rich Espresso", color: "#2c1810" },
+    { name: "Burgundy Wine", color: "#4c0519" },
+];
+
 export default function SettingsManager() {
     const { showToast } = useToast();
     const { user, setUser } = useAdminAuth();
@@ -64,6 +75,9 @@ export default function SettingsManager() {
             const updated = await settingsService.updateSection(sectionKey, payload);
             if (sectionKey === "profile") {
                 setUser((prev) => ({ ...(prev || {}), ...updated }));
+            }
+            if (sectionKey === "website" && typeof window !== "undefined") {
+                window.dispatchEvent(new CustomEvent("ppi:settings-updated", { detail: updated }));
             }
             showToast(`${label} saved successfully`, "success");
         } catch (err) {
@@ -269,6 +283,144 @@ export default function SettingsManager() {
                                         value={website.youtubeUrl || ""}
                                         onChange={(e) => setWebsite((p) => ({ ...p, youtubeUrl: e.target.value }))}
                                     />
+                                </div>
+
+                                <div className="admin-field admin-field--full" style={{ marginTop: 8 }}>
+                                    <label className="admin-label">Footer Background Color</label>
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            flexWrap: "wrap",
+                                            gap: 10,
+                                            marginBottom: 12,
+                                        }}
+                                    >
+                                        {FOOTER_COLOR_PRESETS.map((preset) => {
+                                            const currentColor = (website.footerBgColor || "#1b4263").toLowerCase();
+                                            const isSelected = currentColor === preset.color.toLowerCase();
+                                            return (
+                                                <button
+                                                    key={preset.color}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setWebsite((p) => ({ ...p, footerBgColor: preset.color }))
+                                                    }
+                                                    title={`${preset.name} (${preset.color})`}
+                                                    style={{
+                                                        display: "inline-flex",
+                                                        alignItems: "center",
+                                                        gap: 8,
+                                                        padding: "7px 12px",
+                                                        borderRadius: 10,
+                                                        border: isSelected
+                                                            ? "2px solid #d4af37"
+                                                            : "1px solid rgba(255,255,255,0.14)",
+                                                        background: isSelected
+                                                            ? "rgba(212, 175, 55, 0.14)"
+                                                            : "rgba(15, 23, 42, 0.45)",
+                                                        color: "#f8fafc",
+                                                        fontSize: "0.82rem",
+                                                        fontWeight: isSelected ? 600 : 500,
+                                                        cursor: "pointer",
+                                                    }}
+                                                >
+                                                    <span
+                                                        style={{
+                                                            width: 18,
+                                                            height: 18,
+                                                            borderRadius: 6,
+                                                            background: preset.color,
+                                                            border: "1px solid rgba(255,255,255,0.35)",
+                                                            flexShrink: 0,
+                                                        }}
+                                                    />
+                                                    <span>{preset.name}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: 12,
+                                            flexWrap: "wrap",
+                                        }}
+                                    >
+                                        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                                            <input
+                                                type="color"
+                                                aria-label="Custom footer background color picker"
+                                                value={
+                                                    /^#[0-9a-fA-F]{6}$/.test((website.footerBgColor || "").trim())
+                                                        ? website.footerBgColor.trim()
+                                                        : "#1b4263"
+                                                }
+                                                onChange={(e) =>
+                                                    setWebsite((p) => ({ ...p, footerBgColor: e.target.value }))
+                                                }
+                                                style={{
+                                                    width: 40,
+                                                    height: 36,
+                                                    padding: 2,
+                                                    borderRadius: 8,
+                                                    border: "1px solid rgba(255,255,255,0.2)",
+                                                    background: "transparent",
+                                                    cursor: "pointer",
+                                                }}
+                                            />
+                                            <input
+                                                type="text"
+                                                className="admin-input"
+                                                style={{ width: 220 }}
+                                                placeholder="Any color code (#hex, rgb, gradient)"
+                                                aria-label="Enter any footer color code"
+                                                value={website.footerBgColor ?? "#1b4263"}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    const normalized = /^[0-9a-fA-F]{6}$/.test(val.trim())
+                                                        ? `#${val.trim()}`
+                                                        : val;
+                                                    setWebsite((p) => ({ ...p, footerBgColor: normalized }));
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn--outline"
+                                                style={{ padding: "7px 10px", fontSize: "0.78rem" }}
+                                                onClick={() =>
+                                                    setWebsite((p) => ({ ...p, footerBgColor: "#1b4263" }))
+                                                }
+                                            >
+                                                Reset
+                                            </button>
+                                        </div>
+
+                                        <div
+                                            style={{
+                                                flex: 1,
+                                                minWidth: 220,
+                                                padding: "10px 14px",
+                                                borderRadius: 10,
+                                                background: (website.footerBgColor || "").trim() || "#1b4263",
+                                                border: "1px solid rgba(217, 180, 119, 0.45)",
+                                                color: "#f1f7fc",
+                                                fontSize: "0.82rem",
+                                                display: "flex",
+                                                alignItems: "center",
+                                                justifyContent: "space-between",
+                                            }}
+                                        >
+                                            <span>Live Footer Preview — Pune Property Investor</span>
+                                            <span style={{ color: "#e5c285", fontWeight: 600 }}>
+                                                {(website.footerBgColor || "").trim() || "#1b4263"}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <p style={{ fontSize: "0.76rem", color: "#94a3b8", margin: "6px 0 0" }}>
+                                        Enter any valid CSS color code (e.g. <code>#0f172a</code>, <code>rgb(15, 23, 42)</code>, or <code>linear-gradient(135deg, #0f172a, #1b4263)</code>) or pick a preset above, then click Save Website Settings.
+                                    </p>
                                 </div>
                             </div>
                             <button type="submit" className="admin-btn admin-btn--gold" disabled={saving}>
