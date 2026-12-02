@@ -9,7 +9,8 @@ import DataTable from "../common/DataTable";
 import AdminModal from "../common/AdminModal";
 import ConfirmModal from "../common/ConfirmModal";
 import SectionSyncBar from "../common/SectionSyncBar";
-import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
+import ImageUploader from "../content/ImageUploader";
+import { LOCAL_DEVELOPER_LOGOS, resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
 
 const EMPTY_DEVELOPER = {
     name: "",
@@ -130,26 +131,32 @@ export default function DevelopersManager() {
         {
             key: "name",
             label: "Developer",
-            render: (row) => (
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                    {(row.logo || row.logoUrl) ? (
-                        <img
-                            src={resolveAssetUrl(row.logo || row.logoUrl)}
-                            alt={row.name}
-                            className="admin-thumb"
-                            style={{ objectFit: "contain", background: "#fff", padding: 3 }}
-                        />
-                    ) : (
-                        <div className="admin-thumb" style={{ display: "grid", placeItems: "center", color: "#94a3b8" }}>
-                            <Building2 size={16} />
+            render: (row) => {
+                const resolvedLogo = resolveDeveloperLogoUrl(row.logo || row.logoUrl, row.name);
+                return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        {resolvedLogo ? (
+                            <img
+                                src={resolvedLogo}
+                                alt={row.name}
+                                className="admin-thumb"
+                                style={{ objectFit: "contain", background: "#fff", padding: 3 }}
+                                onError={(e) => {
+                                    e.currentTarget.style.display = "none";
+                                }}
+                            />
+                        ) : (
+                            <div className="admin-thumb" style={{ display: "grid", placeItems: "center", color: "#94a3b8" }}>
+                                <Building2 size={16} />
+                            </div>
+                        )}
+                        <div>
+                            <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.name}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>{row.domain || row.website || "—"}</div>
                         </div>
-                    )}
-                    <div>
-                        <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.name}</div>
-                        <div style={{ fontSize: 12, color: "#64748b" }}>{row.domain || row.website || "—"}</div>
                     </div>
-                </div>
-            ),
+                );
+            },
         },
         {
             key: "contact",
@@ -210,7 +217,26 @@ export default function DevelopersManager() {
         <div>
             <div className="admin-page-header">
                 <div>
-                    <h1 className="admin-page-title">Developer Management</h1>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <h1 className="admin-page-title" style={{ margin: 0 }}>Developer Management</h1>
+                        <span
+                            style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 6,
+                                padding: "4px 12px",
+                                borderRadius: 999,
+                                fontSize: "0.78rem",
+                                fontWeight: 700,
+                                background: "rgba(212, 175, 55, 0.16)",
+                                color: "#facc15",
+                                border: "1px solid rgba(212, 175, 55, 0.35)",
+                            }}
+                        >
+                            <Building2 size={13} />
+                            Total Developers: {developers.length}
+                        </span>
+                    </div>
                     <p className="admin-page-subtitle">
                         Manage real-estate builder partners, brand logos, contact details, and linked project counts.
                     </p>
@@ -220,6 +246,40 @@ export default function DevelopersManager() {
                     <button type="button" className="admin-btn admin-btn--gold" onClick={openCreate}>
                         <Plus size={16} /> Add Developer
                     </button>
+                </div>
+            </div>
+
+            <div
+                style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+                    gap: 12,
+                    marginBottom: 16,
+                }}
+            >
+                <div className="admin-card" style={{ padding: "12px 16px" }}>
+                    <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: 0.8, color: "#94a3b8", fontWeight: 600 }}>
+                        Overall Developers
+                    </div>
+                    <div style={{ fontSize: "1.45rem", fontWeight: 700, color: "#f8fafc", marginTop: 2 }}>
+                        {developers.length}
+                    </div>
+                </div>
+                <div className="admin-card" style={{ padding: "12px 16px" }}>
+                    <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: 0.8, color: "#94a3b8", fontWeight: 600 }}>
+                        With Brand Logos
+                    </div>
+                    <div style={{ fontSize: "1.45rem", fontWeight: 700, color: "#34d399", marginTop: 2 }}>
+                        {developers.filter((d) => Boolean(resolveDeveloperLogoUrl(d.logo || d.logoUrl, d.name))).length}
+                    </div>
+                </div>
+                <div className="admin-card" style={{ padding: "12px 16px" }}>
+                    <div style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: 0.8, color: "#94a3b8", fontWeight: 600 }}>
+                        Showing Now
+                    </div>
+                    <div style={{ fontSize: "1.45rem", fontWeight: 700, color: "#60a5fa", marginTop: 2 }}>
+                        {filteredDevelopers.length}
+                    </div>
                 </div>
             </div>
 
@@ -314,6 +374,85 @@ export default function DevelopersManager() {
                         value={form.logo}
                         onChange={(val) => setForm((p) => ({ ...p, logo: val }))}
                     />
+
+                    <div className="admin-field" style={{ marginTop: 10 }}>
+                        <label className="admin-label">Quick Pick from /logos/ Folder</label>
+                        <div
+                            style={{
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))",
+                                gap: 8,
+                                maxHeight: 190,
+                                overflowY: "auto",
+                                padding: 8,
+                                borderRadius: 10,
+                                background: "rgba(15, 23, 42, 0.45)",
+                                border: "1px solid rgba(255, 255, 255, 0.1)",
+                            }}
+                        >
+                            {LOCAL_DEVELOPER_LOGOS.map((item) => {
+                                const logoPath = `/logos/${encodeURIComponent(item.file)}`;
+                                const rawPath = `/logos/${item.file}`;
+                                const isSelected = form.logo === logoPath || form.logo === rawPath;
+                                return (
+                                    <button
+                                        key={item.file}
+                                        type="button"
+                                        onClick={() =>
+                                            setForm((p) => ({
+                                                ...p,
+                                                logo: rawPath,
+                                                name: p.name ? p.name : item.name,
+                                            }))
+                                        }
+                                        title={`Use ${item.name} (${rawPath})`}
+                                        style={{
+                                            display: "flex",
+                                            flexDirection: "column",
+                                            alignItems: "center",
+                                            gap: 5,
+                                            padding: 6,
+                                            borderRadius: 8,
+                                            border: isSelected
+                                                ? "2px solid #d4af37"
+                                                : "1px solid rgba(255, 255, 255, 0.12)",
+                                            background: isSelected
+                                                ? "rgba(212, 175, 55, 0.14)"
+                                                : "rgba(255, 255, 255, 0.04)",
+                                            cursor: "pointer",
+                                            color: "#e2e8f0",
+                                        }}
+                                    >
+                                        <img
+                                            src={resolveDeveloperLogoUrl(rawPath, item.name)}
+                                            alt={item.name}
+                                            style={{
+                                                width: "100%",
+                                                height: 36,
+                                                objectFit: "contain",
+                                                background: "#ffffff",
+                                                borderRadius: 5,
+                                                padding: 3,
+                                            }}
+                                        />
+                                        <span
+                                            style={{
+                                                fontSize: "0.68rem",
+                                                lineHeight: 1.15,
+                                                textAlign: "center",
+                                                whiteSpace: "nowrap",
+                                                overflow: "hidden",
+                                                textOverflow: "ellipsis",
+                                                width: "100%",
+                                            }}
+                                        >
+                                            {item.name}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
 
                     <div className="admin-field">
                         <label className="admin-label">About Developer</label>
