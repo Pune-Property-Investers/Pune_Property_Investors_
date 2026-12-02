@@ -1,7 +1,12 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import ScrollToTopButton from "../common/ScrollToTopButton";
 import FestivalOfferPopup from "../common/FestivalOfferPopup";
+import { settingsService } from "../../services/settings.service";
+import { isBackendConfigured } from "../../services/api";
 import {
     FaFacebookF,
     FaInstagram,
@@ -74,11 +79,64 @@ const offices = [
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
+function normalizeFooterColor(value) {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    if (!trimmed || /[;{}<>]/.test(trimmed)) return null;
+    if (/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$|^[0-9a-fA-F]{8}$/.test(trimmed)) {
+        return `#${trimmed}`;
+    }
+    if (
+        /^#[0-9a-fA-F]{3,8}$/.test(trimmed) ||
+        /^(rgb|rgba|hsl|hsla)\([^)]+\)$/i.test(trimmed) ||
+        /^(linear|radial)-gradient\([^)]+\)$/i.test(trimmed) ||
+        /^[a-zA-Z]{3,24}$/.test(trimmed)
+    ) {
+        return trimmed;
+    }
+    return null;
+}
+
 function Footer() {
     const currentYear = new Date().getFullYear();
+    const [footerBgColor, setFooterBgColor] = useState("#1b4263");
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const loadFooterTheme = async () => {
+            if (!isBackendConfigured()) return;
+            try {
+                const data = await settingsService.getSettings();
+                const validColor = normalizeFooterColor(data?.website?.footerBgColor);
+                if (isMounted && validColor) {
+                    setFooterBgColor(validColor);
+                }
+            } catch {
+                // Keep default #1b4263 if settings endpoint is unavailable
+            }
+        };
+
+        loadFooterTheme();
+
+        const handleSettingsUpdated = (e) => {
+            const validColor = normalizeFooterColor(e?.detail?.footerBgColor);
+            if (validColor) {
+                setFooterBgColor(validColor);
+            } else {
+                loadFooterTheme();
+            }
+        };
+
+        window.addEventListener("ppi:settings-updated", handleSettingsUpdated);
+        return () => {
+            isMounted = false;
+            window.removeEventListener("ppi:settings-updated", handleSettingsUpdated);
+        };
+    }, []);
 
     return (
-        <footer className="site-footer">
+        <footer className="site-footer" style={{ "--footer-bg": footerBgColor }}>
             <div className="footer-main">
                 <div className="footer-container">
 

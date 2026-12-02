@@ -3,13 +3,15 @@
    ========================================================================== */
 
 .site-footer {
+    --footer-bg: #1b4263;
     position: relative;
     width: 100%;
     overflow: hidden;
-    background: #1b4263;
+    background: var(--footer-bg);
     color: #f1f7fc;
     font-family: var(--font-sans);
     border-top: 1px solid rgba(217, 180, 119, 0.3);
+    transition: background-color 0.25s ease;
 }
 
 .footer-main {
@@ -21,7 +23,7 @@
         radial-gradient(circle at 90% 85%,
             rgba(72, 148, 204, 0.16),
             transparent 35%),
-        #1b4263;
+        var(--footer-bg);
 }
 
 .footer-container {
@@ -411,7 +413,7 @@
 
     .footer-bottom {
         border-top: 1px solid rgba(255, 255, 255, 0.12);
-        background: #14334d;
+        background: rgba(0, 0, 0, 0.22);
     }
 
     .footer-bottom__container {
