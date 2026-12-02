@@ -749,11 +749,11 @@ function Header({
                                 <defs>
                                     <linearGradient id="ppi-notch-rim-glow" x1="0" y1="0" x2="1" y2="0">
                                         <stop offset="0%" stopColor="transparent" />
-                                        <stop offset="14%" stopColor="rgba(214, 179, 106, 0.4)" />
+                                        <stop offset="14%" stopColor="rgba(212, 175, 55, 0.45)" />
                                         <stop offset="30%" stopColor="#F5D78E" />
-                                        <stop offset="50%" stopColor="#FFF1C2" />
+                                        <stop offset="50%" stopColor="#D4AF37" />
                                         <stop offset="70%" stopColor="#F5D78E" />
-                                        <stop offset="86%" stopColor="rgba(214, 179, 106, 0.4)" />
+                                        <stop offset="86%" stopColor="rgba(212, 175, 55, 0.45)" />
                                         <stop offset="100%" stopColor="transparent" />
                                     </linearGradient>
                                 </defs>
@@ -762,7 +762,7 @@ function Header({
                                     d="M 1,0 C 2.5,0 3.5,0.4 4.3,1.2 A 30 30 0 0 0 63.7,1.2 C 64.5,0.4 65.5,0 67,0"
                                     fill="none"
                                     stroke="url(#ppi-notch-rim-glow)"
-                                    strokeWidth="2"
+                                    strokeWidth="2.8"
                                     strokeLinecap="round"
                                 />
                             </svg>

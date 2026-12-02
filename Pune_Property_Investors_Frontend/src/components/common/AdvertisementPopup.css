@@ -4,11 +4,11 @@
 
 .ad-shorts-popup {
     position: fixed;
-    right: 18px;
-    bottom: 18px;
-    width: 136px;
-    height: 210px;
-    border-radius: 14px;
+    right: 16px;
+    bottom: 16px;
+    width: 112px;
+    height: 172px;
+    border-radius: 12px;
     overflow: hidden;
     background: #000000;
     border: 1px solid rgba(196, 152, 102, 0.45);
@@ -65,8 +65,8 @@
 
 .ad-shorts-popup__btn {
     pointer-events: auto;
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.25);
     background: rgba(14, 11, 9, 0.7);
@@ -95,21 +95,21 @@
 /* Mobile Screens */
 @media (max-width: 768px) {
     .ad-shorts-popup {
-        right: 12px;
+        right: 10px;
         bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-        width: 108px;
-        height: 168px;
-        border-radius: 12px;
+        width: 88px;
+        height: 136px;
+        border-radius: 10px;
     }
 
     .ad-shorts-popup__controls {
-        top: 6px;
-        left: 6px;
-        right: 6px;
+        top: 5px;
+        left: 5px;
+        right: 5px;
     }
 
     .ad-shorts-popup__btn {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
     }
 }

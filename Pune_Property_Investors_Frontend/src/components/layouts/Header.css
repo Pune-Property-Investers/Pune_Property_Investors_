@@ -1051,18 +1051,19 @@
 
     .mobile-bottom-nav {
         position: fixed;
-        bottom: max(14px, env(safe-area-inset-bottom, 14px));
-        left: 50%;
-        transform: translate(-50%, calc(100% + 24px));
-        width: calc(100% - 24px);
-        max-width: 390px;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        transform: translateY(calc(100% + 24px));
+        width: 100%;
+        max-width: 100%;
         min-height: 64px;
-        height: 64px;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
         z-index: 999;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0 4px;
+        padding: 0 8px env(safe-area-inset-bottom, 0px);
         box-sizing: border-box;
 
         background: transparent;
@@ -1078,21 +1079,21 @@
 
     /* Floating Pill Appears when scrolled or on /shorts */
     .mobile-bottom-nav--visible {
-        transform: translate(-50%, 0);
+        transform: translateY(0);
         opacity: 1;
         pointer-events: auto;
     }
 
     /* -------------------------------------------------------------
        1. BASE PILL BAR BOUNDARY & BACKGROUND
-       - Website matching rich deep emerald green gradient
-       - Luxury champagne-gold border & backdrop blur
+       - Clean White surface stuck to bottom
+       - Turquoise accent border & subtle top elevation shadow
        - Boundary overflow:hidden guarantees the notch rim never bleeds outside
        ------------------------------------------------------------- */
     .mobile-bottom-nav__pill-boundary {
         position: absolute;
         inset: 0;
-        border-radius: 32px;
+        border-radius: 20px 20px 0 0;
         overflow: hidden;
         pointer-events: none;
         z-index: 1;
@@ -1101,16 +1102,15 @@
     .mobile-bottom-nav__bar-bg {
         position: absolute;
         inset: 0;
-        border-radius: 32px;
-        background: linear-gradient(180deg, rgba(24, 68, 61, 0.98) 0%, rgba(14, 43, 38, 0.98) 100%);
-        border: 1.2px solid rgba(214, 179, 106, 0.35);
+        border-radius: 20px 20px 0 0;
+        background: rgba(255, 255, 255, 0.98);
+        border: 2.5px solid #D4AF37;
+        border-bottom: none;
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         box-shadow:
-            0 16px 40px rgba(0, 0, 0, 0.72),
-            0 4px 14px rgba(0, 0, 0, 0.5),
-            inset 0 1px 1px rgba(255, 255, 255, 0.16),
-            inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+            0 -10px 30px rgba(15, 23, 42, 0.12),
+            0 -3px 14px rgba(212, 175, 55, 0.3);
         pointer-events: none;
         z-index: 0;
 
@@ -1165,7 +1165,7 @@
         height: 100%;
         overflow: visible;
         display: block;
-        filter: drop-shadow(0 2px 6px rgba(214, 179, 106, 0.35));
+        filter: drop-shadow(0 2px 6px rgba(212, 175, 55, 0.4));
     }
 
     /* Circular Popped-Up Active Bubble */
@@ -1177,12 +1177,11 @@
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #F5D78E 0%, #D8B56C 50%, #B88E3E 100%);
-        border: 2px solid rgba(214, 179, 106, 0.85);
+        background: linear-gradient(135deg, #2dd4bf 0%, #0E948A 55%, #0b7a71 100%);
+        border: 2.5px solid #D4AF37;
         box-shadow:
-            0 10px 24px rgba(0, 0, 0, 0.65),
-            0 0 18px rgba(216, 181, 108, 0.42),
-            inset 0 1px 2px rgba(255, 255, 255, 0.75);
+            0 8px 20px rgba(14, 148, 138, 0.32),
+            0 0 12px rgba(212, 175, 55, 0.35);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1191,13 +1190,13 @@
     }
 
     .mobile-bottom-nav__bubble-icon {
-        color: #0c2420;
+        color: #ffffff;
         animation: ppi-bubble-icon-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .mobile-bottom-nav__bubble-icon--wa {
-        color: #084923 !important;
-        fill: #084923 !important;
+        color: #ffffff !important;
+        fill: #ffffff !important;
     }
 
     @keyframes ppi-bubble-pop {
@@ -1275,8 +1274,8 @@
     .mobile-bottom-nav__icon {
         width: 18px;
         height: 18px;
-        color: #F5F3EE;
-        opacity: 0.88;
+        color: #0E948A;
+        opacity: 0.92;
         stroke: currentColor;
         transition: all 0.22s ease;
     }
@@ -1284,12 +1283,12 @@
     /* Labels */
     .mobile-bottom-nav__label {
         font-family: var(--font-sans), Inter, -apple-system, sans-serif;
-        font-size: 8.5px;
-        font-weight: 500;
+        font-size: 12px;
+        font-weight: 600;
         letter-spacing: 0.12px;
         line-height: 1.1;
         margin-top: 2px;
-        color: rgba(245, 243, 238, 0.78);
+        color: #111827;
         white-space: nowrap;
         transition: color 0.22s ease,
             font-weight 0.22s ease;
@@ -1302,7 +1301,7 @@
         height: 3.5px;
         border-radius: 50%;
         background: #0E948A;
-        box-shadow: 0 0 5px #E8D5A3;
+        box-shadow: 0 0 5px rgba(14, 148, 138, 0.45);
         margin-top: 1px;
         opacity: 0;
         transform: scale(0);
@@ -1314,12 +1313,12 @@
     @media (hover: hover) {
         .mobile-bottom-nav__item:hover .mobile-bottom-nav__icon {
             opacity: 1;
-            color: #ffffff;
-            filter: drop-shadow(0 0 6px rgba(214, 179, 106, 0.45));
+            color: #0b7a71;
+            filter: drop-shadow(0 0 6px rgba(14, 148, 138, 0.25));
         }
 
         .mobile-bottom-nav__item:hover .mobile-bottom-nav__label {
-            color: #F5F3EE;
+            color: #000000;
         }
     }
 
@@ -1337,9 +1336,9 @@
     }
 
     .mobile-bottom-nav__item--active .mobile-bottom-nav__label {
-        color: #E8D5A3;
-        font-weight: 600;
-        font-size: 8.5px;
+        color: #000000;
+        font-weight: 700;
+        font-size: 12px;
         letter-spacing: 0.2px;
         position: absolute;
         bottom: 8px;
@@ -1367,14 +1366,14 @@
     }
 
     .mobile-bottom-nav__item--wa .mobile-bottom-nav__label--wa {
-        color: #25D366 !important;
-        font-weight: 500;
+        color: #111827 !important;
+        font-weight: 600;
     }
 
     .mobile-bottom-nav__item--wa.mobile-bottom-nav__item--active .mobile-bottom-nav__label--wa {
-        color: #25D366 !important;
-        font-weight: 600;
-        font-size: 8.5px;
+        color: #000000 !important;
+        font-weight: 700;
+        font-size: 12px;
         letter-spacing: 0.2px;
         position: absolute;
         bottom: 8px;
@@ -1400,19 +1399,19 @@
 /* Extra Compact screens */
 @media (max-width: 360px) {
     .mobile-bottom-nav {
-        width: calc(100% - 16px);
-        height: 56px;
+        width: 100%;
+        height: calc(56px + env(safe-area-inset-bottom, 0px));
         min-height: 56px;
-        max-width: 330px;
-        bottom: max(10px, env(safe-area-inset-bottom, 10px));
+        max-width: 100%;
+        bottom: 0;
     }
 
     .mobile-bottom-nav__pill-boundary {
-        border-radius: 28px;
+        border-radius: 18px 18px 0 0;
     }
 
     .mobile-bottom-nav__bar-bg {
-        border-radius: 28px;
+        border-radius: 18px 18px 0 0;
         -webkit-mask-image: radial-gradient(circle 26px at var(--active-pct, 12.5%) 4px, transparent 0, transparent 25.5px, #000 26.5px);
         mask-image: radial-gradient(circle 26px at var(--active-pct, 12.5%) 4px, transparent 0, transparent 25.5px, #000 26.5px);
     }
@@ -1429,13 +1428,13 @@
     }
 
     .mobile-bottom-nav__label {
-        font-size: 7.5px;
+        font-size: 11px;
     }
 
     .mobile-bottom-nav__item--active .mobile-bottom-nav__label,
     .mobile-bottom-nav__item--wa.mobile-bottom-nav__item--active .mobile-bottom-nav__label--wa {
         bottom: 6px;
-        font-size: 8px;
+        font-size: 11px;
     }
 }
 
