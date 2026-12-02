@@ -154,7 +154,7 @@
     align-items: center;
     justify-content: flex-start;
     gap: 6px;
-    padding: 5px;
+    padding: 5px 10px;
     margin: 0 auto 22px auto;
     background: rgba(10, 8, 7, 0.56);
     border: 1px solid rgba(255, 255, 255, 0.22);
@@ -182,11 +182,12 @@
 }
 
 .hero-oyo-tab {
-    padding: 9px 20px;
+    position: relative;
+    padding: 9px 18px;
     border-radius: 9999px;
     border: none;
     background: transparent;
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.88);
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 14.5px;
     font-weight: 600;
@@ -204,13 +205,25 @@
 
 .hero-oyo-tab:hover {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.1);
 }
 
 .hero-oyo-tab--active {
-    background: #ffffff !important;
-    color: #111827 !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    background: transparent !important;
+    color: #ffffff !important;
+    box-shadow: none;
+}
+
+.hero-oyo-tab--active::after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 3px;
+    height: 2.5px;
+    border-radius: 9999px;
+    background: #14B8A6;
+    box-shadow: 0 0 8px rgba(20, 184, 166, 0.65);
 }
 
 /* --------------------------------------------------------------------------
@@ -670,7 +683,7 @@
         justify-content: flex-start;
         align-items: center;
         gap: 6px;
-        padding: 5px 6px;
+        padding: 5px 10px;
         margin: 0 auto 14px auto;
         overflow-x: auto;
         overflow-y: hidden;
@@ -936,7 +949,7 @@
 
     .hero-oyo-tabs {
         gap: 4px;
-        padding: 4px 6px;
+        padding: 4px 8px;
     }
 
     .hero-oyo-tab {
