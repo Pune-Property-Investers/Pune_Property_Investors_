@@ -417,7 +417,9 @@ export default function PropertyCardManager() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editingId ? `Edit Property Card: ${form.name}` : "Create Developer Property Card"}
-                maxWidth="1040px"
+                size="xl"
+                maxWidth="1060px"
+                closeOnBackdrop={false}
                 footer={
                     <>
                         <button type="button" className="admin-btn admin-btn--outline" onClick={() => setModalOpen(false)}>
@@ -556,8 +558,8 @@ export default function PropertyCardManager() {
                                 marginTop: 14,
                                 padding: 14,
                                 borderRadius: 12,
-                                background: "rgba(15, 23, 42, 0.45)",
-                                border: "1px solid rgba(255, 255, 255, 0.12)",
+                                background: "#f8fafc",
+                                border: "1px solid #e2e8f0",
                             }}
                         >
                             <div
@@ -571,8 +573,8 @@ export default function PropertyCardManager() {
                                 }}
                             >
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <Images size={16} color="#e5c285" />
-                                    <span style={{ fontWeight: 600, fontSize: "0.88rem", color: "#f8fafc" }}>
+                                    <Images size={16} color="#0f172a" />
+                                    <span style={{ fontWeight: 700, fontSize: "0.88rem", color: "#0f172a" }}>
                                         Slideshow Property Images ({validSlideUrls.length} / 3+ required)
                                     </span>
                                 </div>
@@ -582,8 +584,8 @@ export default function PropertyCardManager() {
                                         alignItems: "center",
                                         gap: 4,
                                         fontSize: "0.74rem",
-                                        fontWeight: 600,
-                                        color: validSlideUrls.length >= 3 ? "#34d399" : "#fbbf24",
+                                        fontWeight: 700,
+                                        color: validSlideUrls.length >= 3 ? "#059669" : "#d97706",
                                     }}
                                 >
                                     {validSlideUrls.length >= 3 ? (
@@ -605,8 +607,8 @@ export default function PropertyCardManager() {
                                         style={{
                                             padding: 10,
                                             borderRadius: 8,
-                                            background: "rgba(255, 255, 255, 0.04)",
-                                            border: "1px solid rgba(255, 255, 255, 0.08)",
+                                            background: "#ffffff",
+                                            border: "1px solid #e2e8f0",
                                         }}
                                     >
                                         <div
@@ -617,7 +619,7 @@ export default function PropertyCardManager() {
                                                 marginBottom: 6,
                                             }}
                                         >
-                                            <span style={{ fontSize: "0.76rem", fontWeight: 600, color: "#cbd5e1" }}>
+                                            <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
                                                 Slide #{idx + 1} {idx === 0 ? "(Primary Cover)" : ""}
                                             </span>
                                             <div style={{ display: "flex", gap: 4 }}>
