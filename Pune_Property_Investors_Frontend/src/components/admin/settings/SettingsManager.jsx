@@ -8,7 +8,6 @@ import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { useToast } from "../../../context/ToastContext";
 import ConfirmModal from "../common/ConfirmModal";
 import SectionSyncBar from "../common/SectionSyncBar";
-import FooterColorPanel from "./FooterColorPanel";
 
 const SETTINGS_TABS = [
     { key: "website", label: "Website Settings", icon: Building },
@@ -272,16 +271,6 @@ export default function SettingsManager() {
                                         className="admin-input"
                                         value={website.youtubeUrl || ""}
                                         onChange={(e) => setWebsite((p) => ({ ...p, youtubeUrl: e.target.value }))}
-                                    />
-                                </div>
-
-                                <div className="admin-field admin-field--full" style={{ marginTop: 10 }}>
-                                    <label className="admin-label">Footer Background Color</label>
-                                    <FooterColorPanel
-                                        value={website.footerBgColor || "#1b4263"}
-                                        onChange={(nextColor) =>
-                                            setWebsite((p) => ({ ...p, footerBgColor: nextColor }))
-                                        }
                                     />
                                 </div>
                             </div>

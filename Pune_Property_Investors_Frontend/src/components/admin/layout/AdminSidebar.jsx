@@ -18,6 +18,7 @@ import {
     Sparkles,
     Image as ImageIcon,
     Briefcase,
+    Palette,
     Settings,
     ChevronLeft,
     ChevronRight,
@@ -102,6 +103,12 @@ export const SIDEBAR_GROUPS = [
         title: "Media Library",
         items: [
             { label: "Images, Videos & Docs", href: "/admin/media", icon: ImageIcon },
+        ],
+    },
+    {
+        title: "Appearance",
+        items: [
+            { label: "Theme Colors", href: "/admin/colors", icon: Palette },
         ],
     },
     {
