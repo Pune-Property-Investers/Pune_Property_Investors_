@@ -22,6 +22,9 @@ import { FaWhatsapp } from "react-icons/fa";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import PropertyFilters from "../properties/PropertyFilters";
 import { propertyService } from "../../services/property.service";
+import { settingsService } from "../../services/settings.service";
+import { isBackendConfigured } from "../../services/api";
+import { normalizeThemeColor } from "../../lib/colorUtils";
 import "./Header.css";
 
 function ShortsIcon({ size = 20, className = "" }) {
@@ -111,6 +114,38 @@ function Header({
     const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
     const [drawerFilters, setDrawerFilters] = useState(DEFAULT_DRAWER_FILTERS);
     const [propertiesData, setPropertiesData] = useState(() => propertyService.getCachedList() || []);
+    const [mobileNavBgColor, setMobileNavBgColor] = useState(null);
+
+    useEffect(() => {
+        let isMounted = true;
+        const loadNavTheme = async () => {
+            if (!isBackendConfigured()) return;
+            try {
+                const data = await settingsService.getSettings();
+                const validColor = normalizeThemeColor(data?.website?.mobileNavBgColor);
+                if (isMounted && validColor) {
+                    setMobileNavBgColor(validColor);
+                }
+            } catch {
+                // Keep default mobile nav background
+            }
+        };
+        loadNavTheme();
+
+        const handleSettingsUpdated = (e) => {
+            const validColor = normalizeThemeColor(e?.detail?.mobileNavBgColor);
+            if (validColor) {
+                setMobileNavBgColor(validColor);
+            } else {
+                loadNavTheme();
+            }
+        };
+        window.addEventListener("ppi:settings-updated", handleSettingsUpdated);
+        return () => {
+            isMounted = false;
+            window.removeEventListener("ppi:settings-updated", handleSettingsUpdated);
+        };
+    }, []);
 
     useEffect(() => {
         if (!isFilterDrawerOpen || propertiesData.length > 0) return;
@@ -733,6 +768,7 @@ function Header({
                 style={{
                     "--active-idx": activeNavIndex,
                     "--active-pct": `${12.5 + activeNavIndex * 25}%`,
+                    ...(mobileNavBgColor ? { "--mobile-nav-bg": mobileNavBgColor } : {}),
                 }}
             >
                 {/* 1. Base Pill Bar Boundary (Clips the bar background AND the notch rim to the exact pill shape) */}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Pipette, ChevronsUpDown, ChevronDown, ChevronUp, RotateCcw, Check } from "lucide-react";
+import { Pipette, ChevronsUpDown, ChevronDown, ChevronUp, RotateCcw, Check, Home, Film, Menu } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 
 const PRESET_SWATCHES = [
     { name: "Sapphire Ocean (Default)", color: "#1b4263" },
@@ -153,9 +154,14 @@ function relativeLuminance({ r, g, b }) {
     return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
-function getContrastRatio(bgRgb) {
-    // Compare against footer primary text (#f1f7fc)
-    const fgLum = relativeLuminance({ r: 241, g: 247, b: 252 });
+function getContrastRatio(bgRgb, previewType = "footer") {
+    const fgRgb =
+        previewType === "mobileNav"
+            ? relativeLuminance(bgRgb) > 0.45
+                ? { r: 30, g: 41, b: 59 }
+                : { r: 248, g: 250, b: 252 }
+            : { r: 241, g: 247, b: 252 };
+    const fgLum = relativeLuminance(fgRgb);
     const bgLum = relativeLuminance(bgRgb);
     const lighter = Math.max(fgLum, bgLum);
     const darker = Math.min(fgLum, bgLum);
@@ -164,7 +170,13 @@ function getContrastRatio(bgRgb) {
 
 const FORMATS = ["HEX", "RGBA", "HSLA"];
 
-export default function FooterColorPanel({ value = "#1b4263", onChange }) {
+export default function FooterColorPanel({
+    value = "#1b4263",
+    onChange,
+    defaultColor = "#1b4263",
+    presets = PRESET_SWATCHES,
+    previewType = "footer",
+}) {
     const parsedInitial = parseColor(value);
     const initialHsv = rgbToHsv(parsedInitial.r, parsedInitial.g, parsedInitial.b);
 
@@ -331,9 +343,10 @@ export default function FooterColorPanel({ value = "#1b4263", onChange }) {
         setTextDraft(formatColorOutput(currentRgb.r, currentRgb.g, currentRgb.b, alpha, nextIdx));
     };
 
-    const ratio = getContrastRatio(currentRgb);
+    const ratio = getContrastRatio(currentRgb, previewType);
     const contrastLabel = ratio >= 7 ? "AAA Pass" : ratio >= 4.5 ? "AA Pass" : "Low Contrast";
     const contrastColor = ratio >= 4.5 ? "#34d399" : "#fbbf24";
+    const isLightMobileNav = previewType === "mobileNav" && relativeLuminance(currentRgb) > 0.45;
 
     const pureHueCss = `hsl(${hsv.h}, 100%, 50%)`;
     const previewRgbaCss = `rgba(${currentRgb.r}, ${currentRgb.g}, ${currentRgb.b}, ${alpha})`;
@@ -588,7 +601,9 @@ export default function FooterColorPanel({ value = "#1b4263", onChange }) {
                             padding: 0,
                         }}
                     >
-                        <span>Contrast ratio (vs Footer Text)</span>
+                        <span>
+                            {previewType === "mobileNav" ? "Contrast ratio (vs Nav Icons)" : "Contrast ratio (vs Footer Text)"}
+                        </span>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                             <span style={{ color: contrastColor, fontWeight: 600 }}>
                                 {ratio.toFixed(2)}:1
@@ -621,7 +636,7 @@ export default function FooterColorPanel({ value = "#1b4263", onChange }) {
                             gap: 8,
                         }}
                     >
-                        {PRESET_SWATCHES.map((swatch) => {
+                        {presets.map((swatch) => {
                             const isSelected = currentHex.toLowerCase() === swatch.color.toLowerCase();
                             return (
                                 <button
@@ -656,52 +671,123 @@ export default function FooterColorPanel({ value = "#1b4263", onChange }) {
                 </div>
             </div>
 
-            {/* Right: Live Footer Preview & Details */}
+            {/* Right: Live Preview & Details */}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <div
-                    style={{
-                        borderRadius: 12,
-                        overflow: "hidden",
-                        border: "1px solid rgba(217, 180, 119, 0.35)",
-                        background: value || currentHex,
-                        color: "#f1f7fc",
-                        boxShadow: "0 12px 28px rgba(0, 0, 0, 0.25)",
-                    }}
-                >
+                {previewType === "mobileNav" ? (
                     <div
                         style={{
-                            padding: "18px 20px",
-                            background:
-                                "radial-gradient(circle at 10% 15%, rgba(217, 180, 119, 0.14), transparent 40%)",
+                            borderRadius: 12,
+                            padding: "26px 18px 14px",
+                            background: "linear-gradient(180deg, #0f172a 0%, #1e293b 100%)",
+                            border: "1px solid rgba(255, 255, 255, 0.1)",
+                            boxShadow: "0 12px 28px rgba(0, 0, 0, 0.25)",
                         }}
                     >
-                        <div style={{ fontSize: "0.72rem", color: "#e5c285", fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" }}>
-                            Live Footer Preview
+                        <div
+                            style={{
+                                fontSize: "0.72rem",
+                                color: "#e5c285",
+                                fontWeight: 700,
+                                letterSpacing: 1.5,
+                                textTransform: "uppercase",
+                                marginBottom: 18,
+                                textAlign: "center",
+                            }}
+                        >
+                            Live Mobile Bottom Nav Preview
                         </div>
-                        <div style={{ fontSize: "1.05rem", fontWeight: 700, marginTop: 4 }}>
-                            PUNE PROPERTY INVESTOR
+                        <div
+                            style={{
+                                position: "relative",
+                                borderRadius: "18px 18px 8px 8px",
+                                border: "2px solid #D4AF37",
+                                background: value || currentHex,
+                                padding: "12px 10px 10px",
+                                display: "grid",
+                                gridTemplateColumns: "repeat(4, 1fr)",
+                                alignItems: "center",
+                                textAlign: "center",
+                                color: isLightMobileNav ? "#334155" : "#f8fafc",
+                            }}
+                        >
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                                <div
+                                    style={{
+                                        width: 32,
+                                        height: 32,
+                                        borderRadius: "50%",
+                                        background: "linear-gradient(135deg, #2dd4bf 0%, #0E948A 100%)",
+                                        border: "2px solid #D4AF37",
+                                        color: "#ffffff",
+                                        display: "grid",
+                                        placeItems: "center",
+                                        marginTop: -22,
+                                    }}
+                                >
+                                    <Home size={15} />
+                                </div>
+                                <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#0E948A" }}>Home</span>
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                                <Film size={16} />
+                                <span style={{ fontSize: "0.68rem", fontWeight: 600 }}>Shorts</span>
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                                <FaWhatsapp size={16} color="#16a34a" />
+                                <span style={{ fontSize: "0.68rem", fontWeight: 600 }}>WhatsApp</span>
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
+                                <Menu size={16} />
+                                <span style={{ fontSize: "0.68rem", fontWeight: 600 }}>Menu</span>
+                            </div>
                         </div>
-                        <p style={{ fontSize: "0.8rem", color: "#cddfe9", margin: "6px 0 0", lineHeight: 1.5 }}>
-                            Your trusted partner for discovering the right property in Pune.
-                        </p>
                     </div>
+                ) : (
                     <div
                         style={{
-                            padding: "10px 20px",
-                            background: "rgba(0, 0, 0, 0.22)",
-                            borderTop: "1px solid rgba(255, 255, 255, 0.12)",
-                            display: "flex",
-                            justifyContent: "space-between",
-                            fontSize: "0.75rem",
-                            color: "#9cbacf",
+                            borderRadius: 12,
+                            overflow: "hidden",
+                            border: "1px solid rgba(217, 180, 119, 0.35)",
+                            background: value || currentHex,
+                            color: "#f1f7fc",
+                            boxShadow: "0 12px 28px rgba(0, 0, 0, 0.25)",
                         }}
                     >
-                        <span>© {new Date().getFullYear()} Pune Property Investor</span>
-                        <span style={{ color: "#e5c285", fontFamily: "monospace" }}>
-                            {currentHex}
-                        </span>
+                        <div
+                            style={{
+                                padding: "18px 20px",
+                                background:
+                                    "radial-gradient(circle at 10% 15%, rgba(217, 180, 119, 0.14), transparent 40%)",
+                            }}
+                        >
+                            <div style={{ fontSize: "0.72rem", color: "#e5c285", fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" }}>
+                                Live Footer Preview
+                            </div>
+                            <div style={{ fontSize: "1.05rem", fontWeight: 700, marginTop: 4 }}>
+                                PUNE PROPERTY INVESTOR
+                            </div>
+                            <p style={{ fontSize: "0.8rem", color: "#cddfe9", margin: "6px 0 0", lineHeight: 1.5 }}>
+                                Your trusted partner for discovering the right property in Pune.
+                            </p>
+                        </div>
+                        <div
+                            style={{
+                                padding: "10px 20px",
+                                background: "rgba(0, 0, 0, 0.22)",
+                                borderTop: "1px solid rgba(255, 255, 255, 0.12)",
+                                display: "flex",
+                                justifyContent: "space-between",
+                                fontSize: "0.75rem",
+                                color: "#9cbacf",
+                            }}
+                        >
+                            <span>© {new Date().getFullYear()} Pune Property Investor</span>
+                            <span style={{ color: "#e5c285", fontFamily: "monospace" }}>
+                                {currentHex}
+                            </span>
+                        </div>
                     </div>
-                </div>
+                )}
 
                 <div
                     style={{
@@ -733,14 +819,14 @@ export default function FooterColorPanel({ value = "#1b4263", onChange }) {
                         className="admin-btn admin-btn--outline"
                         style={{ marginTop: 6, justifyContent: "center", fontSize: "0.78rem" }}
                         onClick={() => {
-                            const p = parseColor("#1b4263");
+                            const p = parseColor(defaultColor);
                             setHsv(rgbToHsv(p.r, p.g, p.b));
                             setAlpha(1);
-                            setTextDraft("#1b4263");
-                            onChange?.("#1b4263");
+                            setTextDraft(defaultColor);
+                            onChange?.(defaultColor);
                         }}
                     >
-                        <RotateCcw size={13} /> Reset to Default (#1b4263)
+                        <RotateCcw size={13} /> Reset to Default ({defaultColor})
                     </button>
                 </div>
             </div>

@@ -1103,7 +1103,7 @@
         position: absolute;
         inset: 0;
         border-radius: 20px 20px 0 0;
-        background: rgba(255, 255, 255, 0.98);
+        background: var(--mobile-nav-bg, rgba(255, 255, 255, 0.98));
         border: 2.5px solid #D4AF37;
         border-bottom: none;
         backdrop-filter: blur(20px);
