@@ -24,6 +24,8 @@ function AdvertisementPopup({ customAds }) {
     const [isVisible, setIsVisible] = useState(false);
     const [isDismissed, setIsDismissed] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
+    const [hasStayedDelay, setHasStayedDelay] = useState(false);
+    const [hasScrolledBelowHero, setHasScrolledBelowHero] = useState(false);
 
     const [popupConfig, setPopupConfig] = useState(null);
     const [dbShorts, setDbShorts] = useState([]);
@@ -126,13 +128,40 @@ function AdvertisementPopup({ customAds }) {
         if (popupConfig && popupConfig.isEnabled === false) return;
         if (isDismissed || shortsList.length === 0) return undefined;
 
-        const delay = (Number(popupConfig?.delaySeconds) || 3) * 1000;
+        const configuredDelay = Number(popupConfig?.delaySeconds);
+        const delayMs = Math.max(12, Number.isFinite(configuredDelay) ? configuredDelay : 12) * 1000;
         const timer = setTimeout(() => {
-            setIsVisible(true);
-        }, delay);
+            setHasStayedDelay(true);
+        }, delayMs);
 
         return () => clearTimeout(timer);
     }, [isDismissed, shortsList.length, popupConfig]);
+
+    useEffect(() => {
+        if (typeof window === "undefined") return undefined;
+
+        const checkScroll = () => {
+            const isHome = window.location.pathname === "/" || window.location.pathname === "";
+            if (!isHome) {
+                setHasScrolledBelowHero(true);
+                return;
+            }
+            const heroThreshold = Math.max(320, Math.round(window.innerHeight * 0.55));
+            setHasScrolledBelowHero(window.scrollY >= heroThreshold);
+        };
+
+        checkScroll();
+        window.addEventListener("scroll", checkScroll, { passive: true });
+        return () => window.removeEventListener("scroll", checkScroll);
+    }, []);
+
+    useEffect(() => {
+        if (isDismissed || shortsList.length === 0) return;
+        if (popupConfig && popupConfig.isEnabled === false) return;
+        if (hasStayedDelay && hasScrolledBelowHero) {
+            setIsVisible(true);
+        }
+    }, [hasStayedDelay, hasScrolledBelowHero, isDismissed, shortsList.length, popupConfig]);
 
     if (isDismissed || !isVisible || shortsList.length === 0) {
         return null;

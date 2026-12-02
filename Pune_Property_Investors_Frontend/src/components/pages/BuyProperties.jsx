@@ -20,7 +20,7 @@ import PropertyListingCard from "../properties/PropertyListingCard";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
-import { projectService } from "../../services/project.service.js";
+import { propertyService } from "../../services/property.service.js";
 import { usePublishedCms } from "../../services/liveContent";
 import "./BuyProperties.css";
 
@@ -40,7 +40,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
 
     useEffect(() => {
         let isMounted = true;
-        projectService
+        propertyService
             .list()
             .then((res) => {
                 const list = Array.isArray(res) ? res : res?.data;
@@ -49,7 +49,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                 }
             })
             .catch((err) => {
-                console.error("Failed to load projects from DB:", err);
+                console.error("Failed to load properties from DB:", err);
             })
             .finally(() => {
                 if (isMounted) setIsLoadingDb(false);
