@@ -7,8 +7,24 @@ import { clearApiCache } from "../../../services/api";
 import { useToast } from "../../../context/ToastContext";
 import FooterColorPanel from "./FooterColorPanel";
 
+const DEFAULT_HEADER_BG = "#101010";
 const DEFAULT_FOOTER_BG = "#1b4263";
 const DEFAULT_MOBILE_NAV_BG = "#ffffff";
+
+const HEADER_PRESETS = [
+    { name: "Charcoal Black (Default)", color: "#101010" },
+    { name: "Pure Black", color: "#000000" },
+    { name: "Midnight Navy", color: "#0f172a" },
+    { name: "Sapphire Ocean", color: "#1b4263" },
+    { name: "Deep Slate", color: "#1e293b" },
+    { name: "Royal Charcoal", color: "#18181b" },
+    { name: "Deep Emerald", color: "#064e3b" },
+    { name: "Forest Teal", color: "#0f3d3e" },
+    { name: "Imperial Plum", color: "#2e1065" },
+    { name: "Rich Espresso", color: "#2c1810" },
+    { name: "Burgundy Wine", color: "#4c0519" },
+    { name: "Obsidian Zinc", color: "#09090b" },
+];
 
 const MOBILE_NAV_PRESETS = [
     { name: "Pure White (Default)", color: "#ffffff" },
@@ -30,9 +46,10 @@ export default function ThemeColorsManager() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [publishing, setPublishing] = useState(false);
-    const [activeTarget, setActiveTarget] = useState("footer"); // "footer" | "mobileNav"
+    const [activeTarget, setActiveTarget] = useState("header"); // "header" | "footer" | "mobileNav"
     const [website, setWebsite] = useState({});
     const [draftColors, setDraftColors] = useState({
+        headerBgColor: DEFAULT_HEADER_BG,
         footerBgColor: DEFAULT_FOOTER_BG,
         mobileNavBgColor: DEFAULT_MOBILE_NAV_BG,
     });
@@ -44,6 +61,7 @@ export default function ThemeColorsManager() {
             const site = data?.website || {};
             setWebsite(site);
             setDraftColors({
+                headerBgColor: site.headerBgColorDraft || site.headerBgColor || DEFAULT_HEADER_BG,
                 footerBgColor: site.footerBgColorDraft || site.footerBgColor || DEFAULT_FOOTER_BG,
                 mobileNavBgColor: site.mobileNavBgColorDraft || site.mobileNavBgColor || DEFAULT_MOBILE_NAV_BG,
             });
@@ -58,9 +76,11 @@ export default function ThemeColorsManager() {
         load();
     }, []);
 
+    const publishedHeader = website.headerBgColor || DEFAULT_HEADER_BG;
     const publishedFooter = website.footerBgColor || DEFAULT_FOOTER_BG;
     const publishedMobileNav = website.mobileNavBgColor || DEFAULT_MOBILE_NAV_BG;
     const hasUnpublishedChanges =
+        draftColors.headerBgColor !== publishedHeader ||
         draftColors.footerBgColor !== publishedFooter ||
         draftColors.mobileNavBgColor !== publishedMobileNav;
 
@@ -68,6 +88,7 @@ export default function ThemeColorsManager() {
         setSaving(true);
         try {
             const updated = await settingsService.updateSection("website", {
+                headerBgColorDraft: draftColors.headerBgColor,
                 footerBgColorDraft: draftColors.footerBgColor,
                 mobileNavBgColorDraft: draftColors.mobileNavBgColor,
                 themeColorsDraftUpdatedAt: new Date().toISOString(),
@@ -87,8 +108,10 @@ export default function ThemeColorsManager() {
         try {
             const now = new Date().toISOString();
             const updated = await settingsService.updateSection("website", {
+                headerBgColor: draftColors.headerBgColor,
                 footerBgColor: draftColors.footerBgColor,
                 mobileNavBgColor: draftColors.mobileNavBgColor,
+                headerBgColorDraft: draftColors.headerBgColor,
                 footerBgColorDraft: draftColors.footerBgColor,
                 mobileNavBgColorDraft: draftColors.mobileNavBgColor,
                 themeColorsDraftUpdatedAt: now,
@@ -109,6 +132,7 @@ export default function ThemeColorsManager() {
 
     const handleResetAll = () => {
         setDraftColors({
+            headerBgColor: DEFAULT_HEADER_BG,
             footerBgColor: DEFAULT_FOOTER_BG,
             mobileNavBgColor: DEFAULT_MOBILE_NAV_BG,
         });
@@ -189,6 +213,13 @@ export default function ThemeColorsManager() {
             <div className="admin-tabs">
                 <button
                     type="button"
+                    className={`admin-tab ${activeTarget === "header" ? "admin-tab--active" : ""}`}
+                    onClick={() => setActiveTarget("header")}
+                >
+                    Header Color
+                </button>
+                <button
+                    type="button"
                     className={`admin-tab ${activeTarget === "footer" ? "admin-tab--active" : ""}`}
                     onClick={() => setActiveTarget("footer")}
                 >
@@ -205,6 +236,28 @@ export default function ThemeColorsManager() {
 
             <div className="admin-card">
                 <div className="admin-card__body">
+                    {activeTarget === "header" && (
+                        <div>
+                            <div style={{ marginBottom: 16 }}>
+                                <h3 style={{ fontSize: "1.05rem", fontWeight: 600, color: "#f8fafc", margin: 0 }}>
+                                    Header Background Color
+                                </h3>
+                                <p style={{ fontSize: "0.84rem", color: "#94a3b8", margin: "4px 0 0" }}>
+                                    Applies to the top navigation bar (and scrolled header over the hero banner) once published.
+                                </p>
+                            </div>
+                            <FooterColorPanel
+                                value={draftColors.headerBgColor}
+                                defaultColor={DEFAULT_HEADER_BG}
+                                presets={HEADER_PRESETS}
+                                previewType="header"
+                                onChange={(nextColor) =>
+                                    setDraftColors((p) => ({ ...p, headerBgColor: nextColor }))
+                                }
+                            />
+                        </div>
+                    )}
+
                     {activeTarget === "footer" && (
                         <div>
                             <div style={{ marginBottom: 16 }}>

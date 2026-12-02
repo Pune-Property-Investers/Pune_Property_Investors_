@@ -160,7 +160,9 @@ function getContrastRatio(bgRgb, previewType = "footer") {
             ? relativeLuminance(bgRgb) > 0.45
                 ? { r: 30, g: 41, b: 59 }
                 : { r: 248, g: 250, b: 252 }
-            : { r: 241, g: 247, b: 252 };
+            : previewType === "header"
+                ? { r: 255, g: 255, b: 255 }
+                : { r: 241, g: 247, b: 252 };
     const fgLum = relativeLuminance(fgRgb);
     const bgLum = relativeLuminance(bgRgb);
     const lighter = Math.max(fgLum, bgLum);
@@ -602,7 +604,11 @@ export default function FooterColorPanel({
                         }}
                     >
                         <span>
-                            {previewType === "mobileNav" ? "Contrast ratio (vs Nav Icons)" : "Contrast ratio (vs Footer Text)"}
+                            {previewType === "mobileNav"
+                                ? "Contrast ratio (vs Nav Icons)"
+                                : previewType === "header"
+                                    ? "Contrast ratio (vs Header Text)"
+                                    : "Contrast ratio (vs Footer Text)"}
                         </span>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                             <span style={{ color: contrastColor, fontWeight: 600 }}>
@@ -673,7 +679,68 @@ export default function FooterColorPanel({
 
             {/* Right: Live Preview & Details */}
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {previewType === "mobileNav" ? (
+                {previewType === "header" ? (
+                    <div
+                        style={{
+                            borderRadius: 12,
+                            overflow: "hidden",
+                            border: "1px solid rgba(214, 179, 106, 0.35)",
+                            background: value || currentHex,
+                            color: "#ffffff",
+                            boxShadow: "0 12px 28px rgba(0, 0, 0, 0.35)",
+                        }}
+                    >
+                        <div
+                            style={{
+                                padding: "10px 18px 4px",
+                                fontSize: "0.68rem",
+                                color: "#e5c285",
+                                fontWeight: 700,
+                                letterSpacing: 1.5,
+                                textTransform: "uppercase",
+                            }}
+                        >
+                            Live Header Preview
+                        </div>
+                        <div
+                            style={{
+                                padding: "10px 18px 14px",
+                                borderBottom: "1px solid rgba(214, 179, 106, 0.28)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 12,
+                                flexWrap: "wrap",
+                            }}
+                        >
+                            <div style={{ lineHeight: 1.15 }}>
+                                <div style={{ fontSize: "0.95rem", fontWeight: 800, letterSpacing: "0.5px" }}>
+                                    PUNE PROPERTY
+                                </div>
+                                <div style={{ fontSize: "0.65rem", color: "#d4af37", letterSpacing: "3px", fontWeight: 700 }}>
+                                    INVESTOR
+                                </div>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: "0.78rem", color: "#e2e8f0" }}>
+                                <span>Buy</span>
+                                <span>Projects</span>
+                                <span>Blog</span>
+                                <span
+                                    style={{
+                                        padding: "5px 12px",
+                                        borderRadius: 999,
+                                        background: "linear-gradient(135deg, #E8D5A3 0%, #C9A961 100%)",
+                                        color: "#101010",
+                                        fontWeight: 700,
+                                        fontSize: "0.74rem",
+                                    }}
+                                >
+                                    Contact Us
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                ) : previewType === "mobileNav" ? (
                     <div
                         style={{
                             borderRadius: 12,

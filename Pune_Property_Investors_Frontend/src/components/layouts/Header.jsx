@@ -115,6 +115,7 @@ function Header({
     const [drawerFilters, setDrawerFilters] = useState(DEFAULT_DRAWER_FILTERS);
     const [propertiesData, setPropertiesData] = useState(() => propertyService.getCachedList() || []);
     const [mobileNavBgColor, setMobileNavBgColor] = useState(null);
+    const [headerBgColor, setHeaderBgColor] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -122,21 +123,30 @@ function Header({
             if (!isBackendConfigured()) return;
             try {
                 const data = await settingsService.getSettings();
-                const validColor = normalizeThemeColor(data?.website?.mobileNavBgColor);
-                if (isMounted && validColor) {
-                    setMobileNavBgColor(validColor);
+                const validMobileNav = normalizeThemeColor(data?.website?.mobileNavBgColor);
+                const validHeader = normalizeThemeColor(data?.website?.headerBgColor);
+                if (isMounted && validMobileNav) {
+                    setMobileNavBgColor(validMobileNav);
+                }
+                if (isMounted && validHeader) {
+                    setHeaderBgColor(validHeader);
                 }
             } catch {
-                // Keep default mobile nav background
+                // Keep default header & mobile nav backgrounds
             }
         };
         loadNavTheme();
 
         const handleSettingsUpdated = (e) => {
-            const validColor = normalizeThemeColor(e?.detail?.mobileNavBgColor);
-            if (validColor) {
-                setMobileNavBgColor(validColor);
-            } else {
+            const validMobileNav = normalizeThemeColor(e?.detail?.mobileNavBgColor);
+            const validHeader = normalizeThemeColor(e?.detail?.headerBgColor);
+            if (validMobileNav) {
+                setMobileNavBgColor(validMobileNav);
+            }
+            if (validHeader) {
+                setHeaderBgColor(validHeader);
+            }
+            if (!validMobileNav && !validHeader) {
                 loadNavTheme();
             }
         };
@@ -415,6 +425,7 @@ function Header({
                 <header
                     className={`site-header ${transparentAtTop ? "site-header--transparent" : ""} ${isTransparent && !isScrolled && !transparentAtTop ? "site-header--home" : ""} ${isScrolled ? "site-header--scrolled" : ""
                         } ${menuOpen ? "site-header--open" : ""} ${(theme === "black" || forceDark || (normalizedPath.startsWith("/property") && !transparentAtTop)) && (!isTransparent || isScrolled) && !transparentAtTop ? "site-header--black" : ""} ${isHeaderHidden && !menuOpen ? "site-header--hidden" : ""} ${isHome ? "site-header--is-home" : ""}`}
+                    style={headerBgColor ? { "--header-bg": headerBgColor } : undefined}
                 >
                     {transparentAtTop ? (
                         <div
