@@ -418,6 +418,8 @@ async function initializeSchema() {
 
         try { await pool.execute(`ALTER TABLE developers ADD COLUMN is_active BOOLEAN DEFAULT TRUE;`); } catch (_) {}
         try { await pool.execute(`ALTER TABLE developers ADD COLUMN display_order INT DEFAULT 0;`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN phone VARCHAR(50) NULL;`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN email VARCHAR(191) NULL;`); } catch (_) {}
         try { await pool.execute(`ALTER TABLE developers ADD COLUMN experience_years INT DEFAULT 5;`); } catch (_) {}
         try { await pool.execute(`ALTER TABLE developers ADD COLUMN total_projects INT DEFAULT 5;`); } catch (_) {}
         try { await pool.execute(`ALTER TABLE developers ADD COLUMN slug VARCHAR(191);`); } catch (_) {}
