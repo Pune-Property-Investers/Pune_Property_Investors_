@@ -14,7 +14,7 @@ import {
 import { FaWhatsapp } from "react-icons/fa6";
 import "./SmartCalculator.css";
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 
 export default function SmartCalculator() {
     // 1. Interactive State

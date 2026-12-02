@@ -270,6 +270,14 @@ function Footer() {
 
                         <div className="footer-contact-actions">
                             <a
+                                href="tel:+917019707070"
+                                className="footer-contact__item"
+                            >
+                                <FaPhoneAlt />
+                                <span>+91 70197 07070</span>
+                            </a>
+
+                            <a
                                 href="tel:+917398174444"
                                 className="footer-contact__item"
                             >

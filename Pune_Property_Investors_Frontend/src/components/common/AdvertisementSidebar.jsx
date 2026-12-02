@@ -17,7 +17,7 @@ import { usePublishedCms } from "../../services/liveContent";
 import { advertisementService } from "../../services/advertisement.service";
 import { extractYouTubeVideoId } from "../../lib/youtube";
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 
 function getYouTubeVideoId(ad) {
     return extractYouTubeVideoId(ad?.videoUrl) || extractYouTubeVideoId(ad?.videoId) || "";

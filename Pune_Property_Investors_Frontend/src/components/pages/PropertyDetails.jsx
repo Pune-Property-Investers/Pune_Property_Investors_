@@ -40,7 +40,7 @@ import BuilderProperties, { resolvePropertyBuilder } from "../property-details/B
 import PropertyEnquiry from "../property-details/PropertyEnquiry";
 import { extractYouTubeVideoId } from "../../lib/youtube";
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 const ADVISOR_PHONE = "+917398174444";
 
 function formatPrice(property) {

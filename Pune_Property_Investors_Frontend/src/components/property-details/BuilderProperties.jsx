@@ -24,7 +24,7 @@ import { newLaunchService } from "../../services/newLaunch.service";
 import { featuredProjectService } from "../../services/featuredProject.service";
 import "./BuilderProperties.css";
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 
 function formatArea(val) {
     if (!val) return "1,200 sq.ft.";
@@ -470,11 +470,12 @@ export default function BuilderProperties({ property, onEnquire }) {
             <div className="builder-properties__header">
                 <div className="builder-properties__header-text">
                     <span className="builder-properties__eyebrow">
-                        <Award size={13} className="text-gold" />
+                        <Award size={13} />
                         BUILDER LEGACY & TRACK RECORD
                     </span>
                     <h2 className="builder-properties__title">
-                        About {builderProfile.name}
+                        <span className="builder-properties__title-prefix">About </span>
+                        {builderProfile.name}
                     </h2>
                     <p className="builder-properties__desc">
                         {builderProfile.tagline} • Direct Verified Builder Desk

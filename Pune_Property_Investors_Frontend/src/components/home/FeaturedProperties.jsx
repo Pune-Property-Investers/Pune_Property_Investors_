@@ -27,7 +27,7 @@ import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 const youtubeChannelUrl = "https://www.youtube.com/@PunePropertyInvestor";
 
 export const featuredPuneProjects = [

@@ -48,7 +48,7 @@ const DEFAULT_PROJECT = {
     eyebrow: "EXCLUSIVE PRE-LAUNCH PREVIEW 2026–2027",
     heading: "Upcoming Project Showcase",
     subtitle: "Experience the grand launch and exclusive first look of Pune’s next iconic landmark in New Kharadi. Lock in inaugural pre-registration privileges before public release.",
-    whatsappNumber: "917398174444",
+    whatsappNumber: "917019707070",
 };
 
 export default function UpcomingProjects({ previewData }) {
@@ -94,7 +94,7 @@ export default function UpcomingProjects({ previewData }) {
     const headingText = previewData?.heading || currentProject.heading || "Upcoming Project Showcase";
     const subtitleText = previewData?.subtitle || currentProject.subtitle || "";
 
-    const whatsappNumber = currentProject.whatsappNumber || "917398174444";
+    const whatsappNumber = currentProject.whatsappNumber || "917019707070";
 
     const handleRegisterSubmit = async (e) => {
         e.preventDefault();

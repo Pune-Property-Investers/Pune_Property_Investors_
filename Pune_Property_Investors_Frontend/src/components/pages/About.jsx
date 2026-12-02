@@ -43,7 +43,7 @@ const getAssetPath = (path) => {
     return `${basePath}${clean}`;
 };
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 
 const STATS = [
     { prefix: "₹", target: 750, suffix: "+ Cr", label: "Advised Transactions", sub: "Across Luxury Corridors" },
@@ -542,6 +542,13 @@ export default function AboutPage() {
                                 >
                                     <FaWhatsapp size={18} />
                                     <span>WhatsApp Private Advisory</span>
+                                </a>
+                                <a
+                                    href="tel:+917019707070"
+                                    className="consult-btn consult-btn--call"
+                                >
+                                    <Phone size={16} />
+                                    <span>Call +91 70197 07070</span>
                                 </a>
                                 <a
                                     href="tel:+917398174444"

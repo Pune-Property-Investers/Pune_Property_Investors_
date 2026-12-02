@@ -19,7 +19,7 @@ function PropertyEnquiry({ property, isModal = false, onClose = null }) {
     const propertyTitle =
         property?.title || property?.name || "Property enquiry";
 
-    const phoneNumber = "917398174444";
+    const phoneNumber = "917019707070";
 
     const updateField = (event) => {
         const { name, value } = event.target;

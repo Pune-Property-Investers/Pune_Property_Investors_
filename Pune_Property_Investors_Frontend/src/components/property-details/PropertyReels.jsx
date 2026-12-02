@@ -465,7 +465,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 <p>{selectedReel.location} &bull; {selectedReel.developer}</p>
                             </div>
                             <a
-                                href={`https://wa.me/917398174444?text=${encodeURIComponent(
+                                href={`https://wa.me/917019707070?text=${encodeURIComponent(
                                     `Hi Pune Property Investors, I watched the reel for ${selectedReel.title} and would like to know more details!`
                                 )}`}
                                 target="_blank"

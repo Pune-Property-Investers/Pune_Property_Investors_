@@ -559,7 +559,7 @@ function BlueprintSvg({ plan }) {
             <text x="155" y="125" textAnchor="middle" className="svg-room-dim">{plan.rooms?.[0]?.size || "20'0\" × 12'0\""}</text>
 
             {/* Balcony Deck */}
-            <rect x="40" y="200" width="230" height="55" rx="2" fill="#eef6f2" stroke="#0e382f" strokeWidth="1.8" strokeDasharray="4 2" />
+            <rect x="40" y="200" width="230" height="55" rx="2" fill="#eef6f2" stroke="#0e948a" strokeWidth="1.8" strokeDasharray="4 2" />
             <text x="155" y="233" textAnchor="middle" className="svg-room-title svg-room-title--green">Sun Deck / Balcony</text>
 
             {/* Kitchen */}
@@ -600,7 +600,7 @@ function BlueprintSvg({ plan }) {
                 <circle cx="0" cy="0" r="11" fill="#ffffff" stroke="#C9A961" strokeWidth="1" />
                 <polygon points="0,-8 -3,0 3,0" fill="#C9A961" />
                 <polygon points="0,8 -3,0 3,0" fill="#cbb292" />
-                <text x="0" y="-9" textAnchor="middle" fontSize="6.5" fontWeight="bold" fill="#0f2622">N</text>
+                <text x="0" y="-9" textAnchor="middle" fontSize="6.5" fontWeight="bold" fill="#0e948a">N</text>
             </g>
         </svg>
     );
@@ -841,7 +841,7 @@ export default function PropertyFloorPlans({ property, onEnquire, selectedBhk = 
                     : `Please share the detailed floor plan PDF and latest cost sheet.`
             ].filter(Boolean);
 
-            const whatsappUrl = `https://wa.me/917398174444?text=${encodeURIComponent(lines.join("\n"))}`;
+            const whatsappUrl = `https://wa.me/917019707070?text=${encodeURIComponent(lines.join("\n"))}`;
             window.open(whatsappUrl, "_blank", "noopener,noreferrer");
 
             setWaSuccess(true);
@@ -860,7 +860,7 @@ export default function PropertyFloorPlans({ property, onEnquire, selectedBhk = 
             console.error("Floor plan enquiry submission error:", err);
             // Fallback: still open WhatsApp even if API request had a network hiccup
             const fallbackText = `Hello Pune Property Investors, I am interested in the floor plan for ${propertyTitle} - ${whatsappModalPlan?.name}. My Name: ${nameTrimmed}, Phone: ${phoneDigits}`;
-            window.open(`https://wa.me/917398174444?text=${encodeURIComponent(fallbackText)}`, "_blank");
+            window.open(`https://wa.me/917019707070?text=${encodeURIComponent(fallbackText)}`, "_blank");
 
             setIsUserUnlocked(true);
             setWhatsappModalPlan(null);

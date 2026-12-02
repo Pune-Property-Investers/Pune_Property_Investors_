@@ -254,7 +254,7 @@ export default function FeaturedProperties({ previewData }) {
             // Continue to WhatsApp handoff even if lead logging fails
         }
         const msg = `Hi PPI Infra, I am interested in ${inquiryModalProject.name} (${inquiryModalProject.location}) starting at ${inquiryModalProject.price}. My name is ${formData.name}, phone: ${formData.phone}.`;
-        const waUrl = `https://wa.me/917398174444?text=${encodeURIComponent(msg)}`;
+        const waUrl = `https://wa.me/917019707070?text=${encodeURIComponent(msg)}`;
         setTimeout(() => {
             window.open(waUrl, "_blank", "noopener,noreferrer");
             handleCloseModal();
@@ -263,7 +263,7 @@ export default function FeaturedProperties({ previewData }) {
 
     const handleWhatsAppHero = () => {
         const msg = `Hi PPI Infra, I am interested in ${activeProject.name} (${activeProject.location}) starting at ${activeProject.price}. Please share pricing details and brochure.`;
-        const waUrl = `https://wa.me/917398174444?text=${encodeURIComponent(msg)}`;
+        const waUrl = `https://wa.me/917019707070?text=${encodeURIComponent(msg)}`;
         window.open(waUrl, "_blank", "noopener,noreferrer");
     };
 
@@ -278,7 +278,7 @@ export default function FeaturedProperties({ previewData }) {
                 <svg viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path
                         d="M20 10C60 40 100 100 130 180C110 140 80 80 40 50C70 90 90 140 100 200C80 160 50 110 10 90C40 120 60 170 70 230C50 190 20 150 -10 140"
-                        stroke="#2a453b"
+                        stroke="#0e948a"
                         strokeWidth="8"
                         strokeLinecap="round"
                         opacity="0.12"

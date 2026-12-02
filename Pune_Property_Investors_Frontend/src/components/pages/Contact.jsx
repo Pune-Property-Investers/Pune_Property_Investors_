@@ -14,7 +14,7 @@ import Header from "../layouts/Header";
 import { leadService } from "../../services/lead.service";
 import "./Contact.css";
 
-const WHATSAPP_NUMBER = "917398174444";
+const WHATSAPP_NUMBER = "917019707070";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VILLA_BG_IMAGE = `${BASE_PATH}/images/luxury-villa-bg.jpg`;
 
@@ -155,7 +155,7 @@ export default function Contact() {
                             aria-label="Fast-Track Hotline on WhatsApp"
                         >
                             <FaWhatsapp size={15} className="tag-icon-wa" />
-                            <span>Fast-Track Hotline: +91 73981 74444</span>
+                            <span>Fast-Track Hotline: +91 70197 07070 / +91 73981 74444</span>
                         </a>
 
                         {/* Floating Form Card */}
