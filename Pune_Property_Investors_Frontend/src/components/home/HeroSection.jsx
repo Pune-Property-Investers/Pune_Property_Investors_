@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { heroSettingService } from "../../services/heroSetting.service";
@@ -114,6 +114,45 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
 
     const [dbHero, setDbHero] = useState(null);
     const [dbLocalities, setDbLocalities] = useState([]);
+    const tabsRef = useRef(null);
+    const dragStateRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, didDrag: false });
+
+    const handleTabsMouseDown = (e) => {
+        const el = tabsRef.current;
+        if (!el) return;
+        dragStateRef.current = {
+            isDown: true,
+            startX: e.pageX - el.offsetLeft,
+            scrollLeft: el.scrollLeft,
+            didDrag: false,
+        };
+    };
+
+    const handleTabsMouseMove = (e) => {
+        const el = tabsRef.current;
+        const state = dragStateRef.current;
+        if (!el || !state.isDown) return;
+        const x = e.pageX - el.offsetLeft;
+        const walk = x - state.startX;
+        if (Math.abs(walk) > 4) {
+            state.didDrag = true;
+            e.preventDefault();
+            el.scrollLeft = state.scrollLeft - walk;
+        }
+    };
+
+    const handleTabsMouseUpOrLeave = () => {
+        dragStateRef.current.isDown = false;
+    };
+
+    const handleTabsWheel = (e) => {
+        const el = tabsRef.current;
+        if (!el || el.scrollWidth <= el.clientWidth) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            el.scrollLeft += e.deltaY;
+        }
+    };
 
     useEffect(() => {
         let isMounted = true;
@@ -302,9 +341,15 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                 {/* Category Tabs */}
                 {showCategoryTabs && (
                     <div
+                        ref={tabsRef}
                         className="hero-oyo-tabs"
                         role="tablist"
                         aria-label="Project category tabs"
+                        onMouseDown={handleTabsMouseDown}
+                        onMouseMove={handleTabsMouseMove}
+                        onMouseUp={handleTabsMouseUpOrLeave}
+                        onMouseLeave={handleTabsMouseUpOrLeave}
+                        onWheel={handleTabsWheel}
                     >
                         {searchTabs.map((tab) => (
                             <Link
@@ -312,11 +357,19 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                 href={tab.href}
                                 role="tab"
                                 aria-selected={activeTab === tab.key}
+                                draggable={false}
                                 className={`hero-oyo-tab ${activeTab === tab.key
                                     ? "hero-oyo-tab--active"
                                     : ""
                                     }`}
-                                onClick={() => handleTabChange(tab.key)}
+                                onClick={(e) => {
+                                    if (dragStateRef.current.didDrag) {
+                                        e.preventDefault();
+                                        dragStateRef.current.didDrag = false;
+                                        return;
+                                    }
+                                    handleTabChange(tab.key);
+                                }}
                             >
                                 {tab.label}
                             </Link>

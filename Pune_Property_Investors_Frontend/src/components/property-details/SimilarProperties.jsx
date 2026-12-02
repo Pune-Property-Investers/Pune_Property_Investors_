@@ -10,7 +10,7 @@ import {
     Sparkles,
     ShieldCheck,
 } from "lucide-react";
-import { projectService } from "../../services/project.service.js";
+import { propertyService } from "../../services/property.service.js";
 import "./SimilarProperties.css";
 
 function formatPrice(price, priceLabel) {
@@ -46,7 +46,7 @@ export default function SimilarProperties({ currentProperty }) {
 
     useEffect(() => {
         let isMounted = true;
-        projectService
+        propertyService
             .list()
             .then((res) => {
                 const list = Array.isArray(res) ? res : res?.data;
