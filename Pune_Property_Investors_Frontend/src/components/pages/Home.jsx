@@ -109,7 +109,7 @@ function renderPublishedSection(section, activeTab, setActiveTab, published) {
 }
 
 function Home() {
-    const [activeTab, setActiveTab] = useState("projects");
+    const [activeTab, setActiveTab] = useState("");
     const published = usePublishedCms();
 
     let sections = Array.isArray(published?.homepage?.sections)

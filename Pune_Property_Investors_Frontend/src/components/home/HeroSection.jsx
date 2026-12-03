@@ -104,17 +104,19 @@ const trustStats = [
     { icon: MapPin, strong: "30+", text: "Pune Localities" },
 ];
 
-function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
+function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const router = useRouter();
 
     const [location, setLocation] = useState("All Locations");
     const [propertyType, setPropertyType] = useState("Residential");
     const [bhk, setBhk] = useState("Any");
     const [budget, setBudget] = useState("Any Budget");
+    const [openMobileDropdown, setOpenMobileDropdown] = useState(null);
 
     const [dbHero, setDbHero] = useState(null);
     const [dbLocalities, setDbLocalities] = useState([]);
     const tabsRef = useRef(null);
+    const searchCardRef = useRef(null);
     const dragStateRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, didDrag: false });
 
     const handleTabsMouseDown = (e) => {
@@ -243,12 +245,43 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
         }
     };
 
+    useEffect(() => {
+        if (!openMobileDropdown) return;
+
+        const handleOutside = (e) => {
+            if (searchCardRef.current && !searchCardRef.current.contains(e.target)) {
+                setOpenMobileDropdown(null);
+            }
+        };
+
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") {
+                setOpenMobileDropdown(null);
+            }
+        };
+
+        document.addEventListener("mousedown", handleOutside);
+        document.addEventListener("touchstart", handleOutside, { passive: true });
+        document.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("mousedown", handleOutside);
+            document.removeEventListener("touchstart", handleOutside);
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [openMobileDropdown]);
+
+    const toggleMobileDropdown = (key) => {
+        setOpenMobileDropdown((prev) => (prev === key ? null : key));
+    };
+
     // Property search
     const handleSearch = (event) => {
         event.preventDefault();
+        setOpenMobileDropdown(null);
 
         const params = new URLSearchParams({
-            projectType: activeTab,
+            projectType: activeTab || "projects",
             location:
                 location === "All Locations" ? "all" : location,
             type:
@@ -325,7 +358,7 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
 
                 {/* Eyebrow */}
                 <span className="hero-oyo-eyebrow">
-                    <Sparkles size={13} style={{ color: "#0E948A" }} />
+                    <Sparkles size={12} strokeWidth={1.75} className="hero-oyo-eyebrow__icon" />
                     <span>{heroEyebrow}</span>
                 </span>
 
@@ -383,11 +416,15 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
 
                 {showSearchCard && (
                     <form
+                        ref={searchCardRef}
                         className="hero-search-card"
                         onSubmit={handleSearch}
                     >
                         {/* 1. Full-Width Top Container: LOCATION IN PUNE */}
-                        <div className="hero-search-card__field hero-search-card__field--location">
+                        <div
+                            className={`hero-search-card__field hero-search-card__field--location ${openMobileDropdown === "location" ? "hero-search-card__field--dropdown-open" : ""}`}
+                            onClick={() => toggleMobileDropdown("location")}
+                        >
                             <MapPin
                                 className="hero-search-card__icon"
                                 size={15}
@@ -401,40 +438,77 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                     LOCATION IN PUNE
                                 </label>
 
-                                <select
+                                <button
+                                    type="button"
                                     id="search-location"
-                                    value={location}
-                                    onChange={(e) =>
-                                        setLocation(e.target.value)
-                                    }
-                                    className="hero-search-card__select"
+                                    className={`hero-search-card__mobile-trigger ${location === "All Locations" ? "hero-search-card__mobile-trigger--placeholder" : ""}`}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleMobileDropdown("location");
+                                    }}
+                                    aria-expanded={openMobileDropdown === "location"}
+                                    aria-haspopup="listbox"
                                 >
-                                    <option value="All Locations">
-                                        e.g. Baner, Wakad, Kharadi...
-                                    </option>
-
-                                    {locationOptions
-                                        .filter((l) => l !== "All Locations")
-                                        .map((item) => (
-                                            <option key={item} value={item}>
-                                                {item}, Pune
-                                            </option>
-                                        ))}
-                                </select>
+                                    {location === "All Locations"
+                                        ? "e.g. Baner, Wakad, Kharadi..."
+                                        : `${location}, Pune`}
+                                </button>
                             </div>
 
                             <span className="hero-search-card__badge">30+ Localities</span>
 
                             <ChevronDown
-                                className="hero-search-card__chevron"
+                                className={`hero-search-card__chevron ${openMobileDropdown === "location" ? "hero-search-card__chevron--open" : ""}`}
                                 size={13}
                             />
+
+                            {openMobileDropdown === "location" && (
+                                <div
+                                    className="hero-search-card__dropdown-menu hero-search-card__dropdown-menu--location"
+                                    role="listbox"
+                                    aria-label="Location options"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <button
+                                        type="button"
+                                        role="option"
+                                        aria-selected={location === "All Locations"}
+                                        className={`hero-search-card__dropdown-item ${location === "All Locations" ? "hero-search-card__dropdown-item--active" : ""}`}
+                                        onClick={() => {
+                                            setLocation("All Locations");
+                                            setOpenMobileDropdown(null);
+                                        }}
+                                    >
+                                        All Locations
+                                    </button>
+                                    {locationOptions
+                                        .filter((l) => l !== "All Locations")
+                                        .map((item) => (
+                                            <button
+                                                key={item}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={location === item}
+                                                className={`hero-search-card__dropdown-item ${location === item ? "hero-search-card__dropdown-item--active" : ""}`}
+                                                onClick={() => {
+                                                    setLocation(item);
+                                                    setOpenMobileDropdown(null);
+                                                }}
+                                            >
+                                                {item}, Pune
+                                            </button>
+                                        ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* 2. Bottom Row: Budget + Bedrooms + Search Button */}
                         <div className="hero-search-card__bottom-row">
                             {/* Budget */}
-                            <div className="hero-search-card__field hero-search-card__field--budget">
+                            <div
+                                className={`hero-search-card__field hero-search-card__field--budget ${openMobileDropdown === "budget" ? "hero-search-card__field--dropdown-open" : ""}`}
+                                onClick={() => toggleMobileDropdown("budget")}
+                            >
                                 <IndianRupee
                                     className="hero-search-card__icon"
                                     size={14}
@@ -448,33 +522,57 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                         BUDGET
                                     </label>
 
-                                    <select
+                                    <button
+                                        type="button"
                                         id="search-budget"
-                                        value={budget}
-                                        onChange={(e) =>
-                                            setBudget(e.target.value)
-                                        }
-                                        className="hero-search-card__select"
+                                        className={`hero-search-card__mobile-trigger ${budget === "Any Budget" ? "hero-search-card__mobile-trigger--placeholder" : ""}`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleMobileDropdown("budget");
+                                        }}
+                                        aria-expanded={openMobileDropdown === "budget"}
+                                        aria-haspopup="listbox"
                                     >
-                                        {budgetOptions.map((item) => (
-                                            <option
-                                                key={item.value}
-                                                value={item.value}
-                                            >
-                                                {item.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        {budgetOptions.find((item) => item.value === budget)?.label || "Any Budget"}
+                                    </button>
                                 </div>
 
                                 <ChevronDown
-                                    className="hero-search-card__chevron"
+                                    className={`hero-search-card__chevron ${openMobileDropdown === "budget" ? "hero-search-card__chevron--open" : ""}`}
                                     size={13}
                                 />
+
+                                {openMobileDropdown === "budget" && (
+                                    <div
+                                        className="hero-search-card__dropdown-menu hero-search-card__dropdown-menu--budget"
+                                        role="listbox"
+                                        aria-label="Budget options"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        {budgetOptions.map((item) => (
+                                            <button
+                                                key={item.value}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={budget === item.value}
+                                                className={`hero-search-card__dropdown-item ${budget === item.value ? "hero-search-card__dropdown-item--active" : ""}`}
+                                                onClick={() => {
+                                                    setBudget(item.value);
+                                                    setOpenMobileDropdown(null);
+                                                }}
+                                            >
+                                                {item.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Bedrooms (BHK) */}
-                            <div className="hero-search-card__field hero-search-card__field--bhk">
+                            <div
+                                className={`hero-search-card__field hero-search-card__field--bhk ${openMobileDropdown === "bhk" ? "hero-search-card__field--dropdown-open" : ""}`}
+                                onClick={() => toggleMobileDropdown("bhk")}
+                            >
                                 <Bed
                                     className="hero-search-card__icon"
                                     size={15}
@@ -488,33 +586,66 @@ function HeroSection({ activeTab = "projects", onTabChange, previewData }) {
                                         BEDROOMS
                                     </label>
 
-                                    <select
+                                    <button
+                                        type="button"
                                         id="search-bhk"
-                                        value={bhk}
-                                        onChange={(e) =>
-                                            setBhk(e.target.value)
-                                        }
-                                        className="hero-search-card__select"
+                                        className={`hero-search-card__mobile-trigger ${bhk === "Any" ? "hero-search-card__mobile-trigger--placeholder" : ""}`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            toggleMobileDropdown("bhk");
+                                        }}
+                                        aria-expanded={openMobileDropdown === "bhk"}
+                                        aria-haspopup="listbox"
                                     >
-                                        <option value="Any">BHK</option>
-
-                                        {bhkOptions
-                                            .filter((b) => b.value !== "Any")
-                                            .map((item) => (
-                                                <option
-                                                    key={item.value}
-                                                    value={item.value}
-                                                >
-                                                    {item.label}
-                                                </option>
-                                            ))}
-                                    </select>
+                                        {bhk === "Any"
+                                            ? "BHK"
+                                            : bhkOptions.find((item) => item.value === bhk)?.label || bhk}
+                                    </button>
                                 </div>
 
                                 <ChevronDown
-                                    className="hero-search-card__chevron"
+                                    className={`hero-search-card__chevron ${openMobileDropdown === "bhk" ? "hero-search-card__chevron--open" : ""}`}
                                     size={13}
                                 />
+
+                                {openMobileDropdown === "bhk" && (
+                                    <div
+                                        className="hero-search-card__dropdown-menu hero-search-card__dropdown-menu--bhk"
+                                        role="listbox"
+                                        aria-label="Bedroom options"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <button
+                                            type="button"
+                                            role="option"
+                                            aria-selected={bhk === "Any"}
+                                            className={`hero-search-card__dropdown-item ${bhk === "Any" ? "hero-search-card__dropdown-item--active" : ""}`}
+                                            onClick={() => {
+                                                setBhk("Any");
+                                                setOpenMobileDropdown(null);
+                                            }}
+                                        >
+                                            Any BHK
+                                        </button>
+                                        {bhkOptions
+                                            .filter((b) => b.value !== "Any")
+                                            .map((item) => (
+                                                <button
+                                                    key={item.value}
+                                                    type="button"
+                                                    role="option"
+                                                    aria-selected={bhk === item.value}
+                                                    className={`hero-search-card__dropdown-item ${bhk === item.value ? "hero-search-card__dropdown-item--active" : ""}`}
+                                                    onClick={() => {
+                                                        setBhk(item.value);
+                                                        setOpenMobileDropdown(null);
+                                                    }}
+                                                >
+                                                    {item.label}
+                                                </button>
+                                            ))}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Search Button */}
