@@ -6,6 +6,7 @@ import EmptyState from "./EmptyState";
 export default function DataTable({
     columns,
     rows,
+    data,
     loading = false,
     searchValue = "",
     onSearchChange,
@@ -16,6 +17,7 @@ export default function DataTable({
     emptyAction,
     rowKey = "id",
 }) {
+    const tableRows = rows ?? data ?? [];
     return (
         <div className="admin-card">
             {(onSearchChange || toolbarRight) && (
@@ -46,7 +48,7 @@ export default function DataTable({
                 <div style={{ padding: 40, textAlign: "center", color: "#64748b", fontSize: 13.5 }}>
                     Loading records...
                 </div>
-            ) : !rows?.length ? (
+            ) : !tableRows?.length ? (
                 <EmptyState
                     title={emptyTitle}
                     description={emptyDescription}
@@ -65,7 +67,7 @@ export default function DataTable({
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map((row, idx) => (
+                            {tableRows.map((row, idx) => (
                                 <tr key={row[rowKey] ?? idx}>
                                     {columns.map((col) => (
                                         <td key={col.key} style={col.tdStyle}>
