@@ -85,13 +85,13 @@
     align-items: center;
     gap: 32px;
     width: max-content;
-    animation: developer-move-left 45s linear infinite;
+    animation: developer-move-left 28s linear infinite;
     will-change: transform;
 }
 
 .developer-track--reverse {
     animation-name: developer-move-right;
-    animation-duration: 48s;
+    animation-duration: 30s;
 }
 
 .developer-track-window:hover .developer-track {
@@ -191,29 +191,35 @@
     }
 
     .developer-track {
-        gap: 20px;
-        animation-duration: 35s;
+        gap: 10px;
+        animation-duration: 22s;
     }
 
     .developer-track--reverse {
-        animation-duration: 38s;
+        animation-duration: 24s;
     }
 
     .developer-logo-card {
-        flex-basis: 135px;
-        width: 135px;
-        padding: 6px;
+        flex-basis: 80px;
+        width: 80px;
+        gap: 6px;
+        padding: 4px 2px;
     }
 
     .developer-logo-img {
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
     }
 
     .developer-logo-fallback {
-        width: 44px;
-        height: 44px;
-        font-size: 18px;
+        width: 36px;
+        height: 36px;
+        font-size: 15px;
+    }
+
+    .developer-logo-name {
+        font-size: 10.5px;
+        line-height: 1.25;
     }
 }
 
@@ -240,33 +246,35 @@
     }
 
     .developer-track {
-        gap: 16px;
-        animation-duration: 30s;
+        gap: 8px;
+        animation-duration: 18s;
     }
 
     .developer-track--reverse {
-        animation-duration: 33s;
+        animation-duration: 20s;
     }
 
     .developer-logo-card {
-        flex-basis: 115px;
-        width: 115px;
-        padding: 4px;
+        flex-basis: 68px;
+        width: 68px;
+        gap: 5px;
+        padding: 3px 2px;
     }
 
     .developer-logo-img {
-        width: 38px;
-        height: 38px;
+        width: 32px;
+        height: 32px;
     }
 
     .developer-logo-fallback {
-        width: 38px;
-        height: 38px;
-        font-size: 16px;
+        width: 32px;
+        height: 32px;
+        font-size: 13px;
     }
 
     .developer-logo-name {
-        font-size: 11px;
+        font-size: 9.5px;
+        line-height: 1.25;
     }
 }
 

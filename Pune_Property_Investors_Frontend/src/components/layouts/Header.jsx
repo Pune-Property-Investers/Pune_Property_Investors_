@@ -12,8 +12,6 @@ import {
     Phone,
     Search,
     Building2,
-    Heart,
-    Scale,
     ChevronRight,
     Home,
     Film,
@@ -714,30 +712,6 @@ function Header({
                             );
                         })}
                     </nav>
-
-                    {/* Thin Section Divider */}
-                    <div className="mobile-drawer__divider" />
-
-                    {/* Secondary Utility Links */}
-                    <div className="mobile-drawer__utilities">
-                        <Link
-                            href="/buy?filter=saved"
-                            className="mobile-drawer__util-link"
-                            onClick={closeMenu}
-                        >
-                            <Heart size={18} className="mobile-drawer__util-icon" />
-                            <span>Saved Properties</span>
-                        </Link>
-
-                        <Link
-                            href="/buy?filter=compare"
-                            className="mobile-drawer__util-link"
-                            onClick={closeMenu}
-                        >
-                            <Scale size={18} className="mobile-drawer__util-icon mobile-drawer__util-icon--gold" />
-                            <span>Compare Properties</span>
-                        </Link>
-                    </div>
 
                     {/* Bottom Action Buttons & Caption */}
                     <div className="mobile-drawer__footer">
