@@ -34,6 +34,7 @@ function mapRowToFeaturedProject(row) {
         developer: row.developer,
         logo: row.logo_url || row.logo || "",
         logoUrl: row.logo_url || row.logo || "",
+        logoSize: Number(row.logo_size) || 100,
         domain: row.domain || "parasbuildtech.com",
         logoBrand: row.logo_brand || row.developer || "",
         logoSub: row.logo_sub || "",
@@ -102,18 +103,24 @@ export const FeaturedProjectModel = {
                 ? payload.image_urls
                 : (payload.image || payload.imageUrl ? [payload.image || payload.imageUrl] : []);
 
+        const parsedLogoSize = Number(payload.logoSize ?? payload.logo_size);
+        const safeLogoSize = Number.isFinite(parsedLogoSize)
+            ? Math.min(180, Math.max(50, Math.round(parsedLogoSize)))
+            : 100;
+
         const res = await query(
             `INSERT INTO featured_projects (
-                slug, name, developer, logo_url, domain, logo_brand, logo_sub,
+                slug, name, developer, logo_url, logo_size, domain, logo_brand, logo_sub,
                 location, price, numeric_price, property_type, configuration,
                 subtitle, area, status, possession, rera_id, image_url, image_urls,
                 badge, description, amenities, display_order, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 slug,
                 payload.name || "New Featured Project",
                 payload.developer || "Prime Developer",
                 payload.logo || payload.logoUrl || "",
+                safeLogoSize,
                 payload.domain || "punepropertyinvestor.com",
                 payload.logoBrand || payload.developer || "",
                 payload.logoSub || "",
@@ -146,11 +153,18 @@ export const FeaturedProjectModel = {
                 ? JSON.stringify(payload.image_urls)
                 : null;
 
+        const rawLogoSize = payload.logoSize ?? payload.logo_size;
+        const safeLogoSize =
+            rawLogoSize !== undefined && rawLogoSize !== null && rawLogoSize !== ""
+                ? Math.min(180, Math.max(50, Math.round(Number(rawLogoSize) || 100)))
+                : null;
+
         await query(
             `UPDATE featured_projects SET
                 name = COALESCE(?, name),
                 developer = COALESCE(?, developer),
                 logo_url = COALESCE(?, logo_url),
+                logo_size = COALESCE(?, logo_size),
                 domain = COALESCE(?, domain),
                 location = COALESCE(?, location),
                 price = COALESCE(?, price),
@@ -175,6 +189,7 @@ export const FeaturedProjectModel = {
                 payload.name ?? null,
                 payload.developer ?? null,
                 (payload.logo || payload.logoUrl) ?? null,
+                safeLogoSize,
                 payload.domain ?? null,
                 payload.location ?? null,
                 payload.price ?? null,
