@@ -8,6 +8,8 @@ export default function AdminModal({
     onClose,
     title,
     size = "md",
+    maxWidth,
+    closeOnBackdrop = true,
     children,
     footer,
 }) {
@@ -26,9 +28,20 @@ export default function AdminModal({
         size === "sm" ? "admin-modal--sm" : size === "xl" ? "admin-modal--xl" : "";
 
     return (
-        <div className="admin-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+        <div
+            className="admin-modal-backdrop"
+            onMouseDown={(e) => {
+                if (closeOnBackdrop && e.target === e.currentTarget) {
+                    onClose?.();
+                }
+            }}
+            role="dialog"
+            aria-modal="true"
+        >
             <div
                 className={`admin-modal ${sizeClass}`}
+                style={maxWidth ? { maxWidth } : undefined}
+                onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="admin-modal__header">
