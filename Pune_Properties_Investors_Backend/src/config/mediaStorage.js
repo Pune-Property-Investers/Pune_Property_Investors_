@@ -205,6 +205,15 @@ export function buildFolderPath(developerSlug = "", projectSlug = "") {
     return `${dev}/${proj}`;
 }
 
+export function normalizeFolderPath(rawPath = "") {
+    const parts = String(rawPath || "")
+        .split(/[\\/]+/)
+        .map((p) => sanitizeSegment(p, ""))
+        .filter((p) => p && p !== "chunks" && p !== ".chunks")
+        .slice(0, 3);
+    return parts.join("/");
+}
+
 export function buildPublicMediaUrl(req, relativePath) {
     const cleanRel = String(relativePath || "").replace(/^\/+/, "");
     const configuredBase = (process.env.MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");

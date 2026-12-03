@@ -13,6 +13,7 @@ import {
     validateMediaBuffer,
     processAndOptimizeImage,
     buildFolderPath,
+    normalizeFolderPath,
     buildPublicMediaUrl,
     safeUnlinkStoredFile,
     getDiskStorageStats,
@@ -58,9 +59,11 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
         height = optimized.height;
     }
 
-    const developerSlug = sanitizeSegment(meta.developerSlug, "general");
-    const projectSlug = sanitizeSegment(meta.projectSlug || meta.projectId, "common");
-    const folderPath = buildFolderPath(developerSlug, projectSlug);
+    const customFolder = normalizeFolderPath(meta.folderPath);
+    const folderParts = customFolder ? customFolder.split("/") : [];
+    const developerSlug = folderParts[0] || sanitizeSegment(meta.developerSlug, "general");
+    const projectSlug = folderParts[1] || (customFolder ? "root" : sanitizeSegment(meta.projectSlug || meta.projectId, "common"));
+    const folderPath = customFolder || buildFolderPath(developerSlug, projectSlug);
     const targetDir = path.join(MEDIA_STORAGE_DIR, folderPath);
     fs.mkdirSync(targetDir, { recursive: true });
 
@@ -107,13 +110,20 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
 
 export const listMedia = async (req, res, next) => {
     try {
-        const { type, developer, projectId, projectSlug, search } = req.query;
+        const { type, developer, projectId, projectSlug, folder, search } = req.query;
         const conditions = [];
         const params = [];
 
         if (type && type !== "all") {
             conditions.push("type = ?");
             params.push(type);
+        }
+        if (folder && folder !== "all") {
+            const cleanFolder = normalizeFolderPath(folder);
+            if (cleanFolder) {
+                conditions.push("(folder_path = ? OR folder_path LIKE ?)");
+                params.push(cleanFolder, `${cleanFolder}/%`);
+            }
         }
         if (developer && developer !== "all") {
             conditions.push("developer_slug = ?");
@@ -213,6 +223,7 @@ export const handleUpload = async (req, res, next) => {
 
         const meta = {
             name: req.body?.name,
+            folderPath: req.body?.folderPath,
             developerSlug: req.body?.developerSlug || req.body?.developer,
             projectId: req.body?.projectId,
             projectSlug: req.body?.projectSlug,
@@ -328,6 +339,7 @@ export const handleChunkUpload = async (req, res, next) => {
             },
             {
                 name: req.body?.name || fileName,
+                folderPath: req.body?.folderPath,
                 developerSlug: req.body?.developerSlug,
                 projectId: req.body?.projectId,
                 projectSlug: req.body?.projectSlug,
@@ -367,9 +379,11 @@ export const updateMedia = async (req, res, next) => {
                 height = optimized.height;
             }
 
-            const developerSlug = sanitizeSegment(req.body?.developerSlug || existing.developer_slug, "general");
-            const projectSlug = sanitizeSegment(req.body?.projectSlug || existing.project_slug, "common");
-            const folderPath = buildFolderPath(developerSlug, projectSlug);
+            const customFolder = normalizeFolderPath(req.body?.folderPath);
+            const folderParts = customFolder ? customFolder.split("/") : [];
+            const developerSlug = folderParts[0] || sanitizeSegment(req.body?.developerSlug || existing.developer_slug, "general");
+            const projectSlug = folderParts[1] || (customFolder ? "root" : sanitizeSegment(req.body?.projectSlug || existing.project_slug, "common"));
+            const folderPath = customFolder || existing.folder_path || buildFolderPath(developerSlug, projectSlug);
             const targetDir = path.join(MEDIA_STORAGE_DIR, folderPath);
             fs.mkdirSync(targetDir, { recursive: true });
 
@@ -407,22 +421,53 @@ export const updateMedia = async (req, res, next) => {
                 ]
             );
         } else {
-            // Metadata rename / folder update
+            // Metadata rename / folder move (also moves stored file on disk and updates URL)
             const nextName = req.body?.name !== undefined ? String(req.body.name).trim() : existing.name;
-            const developerSlug =
+            const customFolder = req.body?.folderPath !== undefined ? normalizeFolderPath(req.body.folderPath) : "";
+            const folderParts = customFolder ? customFolder.split("/") : [];
+            const developerSlug = folderParts[0] || (
                 req.body?.developerSlug !== undefined
                     ? sanitizeSegment(req.body.developerSlug, "general")
-                    : (existing.developer_slug || "general");
-            const projectSlug =
+                    : (existing.developer_slug || "general")
+            );
+            const projectSlug = folderParts[1] || (customFolder ? "root" : (
                 req.body?.projectSlug !== undefined
                     ? sanitizeSegment(req.body.projectSlug, "common")
-                    : (existing.project_slug || "common");
-            const folderPath = buildFolderPath(developerSlug, projectSlug);
+                    : (existing.project_slug || "common")
+            ));
+            const folderPath = customFolder || (
+                req.body?.developerSlug !== undefined || req.body?.projectSlug !== undefined
+                    ? buildFolderPath(developerSlug, projectSlug)
+                    : (existing.folder_path || buildFolderPath(developerSlug, projectSlug))
+            );
+
+            let nextStoragePath = existing.storage_path;
+            let nextUrl = existing.url;
+
+            if (existing.storage_path && folderPath !== existing.folder_path) {
+                const oldAbs = path.join(MEDIA_STORAGE_DIR, existing.storage_path);
+                const fileName = path.posix.basename(existing.storage_path);
+                const relNew = `${folderPath}/${fileName}`;
+                const newAbs = path.join(MEDIA_STORAGE_DIR, relNew);
+                if (fs.existsSync(oldAbs)) {
+                    fs.mkdirSync(path.dirname(newAbs), { recursive: true });
+                    try {
+                        await fs.promises.rename(oldAbs, newAbs);
+                    } catch {
+                        await fs.promises.copyFile(oldAbs, newAbs);
+                        await fs.promises.unlink(oldAbs);
+                    }
+                    nextStoragePath = relNew;
+                    nextUrl = buildPublicMediaUrl(req, relNew);
+                }
+            }
 
             await query(
-                `UPDATE media SET name = ?, developer_slug = ?, project_id = ?, project_slug = ?, folder_path = ? WHERE id = ?`,
+                `UPDATE media SET name = ?, url = ?, storage_path = ?, developer_slug = ?, project_id = ?, project_slug = ?, folder_path = ? WHERE id = ?`,
                 [
                     nextName || existing.name,
+                    nextUrl,
+                    nextStoragePath,
                     developerSlug,
                     req.body?.projectId !== undefined ? (req.body.projectId || null) : existing.project_id,
                     projectSlug,
@@ -434,6 +479,68 @@ export const updateMedia = async (req, res, next) => {
 
         const updatedRows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [String(id)]);
         return renderSuccess(res, mapMediaRow(updatedRows?.[0]), "Media updated successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const listFolders = async (req, res, next) => {
+    try {
+        ensureMediaDirectories();
+        const folderMap = new Map();
+
+        // 1. Scan disk directories (up to 3 levels deep, excluding .chunks)
+        const walkDirs = (dir, prefix = "", depth = 0) => {
+            if (depth >= 3 || !fs.existsSync(dir)) return;
+            const entries = fs.readdirSync(dir, { withFileTypes: true });
+            for (const entry of entries) {
+                if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+                const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+                if (!folderMap.has(rel)) {
+                    folderMap.set(rel, { path: rel, fileCount: 0, totalBytes: 0 });
+                }
+                walkDirs(path.join(dir, entry.name), rel, depth + 1);
+            }
+        };
+        walkDirs(MEDIA_STORAGE_DIR);
+
+        // 2. Merge folder counts from MySQL media table
+        const rows = await query(`
+            SELECT folder_path AS folderPath, COUNT(*) AS fileCount, COALESCE(SUM(file_size_bytes), 0) AS totalBytes
+            FROM media
+            WHERE folder_path IS NOT NULL AND folder_path != ''
+            GROUP BY folder_path
+        `);
+        for (const r of rows || []) {
+            const fp = normalizeFolderPath(r.folderPath);
+            if (!fp) continue;
+            const existing = folderMap.get(fp) || { path: fp, fileCount: 0, totalBytes: 0 };
+            existing.fileCount = Number(r.fileCount || 0);
+            existing.totalBytes = Number(r.totalBytes || 0);
+            folderMap.set(fp, existing);
+        }
+
+        const folders = Array.from(folderMap.values()).sort((a, b) => a.path.localeCompare(b.path));
+        return renderSuccess(res, folders, "Media folders retrieved");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const createFolder = async (req, res, next) => {
+    try {
+        ensureMediaDirectories();
+        const raw = req.body?.folderPath || [req.body?.parentFolder, req.body?.folderName].filter(Boolean).join("/");
+        const cleanFolder = normalizeFolderPath(raw);
+        if (!cleanFolder) {
+            return renderError(res, "Valid folder name is required (letters, numbers, - and _)", 400);
+        }
+        const targetDir = path.join(MEDIA_STORAGE_DIR, cleanFolder);
+        if (!targetDir.startsWith(MEDIA_STORAGE_DIR)) {
+            return renderError(res, "Invalid folder path", 400);
+        }
+        await fs.promises.mkdir(targetDir, { recursive: true });
+        return renderSuccess(res, { path: cleanFolder, fileCount: 0, totalBytes: 0 }, "Folder created successfully", 201);
     } catch (err) {
         next(err);
     }

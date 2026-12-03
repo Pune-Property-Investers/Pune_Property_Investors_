@@ -54,6 +54,7 @@ async function uploadInChunks(file, options = {}, onProgress) {
         formData.append("fileName", file.name);
         formData.append("mimeType", file.type || "video/mp4");
         if (options.name) formData.append("name", options.name);
+        if (options.folderPath) formData.append("folderPath", options.folderPath);
         if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
         if (options.projectId) formData.append("projectId", String(options.projectId));
         if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
@@ -88,6 +89,19 @@ export const uploadService = {
         return apiRequest(`/uploads${qs ? `?${qs}` : ""}`);
     },
 
+    async listFolders() {
+        return apiRequest("/uploads/folders", { cache: "no-store" });
+    },
+
+    async createFolder(folderPath) {
+        const res = await apiRequest("/uploads/folders", {
+            method: "POST",
+            body: JSON.stringify({ folderPath }),
+        });
+        clearApiCache("/uploads");
+        return res;
+    },
+
     async getStats() {
         return apiRequest("/uploads/stats", { cache: "no-store" });
     },
@@ -104,6 +118,7 @@ export const uploadService = {
         formData.append("file", file);
         if (options.type) formData.append("type", options.type);
         if (options.name) formData.append("name", options.name);
+        if (options.folderPath) formData.append("folderPath", options.folderPath);
         if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
         if (options.projectId) formData.append("projectId", String(options.projectId));
         if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
@@ -122,6 +137,7 @@ export const uploadService = {
             const formData = new FormData();
             formData.append("file", payload.file);
             if (payload.name) formData.append("name", payload.name);
+            if (payload.folderPath) formData.append("folderPath", payload.folderPath);
             if (payload.developerSlug) formData.append("developerSlug", payload.developerSlug);
             if (payload.projectId !== undefined) formData.append("projectId", String(payload.projectId || ""));
             if (payload.projectSlug) formData.append("projectSlug", payload.projectSlug);

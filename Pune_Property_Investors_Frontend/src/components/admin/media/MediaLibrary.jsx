@@ -15,10 +15,9 @@ import {
     RefreshCw,
     Eye,
     Search,
+    FolderPlus,
 } from "lucide-react";
 import { uploadService } from "../../../services/upload.service";
-import { developerService } from "../../../services/developer.service";
-import { projectService } from "../../../services/project.service";
 import { useToast } from "../../../context/ToastContext";
 import AdminModal from "../common/AdminModal";
 import ConfirmModal from "../common/ConfirmModal";
@@ -46,17 +45,20 @@ export default function MediaLibrary() {
     const replaceInputRef = useRef(null);
 
     const [media, setMedia] = useState([]);
+    const [folders, setFolders] = useState([]);
     const [stats, setStats] = useState(null);
-    const [developers, setDevelopers] = useState([]);
-    const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const [activeTab, setActiveTab] = useState("all");
-    const [filterDev, setFilterDev] = useState("all");
-    const [filterProject, setFilterProject] = useState("all");
+    const [activeFolder, setActiveFolder] = useState("all");
     const [search, setSearch] = useState("");
 
+    const [folderModalOpen, setFolderModalOpen] = useState(false);
+    const [newFolderInput, setNewFolderInput] = useState("");
+    const [creatingFolder, setCreatingFolder] = useState(false);
+
     const [uploadFolder, setUploadFolder] = useState({
+        folderPath: "",
         developerSlug: "general",
         projectId: "",
         projectSlug: "common",
@@ -68,23 +70,21 @@ export default function MediaLibrary() {
     const [externalForm, setExternalForm] = useState({ name: "", url: "", type: "image" });
     const [previewItem, setPreviewItem] = useState(null);
     const [editTarget, setEditTarget] = useState(null);
-    const [editForm, setEditForm] = useState({ name: "", developerSlug: "general", projectSlug: "common" });
+    const [editForm, setEditForm] = useState({ name: "", folderPath: "general/common" });
     const [replacingId, setReplacingId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
 
     const loadAll = async () => {
         setLoading(true);
         try {
-            const [list, statsRes, devList, projList] = await Promise.all([
+            const [list, folderList, statsRes] = await Promise.all([
                 uploadService.listMedia(),
+                uploadService.listFolders().catch(() => []),
                 uploadService.getStats().catch(() => null),
-                developerService.list().catch(() => []),
-                projectService.list().catch(() => []),
             ]);
             setMedia(Array.isArray(list) ? list : []);
+            setFolders(Array.isArray(folderList) ? folderList : []);
             setStats(statsRes);
-            setDevelopers(Array.isArray(devList) ? devList : []);
-            setProjects(Array.isArray(projList) ? projList : []);
         } catch (err) {
             showToast(err.message || "Failed to load media library", "error");
         } finally {
@@ -97,15 +97,21 @@ export default function MediaLibrary() {
     }, []);
 
     const refreshStats = async () => {
-        const s = await uploadService.getStats().catch(() => null);
+        const [s, f] = await Promise.all([
+            uploadService.getStats().catch(() => null),
+            uploadService.listFolders().catch(() => null),
+        ]);
         if (s) setStats(s);
+        if (Array.isArray(f)) setFolders(f);
     };
 
     const filtered = useMemo(() => {
         return media.filter((m) => {
             if (activeTab !== "all" && m.type !== activeTab) return false;
-            if (filterDev !== "all" && (m.developerSlug || "general") !== filterDev) return false;
-            if (filterProject !== "all" && (m.projectSlug || "common") !== filterProject) return false;
+            if (activeFolder !== "all") {
+                const fp = m.folderPath || "general/common";
+                if (fp !== activeFolder && !fp.startsWith(`${activeFolder}/`)) return false;
+            }
             if (search.trim()) {
                 const q = search.toLowerCase();
                 const hay = [m.name, m.originalName, m.folderPath, m.url, m.type]
@@ -116,7 +122,7 @@ export default function MediaLibrary() {
             }
             return true;
         });
-    }, [media, activeTab, filterDev, filterProject, search]);
+    }, [media, activeTab, activeFolder, search]);
 
     const processFiles = async (fileList) => {
         const files = Array.from(fileList || []);
@@ -138,6 +144,7 @@ export default function MediaLibrary() {
                 const item = await uploadService.uploadFileWithProgress(
                     file,
                     {
+                        folderPath: uploadFolder.folderPath || undefined,
                         developerSlug: uploadFolder.developerSlug,
                         projectId: uploadFolder.projectId,
                         projectSlug: uploadFolder.projectSlug,
@@ -162,7 +169,8 @@ export default function MediaLibrary() {
 
         if (uploadedItems.length > 0) {
             setMedia((prev) => [...uploadedItems, ...prev]);
-            showToast(`Uploaded ${uploadedItems.length} file(s) to ${uploadFolder.developerSlug}/${uploadFolder.projectSlug}`, "success");
+            const destLabel = uploadFolder.folderPath || `${uploadFolder.developerSlug}/${uploadFolder.projectSlug}`;
+            showToast(`Uploaded ${uploadedItems.length} file(s) to ${destLabel}`, "success");
             refreshStats();
         }
         setTimeout(() => setUploadQueue([]), 2500);
@@ -211,12 +219,33 @@ export default function MediaLibrary() {
         }
     };
 
+    const folderCards = useMemo(() => {
+        const map = new Map();
+        for (const f of folders) {
+            map.set(f.path, { path: f.path, fileCount: f.fileCount || 0, items: [] });
+        }
+        for (const item of media) {
+            const fp = item.folderPath || "general/common";
+            if (!map.has(fp)) {
+                map.set(fp, { path: fp, fileCount: 0, items: [] });
+            }
+            const entry = map.get(fp);
+            entry.items.push(item);
+            entry.fileCount = Math.max(entry.fileCount, entry.items.length);
+        }
+        return Array.from(map.values())
+            .map((entry) => ({
+                ...entry,
+                previewImages: entry.items.filter((i) => i.type === "image").slice(0, 4),
+            }))
+            .sort((a, b) => a.path.localeCompare(b.path));
+    }, [folders, media]);
+
     const openRenameModal = (item) => {
         setEditTarget(item);
         setEditForm({
             name: item.name || "",
-            developerSlug: item.developerSlug || "general",
-            projectSlug: item.projectSlug || "common",
+            folderPath: item.folderPath || "general/common",
         });
     };
 
@@ -255,6 +284,34 @@ export default function MediaLibrary() {
         }
     };
 
+    const handleCreateFolder = async (e) => {
+        e?.preventDefault();
+        if (!newFolderInput.trim()) {
+            showToast("Enter a folder name", "warning");
+            return;
+        }
+        setCreatingFolder(true);
+        try {
+            const created = await uploadService.createFolder(newFolderInput.trim());
+            const nextPath = created?.path;
+            if (nextPath) {
+                setFolders((prev) => {
+                    if (prev.some((f) => f.path === nextPath)) return prev;
+                    return [...prev, created].sort((a, b) => a.path.localeCompare(b.path));
+                });
+                setActiveFolder(nextPath);
+                setUploadFolder((p) => ({ ...p, folderPath: nextPath }));
+            }
+            setNewFolderInput("");
+            setFolderModalOpen(false);
+            showToast(`Folder "${nextPath}" ready`, "success");
+        } catch (err) {
+            showToast(err.message || "Failed to create folder", "error");
+        } finally {
+            setCreatingFolder(false);
+        }
+    };
+
     const handleDelete = async () => {
         if (!deleteTarget) return;
         try {
@@ -285,6 +342,13 @@ export default function MediaLibrary() {
                     </p>
                 </div>
                 <div className="admin-page-actions">
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline"
+                        onClick={() => setFolderModalOpen(true)}
+                    >
+                        <FolderPlus size={15} /> New Folder
+                    </button>
                     <button
                         type="button"
                         className="admin-btn admin-btn--outline"
@@ -327,66 +391,137 @@ export default function MediaLibrary() {
                 }}
             >
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#94a3b8", fontSize: "0.75rem", fontWeight: 600 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
                         <span>HOSTINGER STORAGE</span>
-                        <HardDrive size={15} color="#e5c285" />
+                        <HardDrive size={15} color="#b45309" />
                     </div>
-                    <div style={{ fontSize: "1.25rem", fontWeight: 700, color: "#f8fafc", marginTop: 6 }}>
+                    <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
                         {disk?.supported ? `${formatBytes(disk.usedDiskBytes)} / ${formatBytes(disk.totalBytes)}` : (mediaSummary?.totalFormatted || "0 B")}
                     </div>
                     {disk?.supported && (
                         <>
-                            <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.1)", marginTop: 8, overflow: "hidden" }}>
+                            <div style={{ height: 6, borderRadius: 999, background: "#e2e8f0", marginTop: 8, overflow: "hidden" }}>
                                 <div style={{ width: `${usedPct}%`, height: "100%", background: usedPct > 85 ? "#ef4444" : "#10b981" }} />
                             </div>
-                            <div style={{ fontSize: "0.74rem", color: "#94a3b8", marginTop: 6 }}>
-                                Available: <strong style={{ color: "#34d399" }}>{formatBytes(disk.availableBytes)}</strong>
+                            <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 6 }}>
+                                Available: <strong style={{ color: "#059669" }}>{formatBytes(disk.availableBytes)}</strong>
+                                {" · "}App media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
                             </div>
                         </>
                     )}
                 </div>
 
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#94a3b8", fontSize: "0.75rem", fontWeight: 600 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
                         <span>IMAGES (WEBP)</span>
-                        <ImageIcon size={15} color="#38bdf8" />
+                        <ImageIcon size={15} color="#0284c7" />
                     </div>
-                    <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#f8fafc", marginTop: 6 }}>
+                    <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
                         {mediaSummary?.counts?.image ?? media.filter((m) => m.type === "image").length}
                     </div>
-                    <div style={{ fontSize: "0.74rem", color: "#94a3b8", marginTop: 4 }}>
+                    <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 4 }}>
                         {formatBytes(mediaSummary?.bytesByType?.image || 0)}
                     </div>
                 </div>
 
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#94a3b8", fontSize: "0.75rem", fontWeight: 600 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
                         <span>VIDEOS (MP4)</span>
-                        <Film size={15} color="#a78bfa" />
+                        <Film size={15} color="#7c3aed" />
                     </div>
-                    <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#f8fafc", marginTop: 6 }}>
+                    <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
                         {mediaSummary?.counts?.video ?? media.filter((m) => m.type === "video").length}
                     </div>
-                    <div style={{ fontSize: "0.74rem", color: "#94a3b8", marginTop: 4 }}>
+                    <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 4 }}>
                         {formatBytes(mediaSummary?.bytesByType?.video || 0)}
                     </div>
                 </div>
 
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#94a3b8", fontSize: "0.75rem", fontWeight: 600 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
                         <span>BROCHURES (PDF)</span>
-                        <FileText size={15} color="#fbbf24" />
+                        <FileText size={15} color="#d97706" />
                     </div>
-                    <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#f8fafc", marginTop: 6 }}>
+                    <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
                         {mediaSummary?.counts?.document ?? media.filter((m) => m.type === "document").length}
                     </div>
-                    <div style={{ fontSize: "0.74rem", color: "#94a3b8", marginTop: 4 }}>
+                    <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 4 }}>
                         {formatBytes(mediaSummary?.bytesByType?.document || 0)}
                     </div>
                 </div>
             </div>
 
-            {/* Folder Target + Drag & Drop Upload Zone */}
+            {/* 1. Simple Folder Browser + Create Folder */}
+            <div className="admin-card" style={{ marginBottom: 14, padding: "14px 16px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                    <span style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, color: "#475569" }}>
+                        Folders ({folders.length}) — Click a folder to view &amp; upload images into it
+                    </span>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline admin-btn--sm"
+                        onClick={() => setFolderModalOpen(true)}
+                    >
+                        <FolderPlus size={13} /> Create Folder
+                    </button>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setActiveFolder("all");
+                            setUploadFolder((p) => ({ ...p, folderPath: "" }));
+                        }}
+                        style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "6px 12px",
+                            borderRadius: 8,
+                            fontSize: "0.82rem",
+                            fontWeight: activeFolder === "all" ? 700 : 500,
+                            cursor: "pointer",
+                            border: activeFolder === "all" ? "1.5px solid #d4af37" : "1px solid #cbd5e1",
+                            background: activeFolder === "all" ? "#fef3c7" : "#f8fafc",
+                            color: activeFolder === "all" ? "#92400e" : "#0f172a",
+                        }}
+                    >
+                        <FolderOpen size={13} /> All Folders ({media.length})
+                    </button>
+                    {folders.map((f) => {
+                        const isSelected = activeFolder === f.path;
+                        return (
+                            <button
+                                key={f.path}
+                                type="button"
+                                onClick={() => {
+                                    setActiveFolder(f.path);
+                                    setUploadFolder((p) => ({ ...p, folderPath: f.path }));
+                                }}
+                                style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                    padding: "6px 12px",
+                                    borderRadius: 8,
+                                    fontSize: "0.82rem",
+                                    fontWeight: isSelected ? 700 : 500,
+                                    cursor: "pointer",
+                                    border: isSelected ? "1.5px solid #d4af37" : "1px solid #cbd5e1",
+                                    background: isSelected ? "#fef3c7" : "#f8fafc",
+                                    color: isSelected ? "#92400e" : "#0f172a",
+                                }}
+                            >
+                                <FolderOpen size={13} color={isSelected ? "#b45309" : "#64748b"} />
+                                <span>{f.path}</span>
+                                <span style={{ fontSize: "0.74rem", opacity: 0.75 }}>({f.fileCount})</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            {/* 2. Simple Upload to Selected Folder */}
             <div
                 className="admin-card"
                 style={{
@@ -402,76 +537,50 @@ export default function MediaLibrary() {
                 onDragLeave={() => setDragActive(false)}
                 onDrop={handleDrop}
             >
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
-                    <div style={{ flex: "1 1 200px" }}>
-                        <label className="admin-label">Upload to Developer Folder</label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end", justifyContent: "space-between" }}>
+                    <div style={{ flex: "1 1 260px", maxWidth: 380 }}>
+                        <label className="admin-label">Upload Destination Folder</label>
                         <select
                             className="admin-select"
-                            value={uploadFolder.developerSlug}
-                            onChange={(e) => setUploadFolder((p) => ({ ...p, developerSlug: e.target.value }))}
-                        >
-                            <option value="general">general (Shared)</option>
-                            {developers.map((d) => {
-                                const slug = d.slug || d.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-                                return (
-                                    <option key={d.id} value={slug}>
-                                        {d.name} ({slug})
-                                    </option>
-                                );
-                            })}
-                        </select>
-                    </div>
-
-                    <div style={{ flex: "1 1 200px" }}>
-                        <label className="admin-label">Upload to Project Folder</label>
-                        <select
-                            className="admin-select"
-                            value={uploadFolder.projectSlug}
+                            value={uploadFolder.folderPath}
                             onChange={(e) => {
-                                const slug = e.target.value;
-                                const proj = projects.find((p) => (p.slug || String(p.id)) === slug);
-                                setUploadFolder((p) => ({
-                                    ...p,
-                                    projectSlug: slug,
-                                    projectId: proj ? String(proj.id) : "",
-                                }));
+                                const val = e.target.value;
+                                setUploadFolder((p) => ({ ...p, folderPath: val }));
+                                if (val) setActiveFolder(val);
                             }}
                         >
-                            <option value="common">common (General)</option>
-                            {projects.map((p) => {
-                                const slug = p.slug || String(p.id);
-                                return (
-                                    <option key={p.id} value={slug}>
-                                        {p.name || p.title} ({slug})
-                                    </option>
-                                );
-                            })}
+                            <option value="">general/common (Default)</option>
+                            {folders.map((f) => (
+                                <option key={f.path} value={f.path}>
+                                    📁 {f.path} ({f.fileCount} files)
+                                </option>
+                            ))}
                         </select>
                     </div>
 
                     <button
                         type="button"
-                        className="admin-btn admin-btn--outline"
+                        className="admin-btn admin-btn--gold"
                         onClick={() => fileInputRef.current?.click()}
                     >
-                        <Upload size={14} /> Drop files here or Click to Upload
+                        <Upload size={14} /> Upload to &ldquo;{uploadFolder.folderPath || "general/common"}&rdquo; (or Drag &amp; Drop)
                     </button>
                 </div>
 
                 {uploadQueue.length > 0 && (
                     <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
                         {uploadQueue.map((q) => (
-                            <div key={q.key} style={{ fontSize: "0.78rem", color: "#e2e8f0" }}>
+                            <div key={q.key} style={{ fontSize: "0.78rem", color: "#0f172a" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                                     <span>{q.name}</span>
                                     <span>{q.status === "error" ? "Failed" : `${q.progress}%`}</span>
                                 </div>
-                                <div style={{ height: 5, borderRadius: 999, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+                                <div style={{ height: 5, borderRadius: 999, background: "#e2e8f0", overflow: "hidden" }}>
                                     <div
                                         style={{
                                             width: `${q.progress}%`,
                                             height: "100%",
-                                            background: q.status === "error" ? "#ef4444" : "#34d399",
+                                            background: q.status === "error" ? "#ef4444" : "#10b981",
                                             transition: "width 0.2s ease",
                                         }}
                                     />
@@ -482,7 +591,7 @@ export default function MediaLibrary() {
                 )}
             </div>
 
-            {/* Tabs & Folder Filters */}
+            {/* Tabs & Search */}
             <div className="admin-tabs">
                 {MEDIA_TABS.map((tab) => (
                     <button
@@ -497,66 +606,163 @@ export default function MediaLibrary() {
             </div>
 
             <div className="admin-card" style={{ marginBottom: 18, padding: 14 }}>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-                    <div style={{ position: "relative", flex: "1 1 240px" }}>
-                        <Search size={15} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }} />
-                        <input
-                            className="admin-input"
-                            style={{ paddingLeft: 34 }}
-                            placeholder="Search by file name, folder, or URL..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                        />
-                    </div>
-                    <select
-                        className="admin-select"
-                        style={{ width: 190 }}
-                        value={filterDev}
-                        onChange={(e) => setFilterDev(e.target.value)}
-                    >
-                        <option value="all">All Developer Folders</option>
-                        <option value="general">general</option>
-                        {developers.map((d) => {
-                            const slug = d.slug || d.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-                            return (
-                                <option key={d.id} value={slug}>
-                                    {d.name}
-                                </option>
-                            );
-                        })}
-                    </select>
-                    <select
-                        className="admin-select"
-                        style={{ width: 190 }}
-                        value={filterProject}
-                        onChange={(e) => setFilterProject(e.target.value)}
-                    >
-                        <option value="all">All Project Folders</option>
-                        <option value="common">common</option>
-                        {projects.map((p) => {
-                            const slug = p.slug || String(p.id);
-                            return (
-                                <option key={p.id} value={slug}>
-                                    {p.name || p.title}
-                                </option>
-                            );
-                        })}
-                    </select>
+                <div style={{ position: "relative" }}>
+                    <Search size={15} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#64748b" }} />
+                    <input
+                        className="admin-input"
+                        style={{ paddingLeft: 34 }}
+                        placeholder="Search by file name, folder, or URL..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
                 </div>
             </div>
 
-            {/* Media Grid */}
+            {/* Folder Breadcrumb when inside a folder */}
+            {activeFolder !== "all" && (
+                <div
+                    className="admin-card"
+                    style={{
+                        marginBottom: 14,
+                        padding: "10px 14px",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 10,
+                    }}
+                >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => {
+                                setActiveFolder("all");
+                                setUploadFolder((p) => ({ ...p, folderPath: "" }));
+                            }}
+                        >
+                            ← All Folders
+                        </button>
+                        <span style={{ color: "#94a3b8" }}>/</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700, color: "#0f172a", fontSize: "0.9rem" }}>
+                            <FolderOpen size={15} color="#b45309" /> {activeFolder}
+                        </span>
+                        <span style={{ fontSize: "0.75rem", color: "#64748b", background: "#f1f5f9", padding: "2px 8px", borderRadius: 6 }}>
+                            URL: /media/{activeFolder}/
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--gold admin-btn--sm"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        <Upload size={13} /> Upload to &ldquo;{activeFolder}&rdquo;
+                    </button>
+                </div>
+            )}
+
+            {/* Folder Cards Grid (at root when not searching) OR Media Grid */}
             {loading ? (
-                <div className="admin-card" style={{ padding: 36, color: "#94a3b8" }}>
+                <div className="admin-card" style={{ padding: 36, color: "#64748b" }}>
                     Loading media library...
+                </div>
+            ) : activeFolder === "all" && !search.trim() && folderCards.length > 0 ? (
+                <div
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+                        gap: 14,
+                    }}
+                >
+                    {folderCards.map((fc) => (
+                        <div
+                            key={fc.path}
+                            className="admin-card"
+                            onClick={() => {
+                                setActiveFolder(fc.path);
+                                setUploadFolder((p) => ({ ...p, folderPath: fc.path }));
+                            }}
+                            style={{
+                                overflow: "hidden",
+                                display: "flex",
+                                flexDirection: "column",
+                                cursor: "pointer",
+                                transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                            }}
+                        >
+                            <div
+                                style={{
+                                    height: 150,
+                                    background: "#f1f5f9",
+                                    position: "relative",
+                                    padding: fc.previewImages.length > 0 ? 6 : 0,
+                                    display: fc.previewImages.length > 0 ? "grid" : "flex",
+                                    gridTemplateColumns: fc.previewImages.length > 1 ? "1fr 1fr" : "1fr",
+                                    gridTemplateRows: fc.previewImages.length > 2 ? "1fr 1fr" : "1fr",
+                                    gap: 4,
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                }}
+                            >
+                                {fc.previewImages.length > 0 ? (
+                                    fc.previewImages.map((img) => (
+                                        <img
+                                            key={img.id}
+                                            src={resolveAssetUrl(img.url)}
+                                            alt={img.name}
+                                            loading="lazy"
+                                            style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
+                                        />
+                                    ))
+                                ) : (
+                                    <div style={{ textAlign: "center", color: "#94a3b8" }}>
+                                        <FolderOpen size={40} color="#d4af37" />
+                                        <div style={{ fontSize: 11, marginTop: 4, color: "#64748b" }}>Empty folder — click to upload</div>
+                                    </div>
+                                )}
+                                <span
+                                    style={{
+                                        position: "absolute",
+                                        top: 8,
+                                        left: 8,
+                                        padding: "2px 8px",
+                                        borderRadius: 6,
+                                        fontSize: 10,
+                                        fontWeight: 700,
+                                        background: "rgba(15, 23, 42, 0.82)",
+                                        color: "#f8fafc",
+                                    }}
+                                >
+                                    FOLDER · {fc.items.length || fc.fileCount}
+                                </span>
+                            </div>
+
+                            <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: "0.92rem", color: "#0f172a" }}>
+                                    <FolderOpen size={15} color="#b45309" />
+                                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fc.path}</span>
+                                </div>
+                                <div style={{ fontSize: "0.73rem", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                    /media/{fc.path}/
+                                </div>
+                                <div style={{ fontSize: "0.75rem", color: "#92400e", fontWeight: 600, marginTop: 4 }}>
+                                    Open Folder ({fc.items.length || fc.fileCount} files) →
+                                </div>
+                            </div>
+                        </div>
+                    ))}
                 </div>
             ) : filtered.length === 0 ? (
                 <EmptyState
-                    title="No media assets found"
-                    description="Upload WebP images, MP4 videos, or PDF brochures to Hostinger storage."
+                    title={activeFolder !== "all" ? `Folder "${activeFolder}" is empty` : "No media assets found"}
+                    description={
+                        activeFolder !== "all"
+                            ? `Upload WebP images, MP4 videos, or PDF brochures directly into "${activeFolder}".`
+                            : "Upload WebP images, MP4 videos, or PDF brochures to Hostinger storage."
+                    }
                     action={
                         <button type="button" className="admin-btn admin-btn--gold" onClick={() => fileInputRef.current?.click()}>
-                            <Upload size={14} /> Upload Media
+                            <Upload size={14} /> Upload to {activeFolder !== "all" ? `"${activeFolder}"` : "Media Library"}
                         </button>
                     }
                 />
@@ -618,15 +824,32 @@ export default function MediaLibrary() {
                             </div>
 
                             <div style={{ padding: 12, flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                                <div style={{ fontWeight: 600, fontSize: "0.86rem", color: "#f8fafc", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                <div style={{ fontWeight: 600, fontSize: "0.86rem", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     {item.name}
                                 </div>
-                                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.74rem", color: "#94a3b8" }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.74rem", color: "#64748b" }}>
                                     <FolderOpen size={12} /> {item.folderPath || "general/common"}
                                 </div>
-                                <div style={{ fontSize: "0.74rem", color: "#94a3b8", display: "flex", justifyContent: "space-between" }}>
+                                <div style={{ fontSize: "0.74rem", color: "#64748b", display: "flex", justifyContent: "space-between" }}>
                                     <span>{item.size}</span>
                                     <span>{item.width && item.height ? `${item.width}×${item.height}` : ""}</span>
+                                </div>
+                                <div
+                                    title={item.url}
+                                    style={{
+                                        fontSize: "0.7rem",
+                                        color: "#475569",
+                                        background: "#f8fafc",
+                                        border: "1px solid #e2e8f0",
+                                        borderRadius: 6,
+                                        padding: "4px 6px",
+                                        whiteSpace: "nowrap",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                        fontFamily: "monospace",
+                                    }}
+                                >
+                                    {item.url}
                                 </div>
 
                                 <div style={{ display: "flex", gap: 6, marginTop: "auto", paddingTop: 8, flexWrap: "wrap" }}>
@@ -682,7 +905,7 @@ export default function MediaLibrary() {
                                 style={{ width: "100%", height: 460, border: "none", borderRadius: 10, background: "#fff" }}
                             />
                         )}
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: "0.8rem", color: "#cbd5e1" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: "0.8rem", color: "#475569" }}>
                             <code style={{ wordBreak: "break-all" }}>{previewItem.url}</code>
                             <button type="button" className="admin-btn admin-btn--gold admin-btn--sm" onClick={() => handleCopyUrl(previewItem.url)}>
                                 <Copy size={12} /> Copy URL
@@ -718,21 +941,20 @@ export default function MediaLibrary() {
                             required
                         />
                     </div>
-                    <div className="admin-field">
-                        <label className="admin-label">Developer Folder</label>
-                        <input
-                            className="admin-input"
-                            value={editForm.developerSlug}
-                            onChange={(e) => setEditForm((p) => ({ ...p, developerSlug: e.target.value }))}
-                        />
-                    </div>
-                    <div className="admin-field">
-                        <label className="admin-label">Project Folder</label>
-                        <input
-                            className="admin-input"
-                            value={editForm.projectSlug}
-                            onChange={(e) => setEditForm((p) => ({ ...p, projectSlug: e.target.value }))}
-                        />
+                    <div className="admin-field admin-field--full">
+                        <label className="admin-label">Folder (moving updates file path &amp; URL)</label>
+                        <select
+                            className="admin-select"
+                            value={editForm.folderPath}
+                            onChange={(e) => setEditForm((p) => ({ ...p, folderPath: e.target.value }))}
+                        >
+                            <option value="general/common">general/common</option>
+                            {folders.map((f) => (
+                                <option key={f.path} value={f.path}>
+                                    📁 {f.path}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                 </form>
             </AdminModal>
@@ -783,6 +1005,40 @@ export default function MediaLibrary() {
                             <option value="video">Video</option>
                             <option value="document">PDF Document</option>
                         </select>
+                    </div>
+                </form>
+            </AdminModal>
+
+            {/* Create Folder Modal */}
+            <AdminModal
+                open={folderModalOpen}
+                onClose={() => setFolderModalOpen(false)}
+                title="Create Media Folder"
+                size="sm"
+                footer={
+                    <>
+                        <button type="button" className="admin-btn admin-btn--outline" onClick={() => setFolderModalOpen(false)}>
+                            Cancel
+                        </button>
+                        <button type="button" className="admin-btn admin-btn--gold" onClick={handleCreateFolder} disabled={creatingFolder}>
+                            {creatingFolder ? "Creating..." : "Create Folder"}
+                        </button>
+                    </>
+                }
+            >
+                <form onSubmit={handleCreateFolder} className="admin-form-grid">
+                    <div className="admin-field admin-field--full">
+                        <label className="admin-label">Folder Path / Name *</label>
+                        <input
+                            className="admin-input"
+                            placeholder="e.g. lodha/belmondo or brochures"
+                            value={newFolderInput}
+                            onChange={(e) => setNewFolderInput(e.target.value)}
+                            required
+                        />
+                        <p style={{ fontSize: "0.76rem", color: "#64748b", margin: "6px 0 0" }}>
+                            Use letters, numbers, hyphens, or <code>/</code> for nested folders (e.g. <code>shapoorji/vanaha</code>).
+                        </p>
                     </div>
                 </form>
             </AdminModal>

@@ -2,6 +2,8 @@ import { Router } from "express";
 import multer from "multer";
 import {
     listMedia,
+    listFolders,
+    createFolder,
     getStorageStats,
     handleUpload,
     handleChunkUpload,
@@ -39,6 +41,8 @@ const acceptSingleOrMulti = (req, res, next) => {
 };
 
 router.get("/", listMedia);
+router.get("/folders", listFolders);
+router.post("/folders", verifyToken, requireAdmin, createFolder);
 router.get("/stats", verifyToken, requireAdmin, getStorageStats);
 router.post("/", verifyToken, requireAdmin, acceptSingleOrMulti, handleUpload);
 router.post("/chunk", verifyToken, requireAdmin, upload.single("chunk"), handleChunkUpload);
