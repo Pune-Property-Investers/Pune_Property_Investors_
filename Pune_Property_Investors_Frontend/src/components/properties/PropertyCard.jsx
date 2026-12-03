@@ -167,6 +167,10 @@ function PropertyCard({ property, disableLink = false }) {
                                         src={logoSrc}
                                         alt={`${developerName} official logo`}
                                         className="property-card__org-logo"
+                                        style={{
+                                            transform: `scale(${(Number(property.logoSize) || 100) / 100})`,
+                                            transition: "transform 0.15s ease",
+                                        }}
                                         loading="lazy"
                                         onError={() => setLogoFailed(true)}
                                     />

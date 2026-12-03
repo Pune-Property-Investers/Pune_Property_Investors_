@@ -467,6 +467,7 @@ async function initializeSchema() {
                 name VARCHAR(255) NOT NULL,
                 developer VARCHAR(150) NOT NULL,
                 logo_url VARCHAR(255),
+                logo_size INT DEFAULT 100,
                 domain VARCHAR(150),
                 logo_brand VARCHAR(100),
                 logo_sub VARCHAR(100),
@@ -831,6 +832,7 @@ async function initializeSchema() {
         const indexStatements = [
             "ALTER TABLE developers ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
             "ALTER TABLE featured_projects ADD COLUMN image_urls JSON NULL",
+            "ALTER TABLE featured_projects ADD COLUMN logo_size INT DEFAULT 100",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",

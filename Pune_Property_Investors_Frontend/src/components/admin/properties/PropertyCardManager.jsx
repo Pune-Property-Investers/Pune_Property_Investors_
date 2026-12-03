@@ -18,6 +18,7 @@ const EMPTY_CARD = {
     slug: "",
     developer: "",
     logo: "",
+    logoSize: 100,
     domain: "",
     location: "Pune",
     configuration: "",
@@ -124,6 +125,7 @@ export default function PropertyCardManager() {
             ...EMPTY_CARD,
             ...card,
             logo: card.logo || card.logoUrl || "",
+            logoSize: Number(card.logoSize) || 100,
             startPrice: start,
             endPrice: end,
             imageUrls: existingImgs,
@@ -192,6 +194,7 @@ export default function PropertyCardManager() {
             developer: form.developer || "Prime Developer",
             logo: form.logo,
             logoUrl: form.logo,
+            logoSize: Number(form.logoSize) || 100,
             domain: form.domain || "punepropertyinvestor.com",
             location: form.location || "Pune",
             configuration: form.configuration || "2, 3 & 4 BHK Residences",
@@ -235,6 +238,7 @@ export default function PropertyCardManager() {
                 developer: form.developer.trim(),
                 logo: form.logo,
                 logoUrl: form.logo,
+                logoSize: Number(form.logoSize) || 100,
                 domain: form.domain || "punepropertyinvestor.com",
                 location: form.location || "Pune",
                 configuration: form.configuration || "",
@@ -527,6 +531,34 @@ export default function PropertyCardManager() {
                                     onChange={(e) => setForm((p) => ({ ...p, badge: e.target.value }))}
                                     placeholder="Featured"
                                 />
+                            </div>
+
+                            <div className="admin-field admin-field--full">
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                                    <label className="admin-label" style={{ marginBottom: 0 }}>
+                                        Developer Logo Size ({Number(form.logoSize) || 100}%)
+                                    </label>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                        onClick={() => setForm((p) => ({ ...p, logoSize: 100 }))}
+                                    >
+                                        Reset 100%
+                                    </button>
+                                </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                                    <span style={{ fontSize: "0.75rem", color: "#64748b" }}>50%</span>
+                                    <input
+                                        type="range"
+                                        min={50}
+                                        max={160}
+                                        step={5}
+                                        value={Number(form.logoSize) || 100}
+                                        onChange={(e) => setForm((p) => ({ ...p, logoSize: Number(e.target.value) }))}
+                                        style={{ flex: 1, accentColor: "#d4af37", cursor: "pointer" }}
+                                    />
+                                    <span style={{ fontSize: "0.75rem", color: "#64748b" }}>160%</span>
+                                </div>
                             </div>
                         </div>
 
