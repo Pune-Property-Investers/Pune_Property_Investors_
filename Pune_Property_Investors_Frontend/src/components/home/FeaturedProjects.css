@@ -640,9 +640,9 @@
     }
 
     .featured-projects__item {
-        flex: 0 0 90%;
-        min-width: 310px;
-        max-width: 380px;
+        flex: 0 0 93%;
+        min-width: 325px;
+        max-width: 410px;
         scroll-snap-align: center;
         opacity: 1;
         transform: none;
@@ -670,8 +670,8 @@
 
 @media (max-width: 480px) {
     .featured-projects__item {
-        flex: 0 0 92%;
-        min-width: 300px;
-        max-width: 380px;
+        flex: 0 0 95%;
+        min-width: 320px;
+        max-width: 400px;
     }
 }
