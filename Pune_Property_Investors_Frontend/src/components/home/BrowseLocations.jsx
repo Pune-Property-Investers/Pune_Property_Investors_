@@ -20,126 +20,147 @@ function normalizeLocationImg(rawUrl) {
 }
 
 // Individual Locality Card in the Track or Grid
-    export function LocalityCard({
-        location,
-        keyPrefix = "",
-        activeType = null, // "top" | "bottom" | null
-        onCardClick = null,
-        isDesktop = false,
-        isLive = false,
-        disableLink = false,
-    }) {
-        const imgSrc =
-            normalizeLocationImg(location.image) ||
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85";
+export function LocalityCard({
+    location,
+    keyPrefix = "",
+    activeType = null, // "top" | "bottom" | null
+    onCardClick = null,
+    isDesktop = false,
+    isLive = false,
+    disableLink = false,
+}) {
+    const slides = useMemo(() => {
+        const raw = Array.isArray(location.imageUrls) && location.imageUrls.length > 0
+            ? location.imageUrls
+            : [location.image];
+        const cleaned = raw.map((u) => normalizeLocationImg(u)).filter(Boolean);
+        return cleaned.length > 0
+            ? cleaned
+            : ["https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85"];
+    }, [location.imageUrls, location.image]);
 
-        const cardContent = (
-            <>
-                {/* Top Media Area with Zone Badge & Bottom Text Overlay */}
-                <div className="locality-card__media">
-                    <img
-                        className="locality-card__image"
-                        src={imgSrc}
-                        alt={`Properties in ${location.name}, Pune`}
-                        loading="lazy"
-                    />
+    const [slideIdx, setSlideIdx] = useState(0);
+    useEffect(() => {
+        setSlideIdx(0);
+    }, [slides.length, location.id]);
 
-                    <div className="locality-card__overlay" />
+    useEffect(() => {
+        if (slides.length <= 1) return;
+        const timer = setInterval(() => {
+            setSlideIdx((prev) => (prev + 1) % slides.length);
+        }, 3200);
+        return () => clearInterval(timer);
+    }, [slides.length]);
 
-                    {/* Top-Left Zone Badge (White Pill) */}
-                    <div className="locality-card__top">
-                        <span className="locality-card__zone-badge">
-                            {location.zone}
-                        </span>
+    const imgSrc = slides[slideIdx % slides.length] || slides[0];
 
-                        <span className="locality-card__arrow-btn" aria-hidden="true">
-                            <ArrowRight size={13} />
-                        </span>
-                    </div>
+    const cardContent = (
+        <>
+            {/* Top Media Area with Zone Badge & Bottom Text Overlay */}
+            <div className="locality-card__media">
+                <img
+                    className="locality-card__image"
+                    src={imgSrc}
+                    alt={`Properties in ${location.name}, Pune`}
+                    loading="lazy"
+                />
 
-                    {/* Bottom of Media Area: Name & Tagline */}
-                    <div className="locality-card__media-bottom">
-                        <h3 className="locality-card__name">
-                            {location.name}
-                        </h3>
-                        <p className="locality-card__sub">
-                            {location.description}
-                        </p>
-                    </div>
+                <div className="locality-card__overlay" />
+
+                {/* Top-Left Zone Badge (White Pill) */}
+                <div className="locality-card__top">
+                    <span className="locality-card__zone-badge">
+                        {location.zone}
+                    </span>
+
+                    <span className="locality-card__arrow-btn" aria-hidden="true">
+                        <ArrowRight size={13} />
+                    </span>
                 </div>
 
-                {/* Bottom White Information Bar */}
-                <div className="locality-card__body">
-                    {/* Left: Average Rate */}
-                    <div className="locality-card__stat locality-card__stat--rate">
-                        <span className="locality-card__stat-label">
-                            AVG. RATE
-                        </span>
-                        <strong className="locality-card__stat-val">
-                            {location.avgRate}
-                        </strong>
-                    </div>
-
-                    {/* Right: Listings Pill */}
-                    <div className="locality-card__stat locality-card__stat--listings">
-                        <span className="locality-card__stat-label">
-                            {isLive ? "PROPERTIES" : "DEMO LISTINGS"}
-                        </span>
-                        <span className="locality-card__listing-pill">
-                            {location.listingsCount || "Verified"}
-                        </span>
-                    </div>
+                {/* Bottom of Media Area: Name & Tagline */}
+                <div className="locality-card__media-bottom">
+                    <h3 className="locality-card__name">
+                        {location.name}
+                    </h3>
+                    <p className="locality-card__sub">
+                        {location.description}
+                    </p>
                 </div>
-            </>
-        );
+            </div>
 
-        // Desktop uses direct Next.js Link (or static div in Admin live preview)
-        if (isDesktop) {
-            if (disableLink) {
-                return (
-                    <div
-                        className={`locality-card ${location.isFeatured ? "locality-card--featured" : ""}`}
-                        key={`${keyPrefix}${location.id}`}
-                        style={{ width: "100%", cursor: "default" }}
-                    >
-                        {cardContent}
-                    </div>
-                );
-            }
+            {/* Bottom White Information Bar */}
+            <div className="locality-card__body">
+                {/* Left: Average Rate */}
+                <div className="locality-card__stat locality-card__stat--rate">
+                    <span className="locality-card__stat-label">
+                        AVG. RATE
+                    </span>
+                    <strong className="locality-card__stat-val">
+                        {location.avgRate}
+                    </strong>
+                </div>
+
+                {/* Right: Listings Pill */}
+                <div className="locality-card__stat locality-card__stat--listings">
+                    <span className="locality-card__stat-label">
+                        {isLive ? "PROPERTIES" : "DEMO LISTINGS"}
+                    </span>
+                    <span className="locality-card__listing-pill">
+                        {location.listingsCount || "Verified"}
+                    </span>
+                </div>
+            </div>
+        </>
+    );
+
+    // Desktop uses direct Next.js Link (or static div in Admin live preview)
+    if (isDesktop) {
+        if (disableLink) {
             return (
-                <Link
-                    href={`/buy?location=${encodeURIComponent(location.searchLocation || location.name || "")}`}
+                <div
                     className={`locality-card ${location.isFeatured ? "locality-card--featured" : ""}`}
                     key={`${keyPrefix}${location.id}`}
-                    aria-label={`Explore properties in ${location.name}, ${location.zone}`}
+                    style={{ width: "100%", cursor: "default" }}
                 >
                     {cardContent}
-                </Link>
+                </div>
             );
         }
-
-        // Mobile uses interactive card with live boundary touch detection
-        const activeClass =
-            activeType === "top"
-                ? "locality-card--active-top"
-                : activeType === "bottom"
-                    ? "locality-card--active-bottom"
-                    : "";
-
         return (
-            <div
-                onClick={onCardClick}
-                data-location-id={location.id}
-                className={`locality-card ${location.isFeatured ? "locality-card--featured" : ""} ${activeClass}`}
+            <Link
+                href={`/buy?location=${encodeURIComponent(location.searchLocation || location.name || "")}`}
+                className={`locality-card ${location.isFeatured ? "locality-card--featured" : ""}`}
                 key={`${keyPrefix}${location.id}`}
-                role="button"
-                tabIndex={0}
-                aria-label={`Select ${location.name}, ${location.zone}`}
+                aria-label={`Explore properties in ${location.name}, ${location.zone}`}
             >
                 {cardContent}
-            </div>
+            </Link>
         );
     }
+
+    // Mobile uses interactive card with live boundary touch detection
+    const activeClass =
+        activeType === "top"
+            ? "locality-card--active-top"
+            : activeType === "bottom"
+                ? "locality-card--active-bottom"
+                : "";
+
+    return (
+        <div
+            onClick={onCardClick}
+            data-location-id={location.id}
+            className={`locality-card ${location.isFeatured ? "locality-card--featured" : ""} ${activeClass}`}
+            key={`${keyPrefix}${location.id}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`Select ${location.name}, ${location.zone}`}
+        >
+            {cardContent}
+        </div>
+    );
+}
 
 // Full-Size Spotlight Container (Top & Bottom) with Full-Size Image & Transparent Content
 function LocalitySpotlightCard({ location, position = "top", isLive = false }) {

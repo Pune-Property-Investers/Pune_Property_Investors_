@@ -110,6 +110,15 @@ export const uploadService = {
         return res;
     },
 
+    async moveFolders(sourceFolders = [], targetParent = "") {
+        const res = await apiRequest("/uploads/folders/move", {
+            method: "POST",
+            body: JSON.stringify({ sourceFolders, targetParent }),
+        });
+        clearApiCache("/uploads");
+        return res;
+    },
+
     async getStats() {
         return apiRequest("/uploads/stats", { cache: "no-store" });
     },

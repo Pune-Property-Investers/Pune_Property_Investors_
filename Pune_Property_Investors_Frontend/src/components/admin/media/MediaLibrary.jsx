@@ -54,8 +54,14 @@ export default function MediaLibrary() {
     const [search, setSearch] = useState("");
 
     const [folderModalOpen, setFolderModalOpen] = useState(false);
+    const [newFolderParent, setNewFolderParent] = useState("");
     const [newFolderInput, setNewFolderInput] = useState("");
     const [creatingFolder, setCreatingFolder] = useState(false);
+
+    const [moveModalOpen, setMoveModalOpen] = useState(false);
+    const [moveTargetParent, setMoveTargetParent] = useState("");
+    const [selectedMoveFolders, setSelectedMoveFolders] = useState([]);
+    const [movingFolders, setMovingFolders] = useState(false);
 
     const [uploadFolder, setUploadFolder] = useState({
         folderPath: "",
@@ -111,7 +117,11 @@ export default function MediaLibrary() {
             if (activeTab !== "all" && m.type !== activeTab) return false;
             if (activeFolder !== "all") {
                 const fp = m.folderPath || "general/common";
-                if (fp !== activeFolder && !fp.startsWith(`${activeFolder}/`)) return false;
+                if (search.trim()) {
+                    if (fp !== activeFolder && !fp.startsWith(`${activeFolder}/`)) return false;
+                } else if (fp !== activeFolder) {
+                    return false;
+                }
             }
             if (search.trim()) {
                 const q = search.toLowerCase();
@@ -222,25 +232,49 @@ export default function MediaLibrary() {
 
     const folderCards = useMemo(() => {
         const map = new Map();
+        const ensureEntry = (fp) => {
+            if (!map.has(fp)) {
+                map.set(fp, { path: fp, fileCount: 0, directItems: [], allItems: [] });
+            }
+            return map.get(fp);
+        };
+
         for (const f of folders) {
-            map.set(f.path, { path: f.path, fileCount: f.fileCount || 0, items: [] });
+            const e = ensureEntry(f.path);
+            e.fileCount = Math.max(e.fileCount, f.fileCount || 0);
         }
         for (const item of media) {
             const fp = item.folderPath || "general/common";
-            if (!map.has(fp)) {
-                map.set(fp, { path: fp, fileCount: 0, items: [] });
+            const parts = fp.split("/");
+            for (let i = 1; i <= parts.length; i += 1) {
+                const ancestor = parts.slice(0, i).join("/");
+                const entry = ensureEntry(ancestor);
+                entry.allItems.push(item);
+                if (i === parts.length) {
+                    entry.directItems.push(item);
+                }
             }
-            const entry = map.get(fp);
-            entry.items.push(item);
-            entry.fileCount = Math.max(entry.fileCount, entry.items.length);
         }
         return Array.from(map.values())
             .map((entry) => ({
                 ...entry,
-                previewImages: entry.items.filter((i) => i.type === "image").slice(0, 4),
+                items: entry.allItems,
+                fileCount: Math.max(entry.fileCount, entry.allItems.length),
+                previewImages: entry.allItems.filter((i) => i.type === "image").slice(0, 4),
             }))
             .sort((a, b) => a.path.localeCompare(b.path));
     }, [folders, media]);
+
+    const visibleFolderCards = useMemo(() => {
+        if (search.trim()) return [];
+        if (activeFolder === "all") {
+            return folderCards.filter((fc) => !fc.path.includes("/"));
+        }
+        const prefix = `${activeFolder}/`;
+        return folderCards.filter(
+            (fc) => fc.path.startsWith(prefix) && !fc.path.slice(prefix.length).includes("/")
+        );
+    }, [folderCards, activeFolder, search]);
 
     const openRenameModal = (item) => {
         setEditTarget(item);
@@ -285,15 +319,22 @@ export default function MediaLibrary() {
         }
     };
 
+    const openCreateFolderModal = (parent = "") => {
+        setNewFolderParent(parent);
+        setNewFolderInput("");
+        setFolderModalOpen(true);
+    };
+
     const handleCreateFolder = async (e) => {
         e?.preventDefault();
         if (!newFolderInput.trim()) {
             showToast("Enter a folder name", "warning");
             return;
         }
+        const fullPath = [newFolderParent, newFolderInput.trim()].filter(Boolean).join("/");
         setCreatingFolder(true);
         try {
-            const created = await uploadService.createFolder(newFolderInput.trim());
+            const created = await uploadService.createFolder(fullPath);
             const nextPath = created?.path;
             if (nextPath) {
                 setFolders((prev) => {
@@ -304,12 +345,46 @@ export default function MediaLibrary() {
                 setUploadFolder((p) => ({ ...p, folderPath: nextPath }));
             }
             setNewFolderInput("");
+            setNewFolderParent("");
             setFolderModalOpen(false);
             showToast(`Folder "${nextPath}" ready`, "success");
         } catch (err) {
             showToast(err.message || "Failed to create folder", "error");
         } finally {
             setCreatingFolder(false);
+        }
+    };
+
+    const openMoveFoldersModal = (targetParent = "") => {
+        setMoveTargetParent(targetParent);
+        setSelectedMoveFolders([]);
+        setMoveModalOpen(true);
+    };
+
+    const toggleSelectMoveFolder = (fp) => {
+        setSelectedMoveFolders((prev) =>
+            prev.includes(fp) ? prev.filter((x) => x !== fp) : [...prev, fp]
+        );
+    };
+
+    const handleMoveFolders = async (e) => {
+        e?.preventDefault();
+        if (selectedMoveFolders.length === 0) {
+            showToast("Select at least one folder to move", "warning");
+            return;
+        }
+        setMovingFolders(true);
+        try {
+            const res = await uploadService.moveFolders(selectedMoveFolders, moveTargetParent);
+            const movedCount = res?.moved?.length ?? selectedMoveFolders.length;
+            showToast(`Moved ${movedCount} folder(s) cleanly`, "success");
+            setMoveModalOpen(false);
+            setSelectedMoveFolders([]);
+            await loadAll();
+        } catch (err) {
+            showToast(err.message || "Failed to move folders", "error");
+        } finally {
+            setMovingFolders(false);
         }
     };
 
@@ -482,13 +557,22 @@ export default function MediaLibrary() {
                     <span style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, color: "#475569" }}>
                         Folders ({folders.length}) — Click a folder to view &amp; upload images into it
                     </span>
-                    <button
-                        type="button"
-                        className="admin-btn admin-btn--outline admin-btn--sm"
-                        onClick={() => setFolderModalOpen(true)}
-                    >
-                        <FolderPlus size={13} /> Create Folder
-                    </button>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => openMoveFoldersModal(activeFolder === "all" ? "" : activeFolder)}
+                        >
+                            <FolderOpen size={13} /> Move Existing Folders
+                        </button>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => openCreateFolderModal(activeFolder === "all" ? "" : activeFolder)}
+                        >
+                            <FolderPlus size={13} /> {activeFolder === "all" ? "Create Folder" : "New Subfolder"}
+                        </button>
+                    </div>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     <button
@@ -657,7 +741,7 @@ export default function MediaLibrary() {
                         gap: 10,
                     }}
                 >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <button
                             type="button"
                             className="admin-btn admin-btn--outline admin-btn--sm"
@@ -668,15 +752,56 @@ export default function MediaLibrary() {
                         >
                             ← All Folders
                         </button>
-                        <span style={{ color: "#94a3b8" }}>/</span>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700, color: "#0f172a", fontSize: "0.9rem" }}>
-                            <FolderOpen size={15} color="#b45309" /> {activeFolder}
-                        </span>
-                        <span style={{ fontSize: "0.75rem", color: "#64748b", background: "#f1f5f9", padding: "2px 8px", borderRadius: 6 }}>
+                        {activeFolder.split("/").map((seg, i, arr) => {
+                            const segPath = arr.slice(0, i + 1).join("/");
+                            const isLast = i === arr.length - 1;
+                            return (
+                                <span key={segPath} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                    <span style={{ color: "#94a3b8" }}>/</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setActiveFolder(segPath);
+                                            setUploadFolder((p) => ({ ...p, folderPath: segPath }));
+                                        }}
+                                        style={{
+                                            background: isLast ? "#fef3c7" : "transparent",
+                                            border: isLast ? "1px solid #d4af37" : "none",
+                                            borderRadius: 6,
+                                            padding: isLast ? "3px 8px" : "2px 4px",
+                                            cursor: "pointer",
+                                            display: "inline-flex",
+                                            alignItems: "center",
+                                            gap: 5,
+                                            fontWeight: isLast ? 700 : 500,
+                                            color: isLast ? "#92400e" : "#475569",
+                                            fontSize: "0.86rem",
+                                        }}
+                                    >
+                                        {isLast && <FolderOpen size={14} color="#b45309" />} {seg}
+                                    </button>
+                                </span>
+                            );
+                        })}
+                        <span style={{ fontSize: "0.74rem", color: "#64748b", background: "#f1f5f9", padding: "2px 8px", borderRadius: 6 }}>
                             URL: /media/{activeFolder}/
                         </span>
                     </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => openCreateFolderModal(activeFolder)}
+                        >
+                            <FolderPlus size={13} /> New Subfolder
+                        </button>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => openMoveFoldersModal(activeFolder)}
+                        >
+                            <FolderOpen size={13} /> Move Folders Here
+                        </button>
                         <button
                             type="button"
                             className="admin-btn admin-btn--danger admin-btn--sm"
@@ -689,26 +814,23 @@ export default function MediaLibrary() {
                             className="admin-btn admin-btn--gold admin-btn--sm"
                             onClick={() => fileInputRef.current?.click()}
                         >
-                            <Upload size={13} /> Upload to &ldquo;{activeFolder}&rdquo;
+                            <Upload size={13} /> Upload Here
                         </button>
                     </div>
                 </div>
             )}
 
-            {/* Folder Cards Grid (at root when not searching) OR Media Grid */}
-            {loading ? (
-                <div className="admin-card" style={{ padding: 36, color: "#64748b" }}>
-                    Loading media library...
-                </div>
-            ) : activeFolder === "all" && !search.trim() && folderCards.length > 0 ? (
+            {/* Subfolders / Folder Cards Grid (shows top-level folders at root, or direct subfolders inside a folder) */}
+            {!loading && visibleFolderCards.length > 0 && (
                 <div
                     style={{
                         display: "grid",
                         gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
                         gap: 14,
+                        marginBottom: filtered.length > 0 ? 18 : 0,
                     }}
                 >
-                    {folderCards.map((fc) => (
+                    {visibleFolderCards.map((fc) => (
                         <div
                             key={fc.path}
                             className="admin-card"
@@ -802,20 +924,29 @@ export default function MediaLibrary() {
                         </div>
                     ))}
                 </div>
-            ) : filtered.length === 0 ? (
-                <EmptyState
-                    title={activeFolder !== "all" ? `Folder "${activeFolder}" is empty` : "No media assets found"}
-                    description={
-                        activeFolder !== "all"
-                            ? `Upload WebP images, MP4 videos, or PDF brochures directly into "${activeFolder}".`
-                            : "Upload WebP images, MP4 videos, or PDF brochures to Hostinger storage."
-                    }
-                    action={
-                        <button type="button" className="admin-btn admin-btn--gold" onClick={() => fileInputRef.current?.click()}>
-                            <Upload size={14} /> Upload to {activeFolder !== "all" ? `"${activeFolder}"` : "Media Library"}
-                        </button>
-                    }
-                />
+            )}
+
+            {/* Media Files Grid */}
+            {loading ? (
+                <div className="admin-card" style={{ padding: 36, color: "#64748b" }}>
+                    Loading media library...
+                </div>
+            ) : activeFolder === "all" && !search.trim() && visibleFolderCards.length > 0 ? null : filtered.length === 0 ? (
+                visibleFolderCards.length === 0 ? (
+                    <EmptyState
+                        title={activeFolder !== "all" ? `Folder "${activeFolder}" is empty` : "No media assets found"}
+                        description={
+                            activeFolder !== "all"
+                                ? `Create a subfolder, move existing folders here, or upload WebP images, MP4 videos, and PDFs directly into "${activeFolder}".`
+                                : "Upload WebP images, MP4 videos, or PDF brochures to Hostinger storage."
+                        }
+                        action={
+                            <button type="button" className="admin-btn admin-btn--gold" onClick={() => fileInputRef.current?.click()}>
+                                <Upload size={14} /> Upload to {activeFolder !== "all" ? `"${activeFolder}"` : "Media Library"}
+                            </button>
+                        }
+                    />
+                ) : null
             ) : (
                 <div
                     style={{
@@ -1063,7 +1194,7 @@ export default function MediaLibrary() {
             <AdminModal
                 open={folderModalOpen}
                 onClose={() => setFolderModalOpen(false)}
-                title="Create Media Folder"
+                title={newFolderParent ? `Create Subfolder in "${newFolderParent}"` : "Create Media Folder"}
                 size="sm"
                 footer={
                     <>
@@ -1078,16 +1209,152 @@ export default function MediaLibrary() {
             >
                 <form onSubmit={handleCreateFolder} className="admin-form-grid">
                     <div className="admin-field admin-field--full">
-                        <label className="admin-label">Folder Path / Name *</label>
+                        <label className="admin-label">Parent Folder (Optional)</label>
+                        <select
+                            className="admin-select"
+                            value={newFolderParent}
+                            onChange={(e) => setNewFolderParent(e.target.value)}
+                        >
+                            <option value="">Root (Top Level)</option>
+                            {folders.map((f) => (
+                                <option key={f.path} value={f.path}>
+                                    📁 {f.path}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="admin-field admin-field--full">
+                        <label className="admin-label">New Folder Name *</label>
                         <input
                             className="admin-input"
-                            placeholder="e.g. lodha/belmondo or brochures"
+                            placeholder="e.g. property-card or lodha"
                             value={newFolderInput}
                             onChange={(e) => setNewFolderInput(e.target.value)}
                             required
                         />
                         <p style={{ fontSize: "0.76rem", color: "#64748b", margin: "6px 0 0" }}>
-                            Use letters, numbers, hyphens, or <code>/</code> for nested folders (e.g. <code>shapoorji/vanaha</code>).
+                            Will create:{" "}
+                            <code>
+                                {[newFolderParent, newFolderInput.trim() || "<name>"].filter(Boolean).join("/")}
+                            </code>
+                        </p>
+                    </div>
+                </form>
+            </AdminModal>
+
+            {/* Move Existing Folders Inside Another Folder Modal */}
+            <AdminModal
+                open={moveModalOpen}
+                onClose={() => setMoveModalOpen(false)}
+                title="Move Existing Folders Into Folder"
+                size="md"
+                footer={
+                    <>
+                        <button type="button" className="admin-btn admin-btn--outline" onClick={() => setMoveModalOpen(false)}>
+                            Cancel
+                        </button>
+                        <button type="button" className="admin-btn admin-btn--gold" onClick={handleMoveFolders} disabled={movingFolders}>
+                            {movingFolders ? "Moving..." : `Move ${selectedMoveFolders.length} Folder(s)`}
+                        </button>
+                    </>
+                }
+            >
+                <form onSubmit={handleMoveFolders} className="admin-form-grid">
+                    <div className="admin-field admin-field--full">
+                        <label className="admin-label">Destination Parent Folder</label>
+                        <select
+                            className="admin-select"
+                            value={moveTargetParent}
+                            onChange={(e) => setMoveTargetParent(e.target.value)}
+                        >
+                            <option value="">Root (Top Level)</option>
+                            {folders.map((f) => (
+                                <option key={f.path} value={f.path}>
+                                    📁 {f.path}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="admin-field admin-field--full">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                            <label className="admin-label" style={{ marginBottom: 0 }}>
+                                Select Folders to Move ({selectedMoveFolders.length} selected)
+                            </label>
+                            <div style={{ display: "flex", gap: 6 }}>
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={() =>
+                                        setSelectedMoveFolders(
+                                            folders
+                                                .map((f) => f.path)
+                                                .filter((fp) => {
+                                                    if (!moveTargetParent) return fp.includes("/");
+                                                    return fp !== moveTargetParent && !moveTargetParent.startsWith(`${fp}/`);
+                                                })
+                                        )
+                                    }
+                                >
+                                    Select All Eligible
+                                </button>
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={() => setSelectedMoveFolders([])}
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <div
+                            style={{
+                                maxHeight: 260,
+                                overflowY: "auto",
+                                border: "1px solid #cbd5e1",
+                                borderRadius: 8,
+                                padding: 8,
+                                background: "#f8fafc",
+                                display: "grid",
+                                gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
+                                gap: 6,
+                            }}
+                        >
+                            {folders
+                                .filter((f) => f.path !== moveTargetParent && !moveTargetParent.startsWith(`${f.path}/`))
+                                .map((f) => {
+                                    const checked = selectedMoveFolders.includes(f.path);
+                                    return (
+                                        <label
+                                            key={f.path}
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: 6,
+                                                padding: "6px 8px",
+                                                borderRadius: 6,
+                                                background: checked ? "#fef3c7" : "#ffffff",
+                                                border: checked ? "1px solid #d4af37" : "1px solid #e2e8f0",
+                                                fontSize: "0.78rem",
+                                                color: "#0f172a",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() => toggleSelectMoveFolder(f.path)}
+                                            />
+                                            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                                📁 {f.path} ({f.fileCount})
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                        </div>
+                        <p style={{ fontSize: "0.74rem", color: "#64748b", margin: "6px 0 0" }}>
+                            Moves folders on Hostinger storage and updates media URLs in the Media Library automatically.
                         </p>
                     </div>
                 </form>

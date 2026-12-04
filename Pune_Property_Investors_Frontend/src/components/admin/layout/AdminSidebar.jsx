@@ -57,6 +57,7 @@ export const SIDEBAR_GROUPS = [
         title: "Property Management",
         items: [
             { label: "All Properties", href: "/admin/properties", icon: Building2 },
+            { label: "Property Details", href: "/admin/property-details", icon: FileText },
             { label: "Property Card Management", href: "/admin/property-cards", icon: LayoutGrid },
             { label: "Projects Video Tours", href: "/admin/video-tours", icon: Film },
             { label: "New Launch Projects", href: "/admin/new-launches", icon: Sparkles },
