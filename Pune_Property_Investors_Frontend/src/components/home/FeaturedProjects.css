@@ -447,18 +447,29 @@
 .featured-projects__dots {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 1px;
 }
 
 .featured-projects__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #cbd5e1;
+    position: relative;
+    width: 28px;
+    height: 32px;
+    background: transparent;
     border: none;
     padding: 0;
     cursor: pointer;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.featured-projects__dot::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #94a3b8;
+    transform: translate(-50%, -50%);
 }
 
 .featured-projects__dot:hover {
@@ -466,8 +477,11 @@
 }
 
 .featured-projects__dot--active {
+    width: 32px;
+}
+
+.featured-projects__dot--active::before {
     width: 24px;
-    height: 6px;
     border-radius: 9999px;
     background: #0f172a;
 }

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { featuredPropertyService } from "../../services/featuredProperty.service";
+import { responsiveMedia } from "../../lib/responsiveMedia";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
@@ -299,9 +300,11 @@ function SiteImageSlideshow({ images = [], projectName = "Project" }) {
                         <img
                             key={idx}
                             src={url}
+                            {...responsiveMedia(url, "(max-width: 800px) 100vw, 40vw")}
                             alt={`${projectName} - ${label}`}
                             className="pune-gallery-slide-img"
                             loading="lazy"
+                            decoding="async"
                         />
                     );
                 })}
@@ -421,6 +424,7 @@ export default function FeaturedProperties({ previewData }) {
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
+    const [playingProjectId, setPlayingProjectId] = useState(null);
     const [isFullSize, setIsFullSize] = useState(true);
     const [likedProjects, setLikedProjects] = useState({});
     const [touchStartX, setTouchStartX] = useState(0);
@@ -436,6 +440,10 @@ export default function FeaturedProperties({ previewData }) {
             setActiveIndex(0);
         }
     }, [totalSlides, activeIndex]);
+
+    useEffect(() => {
+        setPlayingProjectId(null);
+    }, [activeIndex]);
 
     const handlePrevProject = (e) => {
         if (e && e.stopPropagation) e.stopPropagation();
@@ -664,7 +672,7 @@ export default function FeaturedProperties({ previewData }) {
 
                                             {/* Center Stage: Widescreen Video Player or Poster */}
                                             <div className="pune-project-stage__video-frame">
-                                                {isCurrent ? (
+                                                {isCurrent && playingProjectId === project.id ? (
                                                     <iframe
                                                         src={`https://www.youtube-nocookie.com/embed/${resolvedYtId}?autoplay=1&mute=${isMuted ? 1 : 0
                                                             }&loop=1&playlist=${resolvedYtId}&controls=1&modestbranding=1&rel=0&playsinline=1${project.startSeconds ? `&start=${project.startSeconds}` : ""
@@ -673,21 +681,30 @@ export default function FeaturedProperties({ previewData }) {
                                                         className="pune-project-stage__iframe"
                                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                                         allowFullScreen
+                                                        loading="lazy"
                                                     />
                                                 ) : (
-                                                    <div className="pune-project-stage__poster">
+                                                    <button
+                                                        type="button"
+                                                        className="pune-project-stage__poster"
+                                                        onClick={() => setPlayingProjectId(project.id)}
+                                                        aria-label={`Play walkthrough for ${project.name}`}
+                                                    >
                                                         <img
                                                             src={project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-shorts-thumb.jpg"}
                                                             alt={project.name}
                                                             className="pune-project-stage__poster-img"
                                                             loading="lazy"
+                                                            decoding="async"
+                                                            width="1280"
+                                                            height="720"
                                                         />
                                                         <div className="pune-project-stage__poster-overlay">
                                                             <div className="pune-project-stage__poster-play">
                                                                 <Play size={28} fill="#ffffff" color="#ffffff" />
                                                             </div>
                                                         </div>
-                                                    </div>
+                                                    </button>
                                                 )}
                                             </div>
 

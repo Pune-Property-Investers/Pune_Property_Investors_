@@ -8,6 +8,7 @@ import FestivalOfferPopup from "../common/FestivalOfferPopup";
 import { settingsService } from "../../services/settings.service";
 import { isBackendConfigured } from "../../services/api";
 import { normalizeThemeColor } from "../../lib/colorUtils";
+import "./Footer.css";
 import {
     FaFacebookF,
     FaInstagram,

@@ -784,7 +784,7 @@ async function initializeSchema() {
                 office_location VARCHAR(255) DEFAULT 'Gera Imperium Alpha, Kharadi',
                 phone_number VARCHAR(50) DEFAULT '+91 73981 74444',
                 whatsapp_number VARCHAR(50) DEFAULT '917019707070',
-                background_image VARCHAR(500) DEFAULT '/images/luxury-villa-bg.jpg',
+                background_image VARCHAR(500) DEFAULT '/images/luxury-villa-bg.webp',
                 is_active TINYINT(1) DEFAULT 1,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

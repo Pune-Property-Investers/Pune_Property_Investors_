@@ -346,7 +346,10 @@ export default function FeaturedProjects({ previewData, customProjects }) {
                             </button>
 
                             <div className="featured-projects__dots" role="tablist" aria-label="Carousel pagination">
-                                {displayedProjects.map((_, dotIdx) => (
+                                {displayedProjects.map((_, index) => index).slice(
+                                    Math.min(Math.max(activeSlideIndex - 3, 0), Math.max(displayedProjects.length - 8, 0)),
+                                    Math.min(Math.max(activeSlideIndex - 3, 0), Math.max(displayedProjects.length - 8, 0)) + 8
+                                ).map((dotIdx) => (
                                     <button
                                         key={dotIdx}
                                         type="button"
@@ -354,6 +357,8 @@ export default function FeaturedProjects({ previewData, customProjects }) {
                                             }`}
                                         onClick={() => scrollToSlide(dotIdx)}
                                         aria-label={`Go to slide ${dotIdx + 1}`}
+                                        role="tab"
+                                        aria-selected={dotIdx === activeSlideIndex}
                                     />
                                 ))}
                             </div>

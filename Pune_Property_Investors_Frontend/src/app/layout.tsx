@@ -87,11 +87,12 @@ export default function RootLayout({
             suppressHydrationWarning
         >
             <head>
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
                 <link
-                    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
-                    rel="stylesheet"
+                    rel="preload"
+                    href={`${basePath}/fonts/playfair-display-latin.woff2`}
+                    as="font"
+                    type="font/woff2"
+                    crossOrigin="anonymous"
                 />
                 <link rel="icon" type="image/png" href={`${basePath}/logo/logo.png`} />
                 <link rel="shortcut icon" href={`${basePath}/logo/logo.png`} />

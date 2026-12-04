@@ -32,6 +32,7 @@ function AdvertisementPopup({ customAds }) {
     const [dbAds, setDbAds] = useState([]);
 
     useEffect(() => {
+        if (!hasScrolledBelowHero) return undefined;
         let isMounted = true;
 
         advertisementPopupService
@@ -70,7 +71,7 @@ function AdvertisementPopup({ customAds }) {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [hasScrolledBelowHero]);
 
     const shortsList = useMemo(() => {
         const list = [];
@@ -125,6 +126,7 @@ function AdvertisementPopup({ customAds }) {
     }, [popupConfig, dbShorts, dbAds, customAds]);
 
     useEffect(() => {
+        if (!hasScrolledBelowHero) return undefined;
         if (popupConfig && popupConfig.isEnabled === false) return;
         if (isDismissed || shortsList.length === 0) return undefined;
 
@@ -135,7 +137,7 @@ function AdvertisementPopup({ customAds }) {
         }, delayMs);
 
         return () => clearTimeout(timer);
-    }, [isDismissed, shortsList.length, popupConfig]);
+    }, [hasScrolledBelowHero, isDismissed, shortsList.length, popupConfig]);
 
     useEffect(() => {
         if (typeof window === "undefined") return undefined;

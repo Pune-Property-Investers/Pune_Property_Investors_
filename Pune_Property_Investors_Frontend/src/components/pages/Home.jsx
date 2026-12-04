@@ -13,8 +13,8 @@ import NewLaunchProjects from "../home/NewLaunchProjects";
 import UpcomingProjects from "../home/UpcomingProjects";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 import FeaturedProjects from "../home/FeaturedProjects";
-import ErrorBoundary from "../common/ErrorBoundary";
 import { usePublishedCms } from "../../services/liveContent";
+import "./Home.css";
 
 // Lazy-load below-the-fold sections & floating popups to reduce initial JS bundle & improve LCP/INP
 const AdvertisementPopup = dynamic(() => import("../common/AdvertisementPopup"), { ssr: false });
@@ -110,7 +110,7 @@ function renderPublishedSection(section, activeTab, setActiveTab, published) {
 
 function Home() {
     const [activeTab, setActiveTab] = useState("");
-    const published = usePublishedCms();
+    const published = usePublishedCms("homepage", true);
 
     let sections = Array.isArray(published?.homepage?.sections)
         ? [...published.homepage.sections].sort((a, b) => (a.order || 0) - (b.order || 0))
@@ -171,9 +171,14 @@ function Home() {
                 <Header />
 
                 <main className="home-page">
-                    {fullWidthTop.map((sec) =>
-                        renderPublishedSection(sec, activeTab, setActiveTab, published)
-                    )}
+                    {fullWidthTop.filter((section) => section.enabled).map((section, index) => (
+                        <HeroSection
+                            key={index === 0 ? "primary-hero" : section.id}
+                            activeTab={activeTab}
+                            onTabChange={setActiveTab}
+                            previewData={section.data}
+                        />
+                    ))}
 
                     <div className="home-page__content-layout">
                         <div className="home-page__main-content">
@@ -206,10 +211,11 @@ function Home() {
 
             <main className="home-page">
                 {/* Full-width hero */}
-                <HeroSection
+                {[<HeroSection
+                    key="primary-hero"
                     activeTab={activeTab}
                     onTabChange={setActiveTab}
-                />
+                />]}
 
                 {/* Main content and right advertisement sidebar */}
                 <div className="home-page__content-layout">

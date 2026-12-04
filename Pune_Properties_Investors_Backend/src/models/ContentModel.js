@@ -104,8 +104,55 @@ export const ContentModel = {
         return list;
     },
 
-    async getPublicContent() {
-        return cache.getOrSet("content:public", 60_000, async () => {
+    async getPublicContent(scope = "all") {
+        const normalizedScope = ["homepage", "about", "buy", "shorts", "shell"].includes(scope)
+            ? scope
+            : "all";
+
+        return cache.getOrSet(`content:public:${normalizedScope}`, 60_000, async () => {
+            if (normalizedScope === "homepage") {
+                const [homepage, shorts, testimonials, advertisements, locations, projects, developers] = await Promise.all([
+                    readSetting(KEYS.homepagePublished, null),
+                    readSetting(KEYS.shorts, []),
+                    readSetting(KEYS.testimonials, []),
+                    readSetting(KEYS.advertisements, []),
+                    LocationModel.list().catch(() => []),
+                    ProjectModel.list().catch(() => []),
+                    DeveloperModel.list().catch(() => [])
+                ]);
+                return {
+                    homepage,
+                    shorts: Array.isArray(shorts) ? shorts.filter((item) => item.visible !== false) : [],
+                    testimonials: Array.isArray(testimonials) ? testimonials.filter((item) => item.visible !== false) : [],
+                    advertisements: Array.isArray(advertisements) ? advertisements.filter((item) => item.visible !== false) : [],
+                    locations,
+                    projects,
+                    developers
+                };
+            }
+
+            if (normalizedScope === "about") {
+                return { homepage: await readSetting(KEYS.homepagePublished, null) };
+            }
+
+            if (normalizedScope === "buy") {
+                const [properties, locations, developers] = await Promise.all([
+                    PropertyModel.findAll().catch(() => []),
+                    LocationModel.list().catch(() => []),
+                    DeveloperModel.list().catch(() => [])
+                ]);
+                return { properties, locations, developers };
+            }
+
+            if (normalizedScope === "shorts") {
+                const shorts = await readSetting(KEYS.shorts, []);
+                return { shorts: Array.isArray(shorts) ? shorts.filter((item) => item.visible !== false) : [] };
+            }
+
+            if (normalizedScope === "shell") {
+                return { festivalPopup: await readSetting(KEYS.festivalPopup, null) };
+            }
+
             const [homepage, festivalPopup, shorts, testimonials, advertisements, locations, projects, properties, articles, developers, jobs] =
                 await Promise.all([
                     readSetting(KEYS.homepagePublished, null),

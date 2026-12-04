@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import Link from "next/link";
+import NextLink from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -24,6 +24,10 @@ import { settingsService } from "../../services/settings.service";
 import { isBackendConfigured } from "../../services/api";
 import { normalizeThemeColor } from "../../lib/colorUtils";
 import "./Header.css";
+
+function Link(props) {
+    return <NextLink prefetch={false} {...props} />;
+}
 
 function ShortsIcon({ size = 20, className = "" }) {
     return (
@@ -604,6 +608,7 @@ function Header({
                     }`}
                 aria-label="Mobile menu"
                 aria-hidden={!menuOpen}
+                inert={!menuOpen}
             >
                 {/* Top Header in Black Background (matches reference image) */}
                 <div className="mobile-drawer__header">

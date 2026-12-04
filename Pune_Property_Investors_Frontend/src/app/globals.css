@@ -1,70 +1,35 @@
 @import "tailwindcss";
 
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 300 800;
+    font-display: swap;
+    src: url("/fonts/inter-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Playfair Display";
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url("/fonts/playfair-display-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Playfair Display";
+    font-style: italic;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/playfair-display-italic-latin.woff2") format("woff2");
+}
+
 /* Design Tokens & Theme Variables */
 @import "../styles/variables.css";
 
 /* Core Global & Typography Styles */
 @import "../styles/global.css";
 @import "../styles/responsive.css";
-
-/* Admin Panel Styles */
-@import "../styles/admin/admin.css";
-
-/* Layout Styles */
-@import "../components/layouts/Header.css";
-@import "../components/layouts/Footer.css";
-
-/* Page Styles */
-@import "../components/pages/Home.css";
-@import "../components/pages/BuyProperties.css";
-@import "../components/pages/PropertyDetails.css";
-@import "../components/pages/About.css";
-@import "../components/pages/Blog.css";
-@import "../components/pages/Career.css";
-@import "../components/pages/Contact.css";
-@import "../components/pages/Shorts.css";
-@import "./not-found.css";
-
-/* Careers & Common Styles */
-@import "../components/common/AdvertisementPopup.css";
-@import "../components/common/FestivalOfferPopup.css";
-@import "../components/common/ScrollToTopButton.css";
-@import "../components/common/AdvertisementSidebar.css";
-@import "../components/common/PageHeroBanner.css";
-@import "../components/common/PlaceholderPage.css";
-
-/* Section & Component Styles */
-@import "../components/home/HomeSectionHeader.css";
-@import "../components/home/HeroSection.css";
-@import "../components/home/TrustHighlights.css";
-@import "../components/home/FeaturedProperties.css";
-@import "../components/home/FeaturedProjects.css";
-@import "../components/home/FeaturedProp.css";
-@import "../components/home/UpcomingProjects.css";
-@import "../components/home/BrowseLocations.css";
-@import "../components/home/NewLaunchProjects.css";
-@import "../components/home/TrustStats.css";
-@import "../components/home/Testimonials.css";
-@import "../components/home/HomeContact.css";
-@import "../components/home/DeveloperLogos.css";
-@import "../components/home/SmartCalculator.css";
-@import "../components/home/Workflow.css";
-
-/* Property Listing & Details Styles */
-@import "../components/properties/PropertyCard.css";
-@import "../components/properties/PropertyFilters.css";
-@import "../components/properties/PropertyListingCard.css";
-@import "../components/properties/PropertyFlightSearchBar.css";
-@import "../components/property-details/PropertyOverview.css";
-@import "../components/property-details/PropertyGallery.css";
-@import "../components/property-details/PropertyAmenities.css";
-@import "../components/property-details/ProjectSpecifications.css";
-@import "../components/property-details/PropertyFloorPlans.css";
-@import "../components/property-details/PropertyEnquiry.css";
-@import "../components/property-details/PropertyMap.css";
-@import "../components/property-details/PropertyReels.css";
-@import "../components/property-details/SimilarProperties.css";
-@import "../components/property-details/BuilderProperties.css";
 
 @theme {
     --font-serif: "Playfair Display", Georgia, serif;

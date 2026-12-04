@@ -15,6 +15,7 @@ import {
     MapPin,
 } from "lucide-react";
 import { newLaunchService } from "../../services/newLaunch.service";
+import { responsiveMedia } from "../../lib/responsiveMedia";
 import "./NewLaunchProjects.css";
 
 /* 8 Distinct New Launch Projects with full photography and specifications */
@@ -353,13 +354,15 @@ export default function NewLaunchProjects({ previewData }) {
                                                 <img
                                                     key={iIdx}
                                                     src={imgUrl}
+                                                    {...responsiveMedia(imgUrl, "(max-width: 800px) 100vw, 65vw")}
                                                     alt={`${project.title || project.name} photo ${iIdx + 1}`}
                                                     className={`new-launch-project-card__img ${
                                                         iIdx === (projectImgIdx % projectImages.length)
                                                             ? "new-launch-project-card__img--active"
                                                             : ""
                                                     }`}
-                                                    loading={pIdx === 0 && iIdx === 0 ? "eager" : "lazy"}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                 />
                                             ))}
                                             <div className="new-launch-project-card__scrim" />
@@ -465,13 +468,18 @@ export default function NewLaunchProjects({ previewData }) {
                 {/* External 8 Pagination Dots & Slide Counter below Container */}
                 <div className="new-launch-bottom-controls">
                     <div className="new-launch-dots" role="tablist" aria-label="New launch project pagination">
-                        {activeProjects.map((_, dotIdx) => (
+                        {activeProjects.map((_, index) => index).slice(
+                            Math.min(Math.max(activeIndex - 3, 0), Math.max(totalProjects - 8, 0)),
+                            Math.min(Math.max(activeIndex - 3, 0), Math.max(totalProjects - 8, 0)) + 8
+                        ).map((dotIdx) => (
                             <button
                                 key={dotIdx}
                                 type="button"
                                 className={`new-launch-dot ${dotIdx === activeIndex ? "new-launch-dot--active" : ""}`}
                                 onClick={() => setActiveIndex(dotIdx)}
                                 aria-label={`Go to slide ${dotIdx + 1}`}
+                                role="tab"
+                                aria-selected={dotIdx === activeIndex}
                             />
                         ))}
                     </div>
