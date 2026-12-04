@@ -5,11 +5,26 @@ import sharp from "sharp";
 import { RESPONSIVE_WIDTHS, writeImageVariants } from "../utils/imageVariants.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_STORAGE_DIR = path.resolve(__dirname, "../../uploads");
+const LOCAL_DEV_STORAGE_DIR = path.resolve(__dirname, "../../uploads");
 
-export const MEDIA_STORAGE_DIR = path.resolve(
-    (process.env.MEDIA_STORAGE_DIR || "").trim() || DEFAULT_STORAGE_DIR
-);
+function resolvePersistentStorageDir() {
+    const envDir = (process.env.MEDIA_STORAGE_DIR || "").trim();
+    if (envDir) return path.resolve(envDir);
+
+    // Hostinger Node.js deploys into <domain_root>/hbuilds/versions/<hash>/...
+    // Storing uploads inside hbuilds/ causes every GitHub redeploy to lose uploaded files.
+    // Place default storage in <domain_root>/ppi_media_uploads so files persist across deploys.
+    const normalized = __dirname.replace(/\\/g, "/");
+    const hbuildsIdx = normalized.indexOf("/hbuilds/");
+    if (hbuildsIdx > 0) {
+        const domainRoot = normalized.slice(0, hbuildsIdx);
+        return path.join(domainRoot, "ppi_media_uploads");
+    }
+
+    return LOCAL_DEV_STORAGE_DIR;
+}
+
+export const MEDIA_STORAGE_DIR = resolvePersistentStorageDir();
 
 export const CHUNKS_TEMP_DIR = path.join(MEDIA_STORAGE_DIR, ".chunks");
 const MEDIA_ORIGINALS_DIR = path.resolve(
@@ -39,9 +54,62 @@ export const MAX_IMAGE_BYTES = (Number(process.env.MAX_IMAGE_MB) || 15) * 1024 *
 export const MAX_VIDEO_BYTES = (Number(process.env.MAX_VIDEO_MB) || 250) * 1024 * 1024;
 export const MAX_PDF_BYTES = (Number(process.env.MAX_PDF_MB) || 25) * 1024 * 1024;
 
+function copyMissingFilesRecursive(srcDir, destDir) {
+    if (!fs.existsSync(srcDir)) return;
+    let entries = [];
+    try {
+        entries = fs.readdirSync(srcDir, { withFileTypes: true });
+    } catch {
+        return;
+    }
+    for (const entry of entries) {
+        if (entry.name.startsWith(".")) continue; // skip .chunks
+        const srcPath = path.join(srcDir, entry.name);
+        const destPath = path.join(destDir, entry.name);
+        if (entry.isDirectory()) {
+            fs.mkdirSync(destPath, { recursive: true });
+            copyMissingFilesRecursive(srcPath, destPath);
+        } else if (entry.isFile() && !fs.existsSync(destPath)) {
+            try {
+                fs.mkdirSync(destDir, { recursive: true });
+                fs.copyFileSync(srcPath, destPath);
+            } catch {
+                // ignore non-fatal copy error
+            }
+        }
+    }
+}
+
+let legacyRecoveryRan = false;
+function recoverLegacyHostingerUploads() {
+    if (legacyRecoveryRan) return;
+    legacyRecoveryRan = true;
+
+    const normalized = __dirname.replace(/\\/g, "/");
+    const hbuildsIdx = normalized.indexOf("/hbuilds/");
+    if (hbuildsIdx <= 0) return;
+
+    const versionsDir = path.join(normalized.slice(0, hbuildsIdx), "hbuilds", "versions");
+    if (!fs.existsSync(versionsDir)) return;
+
+    try {
+        const versionFolders = fs.readdirSync(versionsDir, { withFileTypes: true });
+        for (const vf of versionFolders) {
+            if (!vf.isDirectory()) continue;
+            const candidateUploads = path.join(versionsDir, vf.name, "uploads");
+            if (candidateUploads !== MEDIA_STORAGE_DIR && fs.existsSync(candidateUploads)) {
+                copyMissingFilesRecursive(candidateUploads, MEDIA_STORAGE_DIR);
+            }
+        }
+    } catch {
+        // non-fatal
+    }
+}
+
 export function ensureMediaDirectories() {
     fs.mkdirSync(MEDIA_STORAGE_DIR, { recursive: true });
     fs.mkdirSync(CHUNKS_TEMP_DIR, { recursive: true });
+    recoverLegacyHostingerUploads();
 }
 
 ensureMediaDirectories();

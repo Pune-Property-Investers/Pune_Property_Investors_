@@ -9,6 +9,18 @@ import "./PropertyCard.css";
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85";
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeSlideUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
+
 function PropertyCard({ property, disableLink = false }) {
     const [slideIdx, setSlideIdx] = useState(0);
     const [isHovered, setIsHovered] = useState(false);
@@ -24,7 +36,7 @@ function PropertyCard({ property, disableLink = false }) {
                 ? property.images
                 : [];
         const combined = [...rawList, property.image]
-            .map((u) => (typeof u === "string" ? u.trim() : ""))
+            .map((u) => normalizeSlideUrl(u))
             .filter(Boolean);
         const unique = Array.from(new Set(combined));
         return unique.length > 0 ? unique : [FALLBACK_IMAGE];
@@ -32,7 +44,8 @@ function PropertyCard({ property, disableLink = false }) {
 
     useEffect(() => {
         setSlideIdx(0);
-    }, [slides.length, property?.id]);
+        setFailedUrls({});
+    }, [slides, property?.id]);
 
     useEffect(() => {
         setLogoFailed(false);

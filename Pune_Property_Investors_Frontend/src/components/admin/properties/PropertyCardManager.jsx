@@ -11,7 +11,7 @@ import DataTable from "../common/DataTable";
 import AdminModal from "../common/AdminModal";
 import ConfirmModal from "../common/ConfirmModal";
 import SectionSyncBar from "../common/SectionSyncBar";
-import ImageUploader from "../content/ImageUploader";
+import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
 
 const EMPTY_CARD = {
     name: "",
@@ -218,8 +218,12 @@ export default function PropertyCardManager() {
             showToast("Please select or enter a developer", "warning");
             return;
         }
-        if (validSlideUrls.length < 3) {
+        if (!editingId && validSlideUrls.length < 3) {
             showToast("Please add at least 3 property images for the slideshow", "warning");
+            return;
+        }
+        if (editingId && validSlideUrls.length < 1) {
+            showToast("Please add at least 1 property image", "warning");
             return;
         }
 
@@ -299,7 +303,7 @@ export default function PropertyCardManager() {
                 return (
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                         <img
-                            src={row.image || (Array.isArray(row.imageUrls) ? row.imageUrls[0] : "")}
+                            src={resolveAssetUrl(row.image || (Array.isArray(row.imageUrls) ? row.imageUrls[0] : ""))}
                             alt={row.name}
                             className="admin-thumb"
                             style={{ objectFit: "cover" }}
@@ -403,7 +407,7 @@ export default function PropertyCardManager() {
 
             <DataTable
                 columns={columns}
-                data={filteredCards}
+                rows={filteredCards}
                 loading={loading}
                 searchValue={search}
                 onSearchChange={setSearch}
