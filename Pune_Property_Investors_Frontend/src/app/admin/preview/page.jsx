@@ -474,7 +474,7 @@ function AdPreview({ payload }) {
                     />
                 )}
                 <div style={{ padding: 18 }}>
-                    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1, color: "#C9A961", marginBottom: 4 }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1, color: "#D4AF37", marginBottom: 4 }}>
                         {ad.eyebrow || "SPONSORED"}
                     </div>
                     <h3 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 8px", color: "#0f172a" }}>

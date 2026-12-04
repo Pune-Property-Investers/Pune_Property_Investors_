@@ -37,7 +37,7 @@
 
 .property-enquiry__eyebrow {
     display: block;
-    color: #C9A961;
+    color: #D4AF37;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -111,7 +111,7 @@
 
 .property-enquiry__field input:focus,
 .property-enquiry__field textarea:focus {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 2px rgba(173, 124, 72, 0.12);
 }
 
@@ -195,7 +195,7 @@
 
 .property-enquiry__btn--whatsapp:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
 }
 
 .property-enquiry__btn--call {

@@ -46,7 +46,7 @@
 }
 
 .property-filters__heading > svg {
-    color: #C9A961;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -93,7 +93,7 @@
 
 .property-filters__reset:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     color: #ffffff;
     box-shadow: 0 2px 6px rgba(186, 134, 74, 0.25);
 }
@@ -181,7 +181,7 @@
 }
 
 .property-filters__label svg {
-    color: #C9A961;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -203,7 +203,7 @@
 
 .property-filters__clear-chip:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     color: #ffffff;
 }
 
@@ -236,18 +236,18 @@
 }
 
 .property-filters__dropdown-trigger:hover {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     background: #ffffff;
 }
 
 .property-filters__dropdown-trigger.is-open {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     background: #ffffff;
     box-shadow: 0 0 0 2px rgba(186, 134, 74, 0.14);
 }
 
 .property-filters__dropdown-trigger.has-value {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     background: #faf6f0;
     color: #a4733b;
     font-weight: 600;
@@ -262,7 +262,7 @@
 }
 
 .property-filters__trigger-icon {
-    color: #C9A961;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -281,7 +281,7 @@
 
 .property-filters__trigger-chevron.is-open {
     transform: rotate(180deg);
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .property-filters__dropdown-body {
@@ -319,7 +319,7 @@
 }
 
 .property-filters__search-input-wrapper:focus-within {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 2px rgba(186, 134, 74, 0.14);
     background: #ffffff;
 }
@@ -330,7 +330,7 @@
 }
 
 .property-filters__search-input-wrapper:focus-within .property-filters__search-icon {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .property-filters__search-input {
@@ -508,7 +508,7 @@
 }
 
 .property-filters__chip:hover {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     background: #fbf9f5;
     color: #a4733b;
 }
@@ -577,7 +577,7 @@
 }
 
 .property-filters__select:focus {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 2px rgba(186, 134, 74, 0.14);
     background: #ffffff;
 }

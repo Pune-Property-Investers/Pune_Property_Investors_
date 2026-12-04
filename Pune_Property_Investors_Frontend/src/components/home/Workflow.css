@@ -45,7 +45,7 @@
 }
 
 .workflow-eyebrow {
-    color: #C9A961;
+    color: #D4AF37;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
@@ -67,7 +67,7 @@
 }
 
 .workflow-heading h2 span {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .workflow-heading>p {
@@ -199,7 +199,7 @@
     position: absolute;
     top: 43px;
     right: -19px;
-    color: #C9A961;
+    color: #D4AF37;
     opacity: 0.85;
 }
 

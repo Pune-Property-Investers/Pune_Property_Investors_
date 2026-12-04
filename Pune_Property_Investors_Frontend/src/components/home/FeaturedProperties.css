@@ -52,7 +52,7 @@
     font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
     letter-spacing: 2px;
-    color: #C9A961;
+    color: #D4AF37;
     display: inline-block;
     text-transform: uppercase;
     margin-bottom: 6px;
@@ -70,7 +70,7 @@
 
 .pune-projects-title span {
     font-style: italic;
-    color: #C9A961;
+    color: #D4AF37;
     font-weight: 600;
 }
 
@@ -367,7 +367,7 @@
 
 .pune-stage-nav-arrow--left:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     transform: translateY(-50%) scale(1.08);
 }
 
@@ -402,7 +402,7 @@
 
 .pune-stage-side-circle-btn:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     transform: scale(1.08);
 }
 
@@ -999,7 +999,7 @@
 
 /* View Details Link (Warm Gold font matching reference image) */
 .pune-action-details-link {
-    color: #C9A961;
+    color: #D4AF37;
     background: transparent;
     border: none;
     padding: clamp(4px, 0.6vw, 7px) clamp(4px, 0.8vw, 8px);
@@ -1257,7 +1257,7 @@
 
 .pune-slider-floating-arrow:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     color: #0f172a;
     transform: translateY(-50%) scale(1.12);
     box-shadow: 0 12px 32px rgba(196, 152, 102, 0.55);

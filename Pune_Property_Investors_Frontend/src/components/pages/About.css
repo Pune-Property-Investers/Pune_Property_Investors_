@@ -91,7 +91,7 @@
 }
 
 .about-hero__breadcrumbs .current {
-    color: #C9A961;
+    color: #D4AF37;
     font-weight: 600;
 }
 
@@ -127,7 +127,7 @@
 
 .about-hero__title em {
     font-style: italic;
-    color: #C9A961;
+    color: #D4AF37;
     font-weight: 600;
 }
 
@@ -262,7 +262,7 @@
     padding: 5px 14px;
     border-radius: 9999px;
     background: rgba(186, 135, 74, 0.12);
-    color: #C9A961;
+    color: #D4AF37;
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.8px;
@@ -282,7 +282,7 @@
 
 .about-section-heading em {
     font-style: italic;
-    color: #C9A961;
+    color: #D4AF37;
     font-weight: 600;
 }
 
@@ -319,7 +319,7 @@
     height: 32px;
     border-radius: 8px;
     background: rgba(186, 135, 74, 0.12);
-    color: #C9A961;
+    color: #D4AF37;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -376,7 +376,7 @@
 }
 
 .about-story__rera-badge svg {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 /* Media Card (Right Side) */
@@ -482,7 +482,7 @@
     padding: 3px 9px;
     border-radius: 4px;
     background: rgba(186, 135, 74, 0.1);
-    color: #C9A961;
+    color: #D4AF37;
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.8px;
@@ -563,7 +563,7 @@
 
 .about-builder-card:hover {
     background: #ffffff;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 6px 20px rgba(186, 135, 74, 0.1);
     transform: translateY(-2px);
 }
@@ -668,7 +668,7 @@
 
 .office-tag--gold {
     background: rgba(186, 135, 74, 0.14);
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .office-tag--sub {
@@ -698,7 +698,7 @@
 }
 
 .about-office-meta-row .office-icon {
-    color: #C9A961;
+    color: #D4AF37;
     flex-shrink: 0;
     margin-top: 2px;
 }
@@ -770,7 +770,7 @@
 }
 
 .perk-box-icon {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .office-perk-box ul {

@@ -29,7 +29,7 @@
     font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: #C9A961;
+    color: #D4AF37;
     margin-bottom: 6px;
 }
 
@@ -91,7 +91,7 @@
     gap: 6px;
     font-size: 13px;
     font-weight: 700;
-    color: #C9A961;
+    color: #D4AF37;
     text-decoration: none;
     padding: 7px 14px;
     border-radius: 999px;
@@ -117,7 +117,7 @@
     padding: 6px 2px 18px;
     margin: 0 -4px;
     scrollbar-width: thin;
-    scrollbar-color: #C9A961 #f1ede7;
+    scrollbar-color: #D4AF37 #f1ede7;
 }
 
 .similar-properties__track::-webkit-scrollbar {
@@ -159,7 +159,7 @@
 
 .similar-card:hover {
     transform: translateY(-5px);
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 16px 36px rgba(15, 23, 42, 0.24);
 }
 
@@ -211,7 +211,7 @@
     align-items: center;
     gap: 4px;
     background: rgba(12, 18, 26, 0.85);
-    color: #C9A961;
+    color: #D4AF37;
     border: 1px solid rgba(214, 179, 106, 0.35);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
@@ -319,7 +319,7 @@
 }
 
 .similar-spec svg {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .similar-spec__dot {

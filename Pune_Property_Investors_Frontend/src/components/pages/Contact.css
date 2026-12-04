@@ -169,7 +169,7 @@
     font-weight: 800;
     letter-spacing: 1.8px;
     text-transform: uppercase;
-    color: #C9A961;
+    color: #D4AF37;
     margin-bottom: 4px;
 }
 
@@ -296,7 +296,7 @@
 }
 
 .contact-form__privacy-link:hover {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 /* Submit Pill Button */

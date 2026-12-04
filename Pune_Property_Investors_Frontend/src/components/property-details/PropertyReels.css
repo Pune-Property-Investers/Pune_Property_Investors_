@@ -51,7 +51,7 @@
     font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
     letter-spacing: 2px;
-    color: #C9A961;
+    color: #D4AF37;
     display: inline-block;
     text-transform: uppercase;
     margin-bottom: 6px;
@@ -497,7 +497,7 @@
 
 .property-reel-modal__close:hover {
     background: #0E948A;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     transform: rotate(90deg);
 }
 

@@ -83,7 +83,7 @@
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.6px;
-    color: #C9A961;
+    color: #D4AF37;
     text-transform: uppercase;
 }
 
@@ -254,7 +254,7 @@
 
 .admin-topbar__search-input:focus {
     background: #ffffff;
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 3px rgba(167, 122, 72, 0.12);
 }
 
@@ -525,7 +525,7 @@
     border-radius: 10px;
     background: #f8fafc;
     border: 1px solid #e2e8f0;
-    color: #C9A961;
+    color: #D4AF37;
     display: grid;
     place-items: center;
     flex-shrink: 0;
@@ -649,7 +649,7 @@
 .admin-input:focus,
 .admin-select:focus,
 .admin-textarea:focus {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 3px rgba(167, 122, 72, 0.12);
 }
 
@@ -754,7 +754,7 @@
 
 .admin-tab--active {
     color: #0f172a;
-    border-bottom-color: #C9A961;
+    border-bottom-color: #D4AF37;
 }
 
 /* ── Modals ───────────────────────────────────────────────────────────────── */
@@ -939,7 +939,7 @@
 }
 
 .admin-section-item--active {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     background: #fffbeb;
 }
 

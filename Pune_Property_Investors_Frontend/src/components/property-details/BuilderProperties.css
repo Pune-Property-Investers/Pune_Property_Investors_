@@ -29,7 +29,7 @@
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
     font-size: clamp(24px, 2.7vw, 30px);
     font-weight: 700;
-    color: #c9a961;
+    color: #D4AF37;
     line-height: 1.25;
     margin: 0 0 6px 0;
 }
@@ -109,7 +109,7 @@
     align-items: center;
     justify-content: center;
     background: #fbf9f5;
-    color: #C9A961;
+    color: #D4AF37;
     border-radius: 50%;
 }
 
@@ -129,7 +129,7 @@
 .builder-dossier__name {
     font-size: 20px;
     font-weight: 700;
-    color: #c9a961;
+    color: #D4AF37;
     margin: 0;
     font-family: inherit;
     letter-spacing: -0.2px;
@@ -246,7 +246,7 @@
 .builder-stat-item__count {
     font-size: 24px;
     font-weight: 800;
-    color: #c9a961;
+    color: #D4AF37;
     letter-spacing: -0.3px;
     line-height: 1.15;
 }
@@ -304,7 +304,7 @@
 
 .builder-crisp-point__header {
     font-weight: 700;
-    color: #c9a961;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -332,7 +332,7 @@
 .builder-projects__title {
     font-size: 19px;
     font-weight: 700;
-    color: #c9a961;
+    color: #D4AF37;
     margin: 0 0 3px;
 }
 
@@ -486,7 +486,7 @@
     align-items: center;
     gap: 4px;
     background: rgba(12, 18, 26, 0.85);
-    color: #C9A961;
+    color: #D4AF37;
     border: 1px solid rgba(186, 135, 74, 0.35);
     backdrop-filter: blur(6px);
 }
@@ -577,7 +577,7 @@
 }
 
 .builder-spec svg {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .builder-spec__dot {

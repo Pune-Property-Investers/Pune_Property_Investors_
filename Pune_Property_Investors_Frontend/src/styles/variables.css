@@ -12,7 +12,7 @@
     --text-white: #ffffff;          /* Pure crisp white */
     --text-white-muted: rgba(255, 255, 255, 0.92);
     --text-white-subtle: rgba(255, 255, 255, 0.65);
-    --text-gold: #C9A961;           /* Champagne gold for editorial accents */
+    --text-gold: #D4AF37;           /* Champagne gold for editorial accents */
 
     font-family: var(--font-sans);
 
