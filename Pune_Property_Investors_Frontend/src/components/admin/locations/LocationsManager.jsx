@@ -9,6 +9,7 @@ import AdminModal from "../common/AdminModal";
 import ConfirmModal from "../common/ConfirmModal";
 import SectionSyncBar from "../common/SectionSyncBar";
 import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
+import { LocalityCard } from "../../home/BrowseLocations";
 
 const EMPTY_LOCATION = {
     name: "",
@@ -265,6 +266,9 @@ export default function LocationsManager() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editingId ? `Edit Location: ${form.name}` : "Add Location"}
+                size="xl"
+                maxWidth="1040px"
+                closeOnBackdrop={false}
                 footer={
                     <>
                         <button type="button" className="admin-btn admin-btn--outline" onClick={() => setModalOpen(false)}>
@@ -276,7 +280,15 @@ export default function LocationsManager() {
                     </>
                 }
             >
-                <form onSubmit={handleSave}>
+                <div
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(340px, 1.3fr) minmax(290px, 340px)",
+                        gap: 24,
+                        alignItems: "start",
+                    }}
+                >
+                    <form onSubmit={handleSave}>
                     <div className="admin-form-grid">
                         <div className="admin-field">
                             <label className="admin-label">Locality / Area Name *</label>
@@ -385,6 +397,42 @@ export default function LocationsManager() {
                         />
                     </div>
                 </form>
+
+                {/* Right: Actual LocalityCard Live Preview */}
+                <div style={{ position: "sticky", top: 12 }}>
+                    <div
+                        style={{
+                            fontSize: "0.76rem",
+                            fontWeight: 700,
+                            textTransform: "uppercase",
+                            letterSpacing: 1.2,
+                            color: "#b45309",
+                            marginBottom: 10,
+                            textAlign: "center",
+                        }}
+                    >
+                        Actual Card Live Preview
+                    </div>
+                    <div style={{ maxWidth: 320, margin: "0 auto" }}>
+                        <LocalityCard
+                            location={{
+                                id: editingId || "preview",
+                                name: form.name || "Kharadi",
+                                zone: form.zone || "East Pune",
+                                description: form.description || form.subtitle || "East Pune's premier IT and residential destination...",
+                                avgRate: form.avgRate || "₹11,200 / sq.ft.",
+                                listingsCount: form.listingsCount || "Verified",
+                                image: form.image || "",
+                                isFeatured: Boolean(form.isFeatured),
+                                searchLocation: form.name || "Kharadi",
+                            }}
+                            isDesktop={true}
+                            isLive={true}
+                            disableLink={true}
+                        />
+                    </div>
+                </div>
+                </div>
             </AdminModal>
 
             <ConfirmModal

@@ -73,6 +73,7 @@ export default function MediaLibrary() {
     const [editForm, setEditForm] = useState({ name: "", folderPath: "general/common" });
     const [replacingId, setReplacingId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteFolderTarget, setDeleteFolderTarget] = useState(null);
 
     const loadAll = async () => {
         setLoading(true);
@@ -322,6 +323,30 @@ export default function MediaLibrary() {
             refreshStats();
         } catch (err) {
             showToast(err.message || "Delete failed", "error");
+        }
+    };
+
+    const handleDeleteFolder = async () => {
+        if (!deleteFolderTarget) return;
+        const targetPath = deleteFolderTarget.path;
+        try {
+            await uploadService.deleteFolder(targetPath);
+            setFolders((prev) => prev.filter((f) => f.path !== targetPath && !f.path.startsWith(`${targetPath}/`)));
+            setMedia((prev) =>
+                prev.filter((m) => {
+                    const fp = m.folderPath || "general/common";
+                    return fp !== targetPath && !fp.startsWith(`${targetPath}/`);
+                })
+            );
+            if (activeFolder === targetPath || activeFolder.startsWith(`${targetPath}/`)) {
+                setActiveFolder("all");
+                setUploadFolder((p) => ({ ...p, folderPath: "" }));
+            }
+            showToast(`Folder "${targetPath}" deleted permanently`, "success");
+            setDeleteFolderTarget(null);
+            refreshStats();
+        } catch (err) {
+            showToast(err.message || "Failed to delete folder", "error");
         }
     };
 
@@ -651,13 +676,22 @@ export default function MediaLibrary() {
                             URL: /media/{activeFolder}/
                         </span>
                     </div>
-                    <button
-                        type="button"
-                        className="admin-btn admin-btn--gold admin-btn--sm"
-                        onClick={() => fileInputRef.current?.click()}
-                    >
-                        <Upload size={13} /> Upload to &ldquo;{activeFolder}&rdquo;
-                    </button>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--danger admin-btn--sm"
+                            onClick={() => setDeleteFolderTarget({ path: activeFolder, fileCount: filtered.length })}
+                        >
+                            <Trash2 size={13} /> Delete Folder
+                        </button>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--gold admin-btn--sm"
+                            onClick={() => fileInputRef.current?.click()}
+                        >
+                            <Upload size={13} /> Upload to &ldquo;{activeFolder}&rdquo;
+                        </button>
+                    </div>
                 </div>
             )}
 
@@ -745,8 +779,24 @@ export default function MediaLibrary() {
                                 <div style={{ fontSize: "0.73rem", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     /media/{fc.path}/
                                 </div>
-                                <div style={{ fontSize: "0.75rem", color: "#92400e", fontWeight: 600, marginTop: 4 }}>
-                                    Open Folder ({fc.items.length || fc.fileCount} files) →
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
+                                    <span style={{ fontSize: "0.75rem", color: "#92400e", fontWeight: 600 }}>
+                                        Open Folder ({fc.items.length || fc.fileCount} files) →
+                                    </span>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--danger admin-btn--sm"
+                                        title={`Delete folder "${fc.path}"`}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeleteFolderTarget({
+                                                path: fc.path,
+                                                fileCount: fc.items.length || fc.fileCount,
+                                            });
+                                        }}
+                                    >
+                                        <Trash2 size={12} />
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -1050,6 +1100,16 @@ export default function MediaLibrary() {
                 title="Delete Media File"
                 message={`Delete "${deleteTarget?.name}" from Hostinger storage and MySQL?`}
                 confirmText="Delete Permanently"
+                confirmTone="danger"
+            />
+
+            <ConfirmModal
+                open={Boolean(deleteFolderTarget)}
+                onClose={() => setDeleteFolderTarget(null)}
+                onConfirm={handleDeleteFolder}
+                title="Delete Media Folder"
+                message={`Delete folder "${deleteFolderTarget?.path}" and all ${deleteFolderTarget?.fileCount || 0} file(s) inside it from Hostinger storage and MySQL?`}
+                confirmText="Delete Folder Permanently"
                 confirmTone="danger"
             />
         </div>

@@ -28,6 +28,17 @@ import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeFeaturedMediaUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
 const WHATSAPP_NUMBER = "917019707070";
 const youtubeChannelUrl = "https://www.youtube.com/@PunePropertyInvestor";
 
@@ -294,7 +305,7 @@ function SiteImageSlideshow({ images = [], projectName = "Project" }) {
                 style={{ transform: `translateX(-${currentIdx * 100}%)` }}
             >
                 {safeImages.map((img, idx) => {
-                    const url = typeof img === "string" ? img : img.url;
+                    const url = normalizeFeaturedMediaUrl(typeof img === "string" ? img : img.url);
                     const label = typeof img === "object" && img.label ? img.label : `Photo ${idx + 1}`;
                     return (
                         <img
@@ -380,6 +391,194 @@ function extractYtId(url, fallbackId) {
         if (m) return m[1];
     }
     return fallbackId || "";
+}
+
+export function FeaturedPropertyCard({
+    project,
+    pIdx = 0,
+    totalSlides = 1,
+    isCurrent = true,
+    isPlaying = true,
+    isMuted = true,
+    isFullSize = true,
+    onPlay,
+    onToggleSound,
+    onPrevProject,
+    onNextProject,
+    onWhatsApp,
+    disableLink = false,
+}) {
+    if (!project) return null;
+    const resolvedYtId = extractYtId(project.youtubeUrl, project.youtubeId);
+    const galleryImages =
+        Array.isArray(project.siteImages) && project.siteImages.length > 0
+            ? project.siteImages
+            : [{ url: project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-site-elevation.jpg", label: project.name }];
+
+    return (
+        <div className="pune-project-slide">
+            <div className="pune-project-card">
+                {/* TOP HALF: Video / Media Stage */}
+                <div className={`pune-project-stage ${isFullSize ? "pune-project-stage--fill" : ""}`}>
+                    <button
+                        type="button"
+                        onClick={onToggleSound}
+                        className="pune-stage-pill-btn pune-stage-top-right-mute"
+                        title={isMuted ? "Turn Sound On" : "Turn Sound Off"}
+                        aria-label={isMuted ? "Unmute audio" : "Mute audio"}
+                    >
+                        {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                        <span>{isMuted ? "Sound Off" : "Sound On"}</span>
+                    </button>
+
+                    <div className="pune-project-stage__video-frame">
+                        {isCurrent && isPlaying && resolvedYtId ? (
+                            <iframe
+                                src={`https://www.youtube-nocookie.com/embed/${resolvedYtId}?autoplay=1&mute=${isMuted ? 1 : 0}&loop=1&playlist=${resolvedYtId}&controls=1&modestbranding=1&rel=0&playsinline=1${project.startSeconds ? `&start=${project.startSeconds}` : ""}`}
+                                title={project.name}
+                                className="pune-project-stage__iframe"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                loading="lazy"
+                            />
+                        ) : (
+                            <button
+                                type="button"
+                                className="pune-project-stage__poster"
+                                onClick={onPlay}
+                                aria-label={`Play walkthrough for ${project.name}`}
+                            >
+                                <img
+                                    src={normalizeFeaturedMediaUrl(project.thumbnail || project.thumbnailUrl) || "/images/mantra-magnus-shorts-thumb.jpg"}
+                                    alt={project.name}
+                                    className="pune-project-stage__poster-img"
+                                    loading="lazy"
+                                />
+                                <div className="pune-project-stage__poster-overlay">
+                                    <div className="pune-project-stage__poster-play">
+                                        <Play size={28} fill="#ffffff" color="#ffffff" />
+                                    </div>
+                                </div>
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="pune-project-stage__bottom-info">
+                        <div className="pune-project-stage__text">
+                            <h3 className="pune-project-stage__title">{project.title}</h3>
+                            <p className="pune-project-stage__desc">{project.tagline}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* BOTTOM HALF: White Bar (Gallery Preview + 4 Specs + Actions) */}
+                <div className="pune-project-bottom-bar">
+                    <div className="pune-project-bottom-bar__left">
+                        <SiteImageSlideshow images={galleryImages} projectName={project.name} />
+                    </div>
+
+                    <div className="pune-project-bottom-bar__right">
+                        <div className="pune-project-specs-grid">
+                            <div className="pune-spec-card">
+                                <div className="pune-spec-card__header">
+                                    <Calendar size={14} className="pune-spec-card__icon" />
+                                    <span className="pune-spec-card__label">COMPLETION</span>
+                                </div>
+                                <strong className="pune-spec-card__val">{project.completion}</strong>
+                                <span className="pune-spec-card__sub">{project.completionSub}</span>
+                            </div>
+
+                            <div className="pune-spec-card">
+                                <div className="pune-spec-card__header">
+                                    <Layers size={14} className="pune-spec-card__icon" />
+                                    <span className="pune-spec-card__label">CONFIG</span>
+                                </div>
+                                <strong className="pune-spec-card__val">{project.configurations}</strong>
+                                <span className="pune-spec-card__sub">{project.configSub}</span>
+                            </div>
+
+                            <div className="pune-spec-card">
+                                <div className="pune-spec-card__header">
+                                    <Home size={14} className="pune-spec-card__icon" />
+                                    <span className="pune-spec-card__label">CARPET</span>
+                                </div>
+                                <strong className="pune-spec-card__val">{project.carpet}</strong>
+                                <span className="pune-spec-card__sub">{project.carpetSub}</span>
+                            </div>
+
+                            <div className="pune-spec-card">
+                                <div className="pune-spec-card__header">
+                                    <Tag size={14} className="pune-spec-card__icon" />
+                                    <span className="pune-spec-card__label">PRICE</span>
+                                </div>
+                                <strong className="pune-spec-card__val">{project.price}</strong>
+                                <span className="pune-spec-card__sub">{project.priceSub}</span>
+                            </div>
+                        </div>
+
+                        <div className="pune-project-action-row">
+                            <div className="pune-project-action-row__left">
+                                <div className="pune-action-nav-btns">
+                                    <button
+                                        type="button"
+                                        onClick={onPrevProject}
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                        className="pune-action-nav-btn"
+                                        aria-label="Previous project"
+                                    >
+                                        <ChevronLeft size={15} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={onNextProject}
+                                        onMouseDown={(e) => e.stopPropagation()}
+                                        className="pune-action-nav-btn"
+                                        aria-label="Next project"
+                                    >
+                                        <ChevronRight size={15} />
+                                    </button>
+                                </div>
+
+                                <span className="pune-action-counter">
+                                    <strong>{String(pIdx + 1).padStart(2, "0")}</strong>
+                                    <span className="pune-action-counter__sep">/</span>
+                                    <span>{String(totalSlides).padStart(2, "0")}</span>
+                                </span>
+
+                                <span className="pune-action-project-name">
+                                    {project.name} • {project.localityName || project.location}
+                                </span>
+                            </div>
+
+                            <div className="pune-project-action-row__right">
+                                <button
+                                    type="button"
+                                    onClick={(e) => onWhatsApp?.(project, e)}
+                                    className="pune-action-whatsapp-btn"
+                                    aria-label="Connect on WhatsApp"
+                                    title="Connect on WhatsApp"
+                                >
+                                    <FaWhatsapp size={15} />
+                                </button>
+
+                                {disableLink ? (
+                                    <span className="pune-action-details-link" style={{ cursor: "default" }}>
+                                        <span>View Details</span>
+                                        <span className="pune-action-details-arrow">→</span>
+                                    </span>
+                                ) : (
+                                    <Link href="/buy" className="pune-action-details-link">
+                                        <span>View Details</span>
+                                        <span className="pune-action-details-arrow">→</span>
+                                    </Link>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
 }
 
 export default function FeaturedProperties({ previewData }) {
@@ -488,8 +687,9 @@ export default function FeaturedProperties({ previewData }) {
 
     const handleWhatsApp = (project, e) => {
         e.stopPropagation();
+        const waDigits = String(project.whatsappNumber || WHATSAPP_NUMBER).replace(/[^0-9]/g, "") || WHATSAPP_NUMBER;
         const msg = `Hello Pune Property Investor, I am interested in ${project.name} (${project.location}) starting at ${project.price}. Please share project details, brochure, and sample flat visit appointment.`;
-        const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+        const url = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
         window.open(url, "_blank", "noopener,noreferrer");
     };
 
@@ -648,214 +848,23 @@ export default function FeaturedProperties({ previewData }) {
                                 : { transform: `translateX(-${activeIndex * 100}%)` }
                         }
                     >
-                        {activeProjects.map((project, pIdx) => {
-                            const isCurrent = showAllStacked ? true : pIdx === activeIndex;
-                            const isLiked = !!likedProjects[project.id];
-                            const resolvedYtId = extractYtId(project.youtubeUrl, project.youtubeId);
-
-                            return (
-                                <div key={project.id} className="pune-project-slide">
-                                    <div className="pune-project-card">
-                                        {/* TOP HALF: Video / Media Stage */}
-                                        <div className={`pune-project-stage ${isFullSize ? "pune-project-stage--fill" : ""}`}>
-                                            {/* Top-Right Mute / Unmute Button (Only icon control kept on container) */}
-                                            <button
-                                                type="button"
-                                                onClick={toggleSound}
-                                                className="pune-stage-pill-btn pune-stage-top-right-mute"
-                                                title={isMuted ? "Turn Sound On" : "Turn Sound Off"}
-                                                aria-label={isMuted ? "Unmute audio" : "Mute audio"}
-                                            >
-                                                {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                                                <span>{isMuted ? "Sound Off" : "Sound On"}</span>
-                                            </button>
-
-                                            {/* Center Stage: Widescreen Video Player or Poster */}
-                                            <div className="pune-project-stage__video-frame">
-                                                {isCurrent && playingProjectId === project.id ? (
-                                                    <iframe
-                                                        src={`https://www.youtube-nocookie.com/embed/${resolvedYtId}?autoplay=1&mute=${isMuted ? 1 : 0
-                                                            }&loop=1&playlist=${resolvedYtId}&controls=1&modestbranding=1&rel=0&playsinline=1${project.startSeconds ? `&start=${project.startSeconds}` : ""
-                                                            }`}
-                                                        title={project.name}
-                                                        className="pune-project-stage__iframe"
-                                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                        allowFullScreen
-                                                        loading="lazy"
-                                                    />
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        className="pune-project-stage__poster"
-                                                        onClick={() => setPlayingProjectId(project.id)}
-                                                        aria-label={`Play walkthrough for ${project.name}`}
-                                                    >
-                                                        <img
-                                                            src={project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-shorts-thumb.jpg"}
-                                                            alt={project.name}
-                                                            className="pune-project-stage__poster-img"
-                                                            loading="lazy"
-                                                            decoding="async"
-                                                            width="1280"
-                                                            height="720"
-                                                        />
-                                                        <div className="pune-project-stage__poster-overlay">
-                                                            <div className="pune-project-stage__poster-play">
-                                                                <Play size={28} fill="#ffffff" color="#ffffff" />
-                                                            </div>
-                                                        </div>
-                                                    </button>
-                                                )}
-                                            </div>
-
-                                            {/* Bottom Stage Overlay: Project Details Headline */}
-                                            <div className="pune-project-stage__bottom-info">
-                                                <div className="pune-project-stage__text">
-                                                    <h3 className="pune-project-stage__title">
-                                                        {project.title}
-                                                    </h3>
-                                                    <p className="pune-project-stage__desc">
-                                                        {project.tagline}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* BOTTOM HALF: White Bar (Gallery Preview + 4 Specs + Actions) */}
-                                        <div className="pune-project-bottom-bar">
-                                            {/* LEFT COLUMN: Gallery Preview Card matching reference */}
-                                            <div className="pune-project-bottom-bar__left">
-                                                <SiteImageSlideshow
-                                                    images={Array.isArray(project.siteImages) && project.siteImages.length > 0 ? project.siteImages : [{ url: project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-site-elevation.jpg", label: project.name }]}
-                                                    projectName={project.name}
-                                                />
-                                            </div>
-
-                                            {/* RIGHT COLUMN: 4 Spec Cards + Bottom Action Row */}
-                                            <div className="pune-project-bottom-bar__right">
-                                                {/* 4 Specification Cards in a Row */}
-                                                <div className="pune-project-specs-grid">
-                                                    {/* 1. COMPLETION */}
-                                                    <div className="pune-spec-card">
-                                                        <div className="pune-spec-card__header">
-                                                            <Calendar size={14} className="pune-spec-card__icon" />
-                                                            <span className="pune-spec-card__label">COMPLETION</span>
-                                                        </div>
-                                                        <strong className="pune-spec-card__val">
-                                                            {project.completion}
-                                                        </strong>
-                                                        <span className="pune-spec-card__sub">
-                                                            {project.completionSub}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* 2. CONFIG */}
-                                                    <div className="pune-spec-card">
-                                                        <div className="pune-spec-card__header">
-                                                            <Layers size={14} className="pune-spec-card__icon" />
-                                                            <span className="pune-spec-card__label">CONFIG</span>
-                                                        </div>
-                                                        <strong className="pune-spec-card__val">
-                                                            {project.configurations}
-                                                        </strong>
-                                                        <span className="pune-spec-card__sub">
-                                                            {project.configSub}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* 3. CARPET */}
-                                                    <div className="pune-spec-card">
-                                                        <div className="pune-spec-card__header">
-                                                            <Home size={14} className="pune-spec-card__icon" />
-                                                            <span className="pune-spec-card__label">CARPET</span>
-                                                        </div>
-                                                        <strong className="pune-spec-card__val">
-                                                            {project.carpet}
-                                                        </strong>
-                                                        <span className="pune-spec-card__sub">
-                                                            {project.carpetSub}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* 4. PRICE */}
-                                                    <div className="pune-spec-card">
-                                                        <div className="pune-spec-card__header">
-                                                            <Tag size={14} className="pune-spec-card__icon" />
-                                                            <span className="pune-spec-card__label">PRICE</span>
-                                                        </div>
-                                                        <strong className="pune-spec-card__val">
-                                                            {project.price}
-                                                        </strong>
-                                                        <span className="pune-spec-card__sub">
-                                                            {project.priceSub}
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                {/* Bottom Action Row (Navigation Controls + WhatsApp + View Details) */}
-                                                <div className="pune-project-action-row">
-                                                    <div className="pune-project-action-row__left">
-                                                        {/* Arrow buttons to slide sideways */}
-                                                        <div className="pune-action-nav-btns">
-                                                            <button
-                                                                type="button"
-                                                                onClick={handlePrevProject}
-                                                                onMouseDown={(e) => e.stopPropagation()}
-                                                                className="pune-action-nav-btn"
-                                                                aria-label="Previous project"
-                                                            >
-                                                                <ChevronLeft size={15} />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={handleNextProject}
-                                                                onMouseDown={(e) => e.stopPropagation()}
-                                                                className="pune-action-nav-btn"
-                                                                aria-label="Next project"
-                                                            >
-                                                                <ChevronRight size={15} />
-                                                            </button>
-                                                        </div>
-
-                                                        {/* Counter (01 / 06) */}
-                                                        <span className="pune-action-counter">
-                                                            <strong>{String(pIdx + 1).padStart(2, "0")}</strong>
-                                                            <span className="pune-action-counter__sep">/</span>
-                                                            <span>{String(totalSlides).padStart(2, "0")}</span>
-                                                        </span>
-
-                                                        {/* Project Name • Locality (Desktop/Laptop) */}
-                                                        <span className="pune-action-project-name">
-                                                            {project.name} • {project.localityName || project.location}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className="pune-project-action-row__right">
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => handleWhatsApp(project, e)}
-                                                            className="pune-action-whatsapp-btn"
-                                                            aria-label="Connect on WhatsApp"
-                                                            title="Connect on WhatsApp"
-                                                        >
-                                                            <FaWhatsapp size={15} />
-                                                        </button>
-
-                                                        <Link
-                                                            href="/buy"
-                                                            className="pune-action-details-link"
-                                                        >
-                                                            <span>View Details</span>
-                                                            <span className="pune-action-details-arrow">→</span>
-                                                        </Link>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                        {activeProjects.map((project, pIdx) => (
+                            <FeaturedPropertyCard
+                                key={project.id}
+                                project={project}
+                                pIdx={pIdx}
+                                totalSlides={totalSlides}
+                                isCurrent={showAllStacked ? true : pIdx === activeIndex}
+                                isPlaying={playingProjectId === project.id}
+                                isMuted={isMuted}
+                                isFullSize={isFullSize}
+                                onPlay={() => setPlayingProjectId(project.id)}
+                                onToggleSound={toggleSound}
+                                onPrevProject={handlePrevProject}
+                                onNextProject={handleNextProject}
+                                onWhatsApp={handleWhatsApp}
+                            />
+                        ))}
                     </div>
                 </div>
 

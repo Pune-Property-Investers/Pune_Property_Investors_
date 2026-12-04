@@ -34,6 +34,7 @@ function mapRowToFeaturedProperty(row) {
         price: row.price || "",
         priceSub: row.price_sub || row.priceSub || "Direct Price",
         badge: row.badge || "SAMPLE FLAT TOUR",
+        whatsappNumber: row.whatsapp_number || row.whatsappNumber || "",
         slug: row.slug || row.property_slug || row.propertySlug || String(row.id),
         propertySlug: row.slug || row.property_slug || row.propertySlug || String(row.id),
         thumbnail: row.thumbnail_url || row.thumbnail || "",
@@ -91,9 +92,9 @@ export const FeaturedPropertyModel = {
                 slug, name, brand_name, location, locality_name,
                 youtube_id, start_seconds, youtube_url, title, tagline,
                 completion, completion_sub, configurations, config_sub,
-                carpet, carpet_sub, price, price_sub, badge,
+                carpet, carpet_sub, price, price_sub, badge, whatsapp_number,
                 thumbnail_url, site_images, display_order, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 slug,
                 data.name,
@@ -114,6 +115,7 @@ export const FeaturedPropertyModel = {
                 data.price || "",
                 data.priceSub || "Direct Price",
                 data.badge || "SAMPLE FLAT TOUR",
+                String(data.whatsappNumber || data.whatsapp_number || "").trim(),
                 thumbnail,
                 siteImagesJson,
                 data.displayOrder || 0,
@@ -145,6 +147,10 @@ export const FeaturedPropertyModel = {
         if (data.price !== undefined) { fields.push("price = ?"); params.push(data.price); }
         if (data.priceSub !== undefined) { fields.push("price_sub = ?"); params.push(data.priceSub); }
         if (data.badge !== undefined) { fields.push("badge = ?"); params.push(data.badge); }
+        if (data.whatsappNumber !== undefined || data.whatsapp_number !== undefined) {
+            fields.push("whatsapp_number = ?");
+            params.push(String(data.whatsappNumber ?? data.whatsapp_number ?? "").trim());
+        }
         if (data.slug !== undefined || data.propertySlug !== undefined) {
             fields.push("slug = ?");
             params.push(data.slug || data.propertySlug);

@@ -4,6 +4,7 @@ import {
     listMedia,
     listFolders,
     createFolder,
+    deleteFolder,
     getStorageStats,
     handleUpload,
     handleChunkUpload,
@@ -43,6 +44,7 @@ const acceptSingleOrMulti = (req, res, next) => {
 router.get("/", listMedia);
 router.get("/folders", listFolders);
 router.post("/folders", verifyToken, requireAdmin, createFolder);
+router.delete("/folders", verifyToken, requireAdmin, deleteFolder);
 router.get("/stats", verifyToken, requireAdmin, getStorageStats);
 router.post("/", verifyToken, requireAdmin, acceptSingleOrMulti, handleUpload);
 router.post("/chunk", verifyToken, requireAdmin, upload.single("chunk"), handleChunkUpload);

@@ -510,7 +510,7 @@ export const listFolders = async (req, res, next) => {
             if (depth >= 3 || !fs.existsSync(dir)) return;
             const entries = fs.readdirSync(dir, { withFileTypes: true });
             for (const entry of entries) {
-                if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+                if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
                 const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
                 if (!folderMap.has(rel)) {
                     folderMap.set(rel, { path: rel, fileCount: 0, totalBytes: 0 });
@@ -557,6 +557,35 @@ export const createFolder = async (req, res, next) => {
         }
         await fs.promises.mkdir(targetDir, { recursive: true });
         return renderSuccess(res, { path: cleanFolder, fileCount: 0, totalBytes: 0 }, "Folder created successfully", 201);
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const deleteFolder = async (req, res, next) => {
+    try {
+        ensureMediaDirectories();
+        const raw = req.query?.folder || req.body?.folderPath || "";
+        const cleanFolder = normalizeFolderPath(raw);
+        if (!cleanFolder || cleanFolder.startsWith("_") || cleanFolder.startsWith(".")) {
+            return renderError(res, "Valid folder path is required", 400);
+        }
+
+        const targetDir = path.resolve(MEDIA_STORAGE_DIR, cleanFolder);
+        if (!targetDir.startsWith(MEDIA_STORAGE_DIR + path.sep)) {
+            return renderError(res, "Invalid folder path", 400);
+        }
+
+        if (fs.existsSync(targetDir)) {
+            await fs.promises.rm(targetDir, { recursive: true, force: true });
+        }
+
+        await query(
+            "DELETE FROM media WHERE folder_path = ? OR folder_path LIKE ?",
+            [cleanFolder, `${cleanFolder}/%`]
+        );
+
+        return renderSuccess(res, { path: cleanFolder }, "Folder deleted successfully");
     } catch (err) {
         next(err);
     }
