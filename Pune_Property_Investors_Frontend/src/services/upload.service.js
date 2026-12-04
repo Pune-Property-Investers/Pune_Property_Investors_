@@ -102,6 +102,14 @@ export const uploadService = {
         return res;
     },
 
+    async deleteFolder(folderPath) {
+        const res = await apiRequest(`/uploads/folders?folder=${encodeURIComponent(folderPath)}`, {
+            method: "DELETE",
+        });
+        clearApiCache("/uploads");
+        return res;
+    },
+
     async getStats() {
         return apiRequest("/uploads/stats", { cache: "no-store" });
     },
