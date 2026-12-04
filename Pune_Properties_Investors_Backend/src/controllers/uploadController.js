@@ -505,9 +505,9 @@ export const listFolders = async (req, res, next) => {
         ensureMediaDirectories();
         const folderMap = new Map();
 
-        // 1. Scan disk directories (up to 3 levels deep, excluding .chunks)
+        // 1. Scan disk directories (up to 5 levels deep, excluding .chunks & _responsive)
         const walkDirs = (dir, prefix = "", depth = 0) => {
-            if (depth >= 3 || !fs.existsSync(dir)) return;
+            if (depth >= 5 || !fs.existsSync(dir)) return;
             const entries = fs.readdirSync(dir, { withFileTypes: true });
             for (const entry of entries) {
                 if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name.startsWith("_")) continue;
@@ -586,6 +586,101 @@ export const deleteFolder = async (req, res, next) => {
         );
 
         return renderSuccess(res, { path: cleanFolder }, "Folder deleted successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const moveFolders = async (req, res, next) => {
+    try {
+        ensureMediaDirectories();
+        const rawSources = Array.isArray(req.body?.sourceFolders)
+            ? req.body.sourceFolders
+            : (req.body?.sourceFolder ? [req.body.sourceFolder] : []);
+        const rawTarget = req.body?.targetParent ?? "";
+        const targetParent = rawTarget ? normalizeFolderPath(rawTarget) : "";
+
+        if (rawTarget && !targetParent) {
+            return renderError(res, "Invalid target folder path", 400);
+        }
+        if (rawSources.length === 0) {
+            return renderError(res, "Select at least one folder to move", 400);
+        }
+
+        const moved = [];
+        for (const rawSrc of rawSources) {
+            const cleanSrc = normalizeFolderPath(rawSrc);
+            if (!cleanSrc || cleanSrc.startsWith("_") || cleanSrc.startsWith(".")) continue;
+
+            const baseName = path.posix.basename(cleanSrc);
+            const nextPath = targetParent ? `${targetParent}/${baseName}` : baseName;
+            if (nextPath === cleanSrc || nextPath.startsWith(`${cleanSrc}/`)) {
+                continue; // skip self or moving into own descendant
+            }
+
+            const srcAbs = path.resolve(MEDIA_STORAGE_DIR, cleanSrc);
+            const destAbs = path.resolve(MEDIA_STORAGE_DIR, nextPath);
+            if (
+                !srcAbs.startsWith(MEDIA_STORAGE_DIR + path.sep) ||
+                !destAbs.startsWith(MEDIA_STORAGE_DIR + path.sep)
+            ) {
+                continue;
+            }
+
+            if (fs.existsSync(srcAbs)) {
+                fs.mkdirSync(path.dirname(destAbs), { recursive: true });
+                if (!fs.existsSync(destAbs)) {
+                    try {
+                        await fs.promises.rename(srcAbs, destAbs);
+                    } catch {
+                        await fs.promises.cp(srcAbs, destAbs, { recursive: true });
+                        await fs.promises.rm(srcAbs, { recursive: true, force: true });
+                    }
+                } else {
+                    await fs.promises.cp(srcAbs, destAbs, { recursive: true, force: false });
+                    await fs.promises.rm(srcAbs, { recursive: true, force: true });
+                }
+            } else {
+                fs.mkdirSync(destAbs, { recursive: true });
+            }
+
+            const affectedRows = await query(
+                "SELECT id, folder_path, storage_path FROM media WHERE folder_path = ? OR folder_path LIKE ?",
+                [cleanSrc, `${cleanSrc}/%`]
+            );
+
+            for (const row of affectedRows || []) {
+                const oldFp = row.folder_path || cleanSrc;
+                const suffixFp = oldFp.slice(cleanSrc.length);
+                const newFp = `${nextPath}${suffixFp}`;
+                const parts = newFp.split("/");
+                const devSlug = parts[0] || "general";
+                const projSlug = parts[1] || "common";
+
+                let newSp = row.storage_path || "";
+                let newUrl = null;
+                if (newSp && (newSp === cleanSrc || newSp.startsWith(`${cleanSrc}/`))) {
+                    newSp = `${nextPath}${newSp.slice(cleanSrc.length)}`;
+                    newUrl = buildPublicMediaUrl(req, newSp);
+                }
+
+                if (newUrl) {
+                    await query(
+                        "UPDATE media SET folder_path = ?, storage_path = ?, url = ?, developer_slug = ?, project_slug = ? WHERE id = ?",
+                        [newFp, newSp, newUrl, devSlug, projSlug, String(row.id)]
+                    );
+                } else {
+                    await query(
+                        "UPDATE media SET folder_path = ?, developer_slug = ?, project_slug = ? WHERE id = ?",
+                        [newFp, devSlug, projSlug, String(row.id)]
+                    );
+                }
+            }
+
+            moved.push({ from: cleanSrc, to: nextPath });
+        }
+
+        return renderSuccess(res, { moved }, `Moved ${moved.length} folder(s)`);
     } catch (err) {
         next(err);
     }
