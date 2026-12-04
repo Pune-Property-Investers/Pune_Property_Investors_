@@ -483,6 +483,23 @@ export default function PropertiesManager() {
                             </div>
 
                             <div className="admin-field">
+                                <label className="admin-label">Property Type</label>
+                                <select
+                                    className="admin-select"
+                                    value={form.propertyType}
+                                    onChange={(e) => handleField("propertyType", e.target.value)}
+                                >
+                                    <option value="Apartment">Apartments &amp; Flats</option>
+                                    <option value="Villa">Luxury Villas</option>
+                                    <option value="Commercial">Commercial Spaces</option>
+                                    <option value="Plot">Residential Plots</option>
+                                    <option value="Penthouse">Penthouse</option>
+                                    <option value="Office Space">Office Space</option>
+                                    <option value="Retail">Retail</option>
+                                </select>
+                            </div>
+
+                            <div className="admin-field">
                                 <label className="admin-label">BHK (e.g. 2, 3)</label>
                                 <input
                                     type="number"
