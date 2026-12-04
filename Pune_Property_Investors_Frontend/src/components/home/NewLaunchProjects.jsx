@@ -17,6 +17,172 @@ import {
 import { newLaunchService } from "../../services/newLaunch.service";
 import "./NewLaunchProjects.css";
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeNewLaunchUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
+
+export function NewLaunchProjectCard({
+    project,
+    pIdx = 0,
+    imgIdx = 0,
+    isFav = false,
+    onToggleFavorite,
+    onPrev,
+    onNext,
+    disableLink = false,
+}) {
+    if (!project) return null;
+    const rawList =
+        Array.isArray(project.images) && project.images.length > 0
+            ? project.images
+            : (Array.isArray(project.gallery) && project.gallery.length > 0
+                ? project.gallery
+                : [project.image || "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"]);
+    const projectImages = rawList
+        .map((u) => normalizeNewLaunchUrl(u))
+        .filter(Boolean);
+    const safeImages = projectImages.length > 0
+        ? projectImages
+        : ["https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"];
+
+    return (
+        <div className="new-launch-slide-wrapper">
+            <article
+                className="new-launch-project-card"
+                aria-label={`${project.title || project.name} (${project.propertyType || project.type || "Residential"})`}
+            >
+                {/* Full-Bleed Background Image with Crossfade */}
+                <div className="new-launch-project-card__bg">
+                    {safeImages.map((imgUrl, iIdx) => (
+                        <img
+                            key={iIdx}
+                            src={imgUrl}
+                            alt={`${project.title || project.name} photo ${iIdx + 1}`}
+                            className={`new-launch-project-card__img ${
+                                iIdx === (imgIdx % safeImages.length)
+                                    ? "new-launch-project-card__img--active"
+                                    : ""
+                            }`}
+                            loading={pIdx === 0 && iIdx === 0 ? "eager" : "lazy"}
+                        />
+                    ))}
+                    <div className="new-launch-project-card__scrim" />
+                </div>
+
+                {/* Top Badges & Action Buttons */}
+                <div className="new-launch-project-card__topbar">
+                    <div className="new-launch-project-card__badges">
+                        {(project.isFeatured || project.featured) && (
+                            <span className="nl-badge-featured">
+                                <Sparkles size={11} /> FEATURED
+                            </span>
+                        )}
+                        <span className="nl-badge-type">
+                            {project.typeBadge || project.badge || "New Launch"}
+                        </span>
+                    </div>
+
+                    <div className="new-launch-project-card__actions">
+                        <button
+                            type="button"
+                            className={`nl-action-circle nl-action-circle--fav ${isFav ? "is-fav" : ""}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleFavorite?.(project.id);
+                            }}
+                            aria-label="Save to Wishlist"
+                            title={isFav ? "Saved to Wishlist" : "Save to Wishlist"}
+                        >
+                            <Heart
+                                size={14}
+                                fill={isFav ? "#ffffff" : "none"}
+                                stroke="#ffffff"
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Left & Right Slide Chevrons (< and >) */}
+                <button
+                    type="button"
+                    className="nl-slide-nav nl-slide-nav--prev"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onPrev?.();
+                    }}
+                    aria-label="Previous project"
+                >
+                    <ChevronLeft size={20} />
+                </button>
+                <button
+                    type="button"
+                    className="nl-slide-nav nl-slide-nav--next"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onNext?.();
+                    }}
+                    aria-label="Next project"
+                >
+                    <ChevronRight size={20} />
+                </button>
+
+                {/* Bottom Overlay Content */}
+                <div className="new-launch-project-card__bottom">
+                    <div className="nl-card-price-row">
+                        <span className="nl-card-price">{project.price}</span>
+                    </div>
+
+                    <div className="nl-card-type">{project.propertyType || project.type}</div>
+                    <h3 className="nl-card-title">
+                        {disableLink ? (
+                            <span>{project.title || project.name}</span>
+                        ) : (
+                            <Link href={project.link || `/properties/${project.slug || project.id}`}>
+                                {project.title || project.name}
+                            </Link>
+                        )}
+                    </h3>
+
+                    <div className="nl-card-meta-row">
+                        <div className="nl-card-specs">
+                            <span className="nl-card-spec-item">
+                                <Maximize2 size={13} /> {project.area}
+                            </span>
+                            <span className="nl-card-spec-dot">•</span>
+                            <span className="nl-card-spec-item">
+                                <MapPin size={13} /> {project.location}
+                            </span>
+                        </div>
+
+                        {disableLink ? (
+                            <span className="nl-card-view-details-btn" style={{ cursor: "default" }}>
+                                <span>View Details</span>
+                                <ArrowRight size={13} />
+                            </span>
+                        ) : (
+                            <Link
+                                href={project.link || `/properties/${project.slug || project.id}`}
+                                className="nl-card-view-details-btn"
+                            >
+                                <span>View Details</span>
+                                <ArrowRight size={13} />
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </article>
+        </div>
+    );
+}
+
 /* 8 Distinct New Launch Projects with full photography and specifications */
 export const newLaunchProjects = [
     {
@@ -330,135 +496,18 @@ export default function NewLaunchProjects({ previewData }) {
                         className="new-launch-slideshow-track"
                         style={{ transform: `translateX(-${activeIndex * 100}%)` }}
                     >
-                        {activeProjects.map((project, pIdx) => {
-                            const projectImages =
-                                Array.isArray(project.images) && project.images.length > 0
-                                    ? project.images
-                                    : (Array.isArray(project.gallery) && project.gallery.length > 0
-                                        ? project.gallery
-                                        : [project.image || "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"]);
-                            const projectImgIdx = imgIndices[project.id] || 0;
-                            const isFav = favoriteItems[project.id] ?? (project.id === 1);
-                            const isCompared = comparedItems[project.id] ?? false;
-
-                            return (
-                                <div className="new-launch-slide-wrapper" key={project.id}>
-                                    <article
-                                        className="new-launch-project-card"
-                                        aria-label={`${project.title || project.name} (${project.propertyType || project.type})`}
-                                    >
-                                        {/* Full-Bleed Background Image with Crossfade */}
-                                        <div className="new-launch-project-card__bg">
-                                            {projectImages.map((imgUrl, iIdx) => (
-                                                <img
-                                                    key={iIdx}
-                                                    src={imgUrl}
-                                                    alt={`${project.title || project.name} photo ${iIdx + 1}`}
-                                                    className={`new-launch-project-card__img ${
-                                                        iIdx === (projectImgIdx % projectImages.length)
-                                                            ? "new-launch-project-card__img--active"
-                                                            : ""
-                                                    }`}
-                                                    loading={pIdx === 0 && iIdx === 0 ? "eager" : "lazy"}
-                                                />
-                                            ))}
-                                            <div className="new-launch-project-card__scrim" />
-                                        </div>
-
-                                        {/* Top Badges & Action Buttons */}
-                                        <div className="new-launch-project-card__topbar">
-                                            <div className="new-launch-project-card__badges">
-                                                {(project.isFeatured || project.featured) && (
-                                                    <span className="nl-badge-featured">
-                                                        <Sparkles size={11} /> FEATURED
-                                                    </span>
-                                                )}
-                                                <span className="nl-badge-type">
-                                                    {project.typeBadge || project.badge || "New Launch"}
-                                                </span>
-                                            </div>
-
-                                            <div className="new-launch-project-card__actions">
-                                                <button
-                                                    type="button"
-                                                    className={`nl-action-circle nl-action-circle--fav ${isFav ? "is-fav" : ""}`}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        toggleFavorite(project.id);
-                                                    }}
-                                                    aria-label="Save to Wishlist"
-                                                    title={isFav ? "Saved to Wishlist" : "Save to Wishlist"}
-                                                >
-                                                    <Heart
-                                                        size={14}
-                                                        fill={isFav ? "#ffffff" : "none"}
-                                                        stroke="#ffffff"
-                                                    />
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        {/* Left & Right Slide Chevrons (< and >) */}
-                                        <button
-                                            type="button"
-                                            className="nl-slide-nav nl-slide-nav--prev"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handlePrev();
-                                            }}
-                                            aria-label="Previous project"
-                                        >
-                                            <ChevronLeft size={20} />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="nl-slide-nav nl-slide-nav--next"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleNext();
-                                            }}
-                                            aria-label="Next project"
-                                        >
-                                            <ChevronRight size={20} />
-                                        </button>
-
-                                        {/* Bottom Overlay Content */}
-                                        <div className="new-launch-project-card__bottom">
-                                            <div className="nl-card-price-row">
-                                                <span className="nl-card-price">{project.price}</span>
-                                            </div>
-
-                                            <div className="nl-card-type">{project.propertyType}</div>
-                                            <h3 className="nl-card-title">
-                                                <Link href={project.link || `/properties/${project.slug || project.id}`}>
-                                                    {project.title}
-                                                </Link>
-                                            </h3>
-
-                                            <div className="nl-card-meta-row">
-                                                <div className="nl-card-specs">
-                                                    <span className="nl-card-spec-item">
-                                                        <Maximize2 size={13} /> {project.area}
-                                                    </span>
-                                                    <span className="nl-card-spec-dot">•</span>
-                                                    <span className="nl-card-spec-item">
-                                                        <MapPin size={13} /> {project.location}
-                                                    </span>
-                                                </div>
-
-                                                <Link
-                                                    href={project.link || `/properties/${project.slug || project.id}`}
-                                                    className="nl-card-view-details-btn"
-                                                >
-                                                    <span>View Details</span>
-                                                    <ArrowRight size={13} />
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    </article>
-                                </div>
-                            );
-                        })}
+                        {activeProjects.map((project, pIdx) => (
+                            <NewLaunchProjectCard
+                                key={project.id}
+                                project={project}
+                                pIdx={pIdx}
+                                imgIdx={imgIndices[project.id] || 0}
+                                isFav={favoriteItems[project.id] ?? (project.id === 1)}
+                                onToggleFavorite={toggleFavorite}
+                                onPrev={handlePrev}
+                                onNext={handleNext}
+                            />
+                        ))}
                     </div>
                 </div>
 

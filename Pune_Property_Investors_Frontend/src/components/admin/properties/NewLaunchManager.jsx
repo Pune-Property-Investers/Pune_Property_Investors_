@@ -1,0 +1,599 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Plus, Pencil, Trash2, Sparkles, Images, ArrowUp, ArrowDown } from "lucide-react";
+import { newLaunchService } from "../../../services/newLaunch.service";
+import { developerService } from "../../../services/developer.service";
+import { useToast } from "../../../context/ToastContext";
+import DataTable from "../common/DataTable";
+import AdminModal from "../common/AdminModal";
+import ConfirmModal from "../common/ConfirmModal";
+import SectionSyncBar from "../common/SectionSyncBar";
+import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
+import { NewLaunchProjectCard } from "../../home/NewLaunchProjects";
+
+const EMPTY_NEW_LAUNCH = {
+    name: "",
+    slug: "",
+    developer: "",
+    propertyType: "Luxury Residences",
+    typeBadge: "New Launch",
+    price: "₹ 1.25 Cr*",
+    area: "1,150 Sq. Ft.",
+    location: "Pune",
+    configuration: "2 & 3 BHK",
+    isFeatured: true,
+    displayOrder: 0,
+    gallery: [""],
+};
+
+export default function NewLaunchManager() {
+    const { showToast } = useToast();
+    const [items, setItems] = useState([]);
+    const [developers, setDevelopers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState("");
+
+    const [modalOpen, setModalOpen] = useState(false);
+    const [editingId, setEditingId] = useState(null);
+    const [form, setForm] = useState(EMPTY_NEW_LAUNCH);
+    const [previewImgIdx, setPreviewImgIdx] = useState(0);
+    const [saving, setSaving] = useState(false);
+
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const load = async () => {
+        setLoading(true);
+        try {
+            const [list, devList] = await Promise.all([
+                newLaunchService.list(),
+                developerService.list().catch(() => []),
+            ]);
+            setItems(Array.isArray(list) ? list : []);
+            setDevelopers(Array.isArray(devList) ? devList : []);
+        } catch (err) {
+            showToast(err.message || "Failed to load new launch projects", "error");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        load();
+    }, []);
+
+    const filteredItems = useMemo(() => {
+        if (!search.trim()) return items;
+        const q = search.toLowerCase();
+        return items.filter((item) =>
+            [item.name, item.title, item.developer, item.location, item.propertyType, item.typeBadge, item.price]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase()
+                .includes(q)
+        );
+    }, [items, search]);
+
+    const openCreate = () => {
+        setEditingId(null);
+        setForm({
+            ...EMPTY_NEW_LAUNCH,
+            displayOrder: items.length + 1,
+            gallery: [""],
+        });
+        setPreviewImgIdx(0);
+        setModalOpen(true);
+    };
+
+    const openEdit = (item) => {
+        const imgs =
+            Array.isArray(item.images) && item.images.length > 0
+                ? [...item.images]
+                : (Array.isArray(item.gallery) && item.gallery.length > 0
+                    ? [...item.gallery]
+                    : (item.image ? [item.image] : [""]));
+        setEditingId(item.id);
+        setForm({
+            ...EMPTY_NEW_LAUNCH,
+            ...item,
+            name: item.name || item.title || "",
+            propertyType: item.propertyType || item.type || "Luxury Residences",
+            typeBadge: item.typeBadge || item.badge || "New Launch",
+            isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : true,
+            gallery: imgs,
+        });
+        setPreviewImgIdx(0);
+        setModalOpen(true);
+    };
+
+    const updateGalleryUrl = (idx, url) => {
+        setForm((p) => {
+            const next = [...p.gallery];
+            next[idx] = url;
+            return { ...p, gallery: next };
+        });
+    };
+
+    const addGallerySlot = () => {
+        setForm((p) => ({ ...p, gallery: [...p.gallery, ""] }));
+    };
+
+    const removeGallerySlot = (idx) => {
+        setForm((p) => {
+            if (p.gallery.length <= 1) return p;
+            return { ...p, gallery: p.gallery.filter((_, i) => i !== idx) };
+        });
+    };
+
+    const moveGallerySlot = (idx, dir) => {
+        setForm((p) => {
+            const target = idx + dir;
+            if (target < 0 || target >= p.gallery.length) return p;
+            const next = [...p.gallery];
+            [next[idx], next[target]] = [next[target], next[idx]];
+            return { ...p, gallery: next };
+        });
+    };
+
+    const validImages = useMemo(
+        () => (form.gallery || []).map((u) => (u || "").trim()).filter(Boolean),
+        [form.gallery]
+    );
+
+    const previewProject = useMemo(
+        () => ({
+            id: editingId || "preview",
+            slug: form.slug || "preview-launch",
+            name: form.name || "New Launch Project",
+            title: form.name || "New Launch Project",
+            developer: form.developer || "Prime Developer",
+            propertyType: form.propertyType || "Contemporary Suites",
+            type: form.propertyType || "Contemporary Suites",
+            typeBadge: form.typeBadge || "Best Investment Value",
+            badge: form.typeBadge || "Best Investment Value",
+            price: form.price || "₹85 Lacs*",
+            area: form.area || "1,150 Sq. Ft.",
+            location: form.location || "Wakad, Pune",
+            isFeatured: Boolean(form.isFeatured),
+            images: validImages,
+            gallery: validImages,
+            image: validImages[0] || "",
+        }),
+        [editingId, form, validImages]
+    );
+
+    const handleSave = async (e) => {
+        e?.preventDefault();
+        if (!form.name.trim()) {
+            showToast("Project title is required", "warning");
+            return;
+        }
+        if (validImages.length < 1) {
+            showToast("Please add at least 1 project image", "warning");
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const payload = {
+                name: form.name.trim(),
+                slug:
+                    (form.slug || "").trim() ||
+                    form.name
+                        .toLowerCase()
+                        .trim()
+                        .replace(/[^a-z0-9]+/g, "-")
+                        .replace(/^-+|-+$/g, ""),
+                developer: (form.developer || "").trim() || "Prime Developer",
+                location: form.location || "Pune",
+                type: form.propertyType || "Luxury Residences",
+                propertyType: form.propertyType || "Luxury Residences",
+                badge: form.typeBadge || "New Launch",
+                typeBadge: form.typeBadge || "New Launch",
+                configuration: form.configuration || "2 & 3 BHK",
+                area: form.area || "",
+                price: form.price || "Price on Request",
+                image: validImages[0],
+                imageUrl: validImages[0],
+                gallery: validImages,
+                displayOrder: Number(form.displayOrder) || 0,
+                isActive: true,
+            };
+
+            if (editingId) {
+                const updated = await newLaunchService.update(editingId, payload);
+                setItems((prev) => prev.map((it) => (String(it.id) === String(editingId) ? updated : it)));
+                showToast("New launch card updated", "success");
+            } else {
+                const created = await newLaunchService.create(payload);
+                setItems((prev) => [created, ...prev]);
+                showToast("New launch card created", "success");
+            }
+            setModalOpen(false);
+        } catch (err) {
+            showToast(err.message || "Failed to save new launch card", "error");
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!deleteTarget) return;
+        setDeleting(true);
+        try {
+            await newLaunchService.remove(deleteTarget.id);
+            setItems((prev) => prev.filter((it) => String(it.id) !== String(deleteTarget.id)));
+            showToast("New launch card deleted", "success");
+            setDeleteTarget(null);
+        } catch (err) {
+            showToast(err.message || "Failed to delete new launch card", "error");
+        } finally {
+            setDeleting(false);
+        }
+    };
+
+    const columns = [
+        {
+            key: "name",
+            label: "New Launch Card",
+            render: (row) => {
+                const thumb =
+                    (Array.isArray(row.images) && row.images[0]) ||
+                    (Array.isArray(row.gallery) && row.gallery[0]) ||
+                    row.image ||
+                    "";
+                const slideCount = Array.isArray(row.images) ? row.images.length : (thumb ? 1 : 0);
+                return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <img
+                            src={resolveAssetUrl(thumb)}
+                            alt={row.name || row.title}
+                            className="admin-thumb"
+                            style={{ objectFit: "cover" }}
+                        />
+                        <div>
+                            <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.name || row.title}</div>
+                            <div style={{ fontSize: 12, color: "#64748b" }}>
+                                {row.propertyType || row.type} • {slideCount} photo{slideCount === 1 ? "" : "s"}
+                            </div>
+                        </div>
+                    </div>
+                );
+            },
+        },
+        {
+            key: "price",
+            label: "Price & Area",
+            render: (row) => (
+                <div>
+                    <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.price || "Price on Request"}</div>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>{row.area || "—"}</div>
+                </div>
+            ),
+        },
+        {
+            key: "location",
+            label: "Location & Badge",
+            render: (row) => (
+                <div>
+                    <div style={{ fontWeight: 500, color: "#0f172a" }}>{row.location || "Pune"}</div>
+                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>{row.typeBadge || row.badge || "New Launch"}</div>
+                </div>
+            ),
+        },
+        {
+            key: "actions",
+            label: "Actions",
+            render: (row) => (
+                <div style={{ display: "flex", gap: 6 }}>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline admin-btn--sm"
+                        onClick={() => openEdit(row)}
+                    >
+                        <Pencil size={13} /> Edit
+                    </button>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--danger admin-btn--sm"
+                        onClick={() => setDeleteTarget(row)}
+                    >
+                        <Trash2 size={13} />
+                    </button>
+                </div>
+            ),
+        },
+    ];
+
+    return (
+        <div>
+            <div className="admin-page-header">
+                <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <h1 className="admin-page-title" style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
+                            <Sparkles size={22} /> New Launch Projects
+                        </h1>
+                        <span
+                            style={{
+                                padding: "4px 12px",
+                                borderRadius: 999,
+                                fontSize: "0.78rem",
+                                fontWeight: 700,
+                                background: "rgba(212, 175, 55, 0.16)",
+                                color: "#92400e",
+                                border: "1px solid rgba(212, 175, 55, 0.35)",
+                            }}
+                        >
+                            Total Cards: {items.length}
+                        </span>
+                    </div>
+                    <p className="admin-page-subtitle">
+                        Create, edit, and delete New Launch Carousel cards with full-bleed photos, badges, pricing, area, and actual live card preview.
+                    </p>
+                </div>
+                <div className="admin-page-actions">
+                    <SectionSyncBar sectionKey="new-launches" label="New Launches" onRetrieved={load} />
+                    <button type="button" className="admin-btn admin-btn--gold" onClick={openCreate}>
+                        <Plus size={16} /> Create New Launch Card
+                    </button>
+                </div>
+            </div>
+
+            <DataTable
+                columns={columns}
+                rows={filteredItems}
+                loading={loading}
+                searchValue={search}
+                onSearchChange={setSearch}
+                searchPlaceholder="Search by project name, type, badge, location, or price..."
+                emptyTitle="No new launch cards yet"
+                emptyDescription="Create a new launch showcase card with photos, price, area, and location."
+                emptyAction={
+                    <button type="button" className="admin-btn admin-btn--primary" onClick={openCreate}>
+                        <Plus size={15} /> Create New Launch Card
+                    </button>
+                }
+            />
+
+            <AdminModal
+                open={modalOpen}
+                onClose={() => setModalOpen(false)}
+                title={editingId ? `Edit New Launch: ${form.name}` : "Create New Launch Card"}
+                size="xl"
+                maxWidth="1060px"
+                closeOnBackdrop={false}
+                footer={
+                    <>
+                        <button type="button" className="admin-btn admin-btn--outline" onClick={() => setModalOpen(false)}>
+                            Cancel
+                        </button>
+                        <button type="button" className="admin-btn admin-btn--gold" onClick={handleSave} disabled={saving}>
+                            {saving ? "Saving..." : editingId ? "Save Changes" : "Create New Launch Card"}
+                        </button>
+                    </>
+                }
+            >
+                <div
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(340px, 1.3fr) minmax(300px, 360px)",
+                        gap: 24,
+                        alignItems: "start",
+                    }}
+                >
+                    {/* Left: Form */}
+                    <form onSubmit={handleSave}>
+                        <div className="admin-form-grid">
+                            <div className="admin-field">
+                                <label className="admin-label">Project Title *</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.name}
+                                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                                    placeholder="e.g. The Ark Voyage"
+                                    required
+                                />
+                            </div>
+                            <div className="admin-field">
+                                <label className="admin-label">Developer</label>
+                                <select
+                                    className="admin-select"
+                                    value={form.developer}
+                                    onChange={(e) => setForm((p) => ({ ...p, developer: e.target.value }))}
+                                >
+                                    <option value="">-- Select Developer --</option>
+                                    {developers.map((d) => (
+                                        <option key={d.id} value={d.name}>
+                                            {d.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Category / Subtitle</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.propertyType}
+                                    onChange={(e) => setForm((p) => ({ ...p, propertyType: e.target.value }))}
+                                    placeholder="e.g. Contemporary Suites"
+                                />
+                            </div>
+                            <div className="admin-field">
+                                <label className="admin-label">Top Badge</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.typeBadge}
+                                    onChange={(e) => setForm((p) => ({ ...p, typeBadge: e.target.value }))}
+                                    placeholder="e.g. Best Investment Value"
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Price *</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.price}
+                                    onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))}
+                                    placeholder="e.g. ₹85 Lacs*"
+                                />
+                            </div>
+                            <div className="admin-field">
+                                <label className="admin-label">Area</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.area}
+                                    onChange={(e) => setForm((p) => ({ ...p, area: e.target.value }))}
+                                    placeholder="e.g. 1,150 Sq. Ft."
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Location *</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.location}
+                                    onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
+                                    placeholder="e.g. Wakad, Pune"
+                                />
+                            </div>
+                            <div className="admin-field">
+                                <label className="admin-label">URL Slug</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.slug}
+                                    onChange={(e) => setForm((p) => ({ ...p, slug: e.target.value }))}
+                                    placeholder="auto-generated-from-title"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Gallery Photos */}
+                        <div
+                            style={{
+                                marginTop: 14,
+                                padding: 14,
+                                borderRadius: 12,
+                                background: "#f8fafc",
+                                border: "1px solid #e2e8f0",
+                            }}
+                        >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                    <Images size={16} color="#0f172a" />
+                                    <span style={{ fontWeight: 700, fontSize: "0.88rem", color: "#0f172a" }}>
+                                        Card Slideshow Photos ({validImages.length})
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={addGallerySlot}
+                                >
+                                    <Plus size={12} /> Add Photo
+                                </button>
+                            </div>
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                {form.gallery.map((url, idx) => (
+                                    <div
+                                        key={idx}
+                                        style={{
+                                            padding: 10,
+                                            borderRadius: 8,
+                                            background: "#ffffff",
+                                            border: "1px solid #e2e8f0",
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                            <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
+                                                Photo #{idx + 1} {idx === 0 ? "(Cover)" : ""}
+                                            </span>
+                                            <div style={{ display: "flex", gap: 4 }}>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                                    onClick={() => moveGallerySlot(idx, -1)}
+                                                    disabled={idx === 0}
+                                                >
+                                                    <ArrowUp size={12} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                                    onClick={() => moveGallerySlot(idx, 1)}
+                                                    disabled={idx === form.gallery.length - 1}
+                                                >
+                                                    <ArrowDown size={12} />
+                                                </button>
+                                                {form.gallery.length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn admin-btn--danger admin-btn--sm"
+                                                        onClick={() => removeGallerySlot(idx)}
+                                                    >
+                                                        <Trash2 size={12} />
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <ImageUploader
+                                            label=""
+                                            value={url}
+                                            developerSlug={form.developer}
+                                            projectSlug={form.slug || form.name}
+                                            onChange={(val) => updateGalleryUrl(idx, val)}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </form>
+
+                    {/* Right: Actual NewLaunchProjectCard Live Preview */}
+                    <div style={{ position: "sticky", top: 12 }}>
+                        <div
+                            style={{
+                                fontSize: "0.76rem",
+                                fontWeight: 700,
+                                textTransform: "uppercase",
+                                letterSpacing: 1.2,
+                                color: "#b45309",
+                                marginBottom: 10,
+                                textAlign: "center",
+                            }}
+                        >
+                            Actual Card Live Preview
+                        </div>
+                        <div style={{ maxWidth: 350, margin: "0 auto" }}>
+                            <NewLaunchProjectCard
+                                project={previewProject}
+                                imgIdx={previewImgIdx}
+                                isFav={true}
+                                onPrev={() =>
+                                    setPreviewImgIdx((p) => (p - 1 + Math.max(1, validImages.length)) % Math.max(1, validImages.length))
+                                }
+                                onNext={() =>
+                                    setPreviewImgIdx((p) => (p + 1) % Math.max(1, validImages.length))
+                                }
+                                disableLink={true}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </AdminModal>
+
+            <ConfirmModal
+                open={Boolean(deleteTarget)}
+                onClose={() => setDeleteTarget(null)}
+                onConfirm={handleDelete}
+                loading={deleting}
+                title="Delete New Launch Card"
+                message={`Delete "${deleteTarget?.name || deleteTarget?.title}" from New Launch Projects?`}
+                confirmText="Delete Card"
+                confirmTone="danger"
+            />
+        </div>
+    );
+}

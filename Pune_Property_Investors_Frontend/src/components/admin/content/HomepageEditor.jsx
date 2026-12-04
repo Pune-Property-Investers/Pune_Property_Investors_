@@ -17,8 +17,8 @@ import SectionSyncBar from "../common/SectionSyncBar";
 import HomepageSectionItemsEditor from "./HomepageSectionItemsEditor";
 
 const SECTION_MANAGER_LINKS = {
-    "featured-properties": { href: "/admin/properties", text: "Manage Properties Inventory" },
-    "new-launches": { href: "/admin/projects", text: "Manage New Launch Projects" },
+    "featured-properties": { href: "/admin/video-tours", text: "Manage Video Tour Cards" },
+    "new-launches": { href: "/admin/new-launches", text: "Manage New Launch Projects" },
     "browse-locations": { href: "/admin/locations", text: "Manage Localities & Rates" },
     "featured-projects": { href: "/admin/projects", text: "Manage Featured Projects" },
     "developer-logos": { href: "/admin/developers", text: "Manage Developer Partners" },
