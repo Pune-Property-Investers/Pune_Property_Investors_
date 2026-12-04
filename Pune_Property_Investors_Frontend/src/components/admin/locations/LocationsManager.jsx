@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, MapPin, Star } from "lucide-react";
+import { Plus, Pencil, Trash2, MapPin, Star, Images, ArrowUp, ArrowDown } from "lucide-react";
 import { locationService } from "../../../services/location.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
@@ -21,6 +21,7 @@ const EMPTY_LOCATION = {
     avgRate: "₹8,500 / sq.ft",
     listingsCount: "0 Properties",
     image: "",
+    imageUrls: [""],
     isFeatured: false,
 };
 
@@ -79,11 +80,14 @@ export default function LocationsManager() {
 
     const openCreate = () => {
         setEditingId(null);
-        setForm({ ...EMPTY_LOCATION });
+        setForm({ ...EMPTY_LOCATION, imageUrls: [""] });
         setModalOpen(true);
     };
 
     const openEdit = (loc) => {
+        const imgs = Array.isArray(loc.imageUrls) && loc.imageUrls.length > 0
+            ? [...loc.imageUrls]
+            : (loc.image ? [loc.image] : [""]);
         setEditingId(loc.id);
         setForm({
             ...EMPTY_LOCATION,
@@ -92,8 +96,40 @@ export default function LocationsManager() {
             city: loc.city || "Pune",
             areaType: loc.areaType || "Locality",
             isFeatured: Boolean(loc.isFeatured ?? loc.featured),
+            imageUrls: imgs,
         });
         setModalOpen(true);
+    };
+
+    const updateLocationImage = (idx, url) => {
+        setForm((p) => {
+            const next = [...(p.imageUrls || [""])];
+            next[idx] = url;
+            return { ...p, imageUrls: next, image: next[0] || "" };
+        });
+    };
+
+    const addLocationImageSlot = () => {
+        setForm((p) => ({ ...p, imageUrls: [...(p.imageUrls || [""]), ""] }));
+    };
+
+    const removeLocationImageSlot = (idx) => {
+        setForm((p) => {
+            const cur = p.imageUrls || [""];
+            if (cur.length <= 1) return p;
+            const next = cur.filter((_, i) => i !== idx);
+            return { ...p, imageUrls: next, image: next[0] || "" };
+        });
+    };
+
+    const moveLocationImageSlot = (idx, dir) => {
+        setForm((p) => {
+            const cur = [...(p.imageUrls || [""])];
+            const target = idx + dir;
+            if (target < 0 || target >= cur.length) return p;
+            [cur[idx], cur[target]] = [cur[target], cur[idx]];
+            return { ...p, imageUrls: cur, image: cur[0] || "" };
+        });
     };
 
     const handleSave = async (e) => {
@@ -102,10 +138,13 @@ export default function LocationsManager() {
             showToast("Location name is required", "warning");
             return;
         }
+        const cleanedImages = (form.imageUrls || []).map((u) => (u || "").trim()).filter(Boolean);
         setSaving(true);
         try {
             const payload = {
                 ...form,
+                image: cleanedImages[0] || form.image || "",
+                imageUrls: cleanedImages,
                 searchLocation: form.searchLocation || form.name,
                 featured: Boolean(form.isFeatured),
             };
@@ -350,12 +389,13 @@ export default function LocationsManager() {
                         </div>
 
                         <div className="admin-field">
-                            <label className="admin-label">Listings Count Label</label>
+                            <label className="admin-label">Properties Count (Auto-Calculated)</label>
                             <input
                                 className="admin-input"
-                                value={form.listingsCount}
-                                onChange={(e) => setForm((p) => ({ ...p, listingsCount: e.target.value }))}
-                                placeholder="12 Properties"
+                                value={form.listingsCount || "0 Properties"}
+                                readOnly
+                                disabled
+                                title="Automatically counted from properties added for this location"
                             />
                         </div>
 
@@ -381,11 +421,81 @@ export default function LocationsManager() {
                         </label>
                     </div>
 
-                    <ImageUploader
-                        label="Location Cover Image"
-                        value={form.image}
-                        onChange={(val) => setForm((p) => ({ ...p, image: val }))}
-                    />
+                    <div
+                        style={{
+                            marginBottom: 14,
+                            padding: 12,
+                            borderRadius: 10,
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
+                        }}
+                    >
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                            <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.86rem", fontWeight: 700, color: "#0f172a" }}>
+                                <Images size={15} /> Location Images ({(form.imageUrls || []).filter((u) => (u || "").trim()).length})
+                            </span>
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                onClick={addLocationImageSlot}
+                            >
+                                <Plus size={12} /> Add More Image
+                            </button>
+                        </div>
+
+                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                            {(form.imageUrls || [""]).map((imgUrl, idx) => (
+                                <div
+                                    key={idx}
+                                    style={{
+                                        padding: 10,
+                                        borderRadius: 8,
+                                        background: "#ffffff",
+                                        border: "1px solid #e2e8f0",
+                                    }}
+                                >
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                        <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
+                                            Image #{idx + 1} {idx === 0 ? "(Primary Cover)" : ""}
+                                        </span>
+                                        <div style={{ display: "flex", gap: 4 }}>
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                                onClick={() => moveLocationImageSlot(idx, -1)}
+                                                disabled={idx === 0}
+                                            >
+                                                <ArrowUp size={12} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                                onClick={() => moveLocationImageSlot(idx, 1)}
+                                                disabled={idx === (form.imageUrls || [""]).length - 1}
+                                            >
+                                                <ArrowDown size={12} />
+                                            </button>
+                                            {(form.imageUrls || [""]).length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--danger admin-btn--sm"
+                                                    onClick={() => removeLocationImageSlot(idx)}
+                                                >
+                                                    <Trash2 size={12} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <ImageUploader
+                                        label=""
+                                        value={imgUrl}
+                                        projectSlug={form.name}
+                                        onChange={(val) => updateLocationImage(idx, val)}
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
 
                     <div className="admin-field">
                         <label className="admin-label">Micro-market Notes</label>
@@ -421,8 +531,9 @@ export default function LocationsManager() {
                                 zone: form.zone || "East Pune",
                                 description: form.description || form.subtitle || "East Pune's premier IT and residential destination...",
                                 avgRate: form.avgRate || "₹11,200 / sq.ft.",
-                                listingsCount: form.listingsCount || "Verified",
-                                image: form.image || "",
+                                listingsCount: form.listingsCount || "0 Properties",
+                                image: (form.imageUrls || []).find((u) => (u || "").trim()) || form.image || "",
+                                imageUrls: (form.imageUrls || []).map((u) => (u || "").trim()).filter(Boolean),
                                 isFeatured: Boolean(form.isFeatured),
                                 searchLocation: form.name || "Kharadi",
                             }}

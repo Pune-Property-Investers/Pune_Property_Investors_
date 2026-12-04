@@ -4,10 +4,23 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ShieldCheck, Share2, ChevronDown, Check } from "lucide-react";
 import { responsiveMedia } from "../../lib/responsiveMedia";
+import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import "./PropertyListingCard.css";
 
 const FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85";
+
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeListingAssetUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
 
 function formatPriceDisplay(prop) {
     const raw = prop.priceLabel || prop.price || prop.priceValue || "";
@@ -31,7 +44,7 @@ function formatPriceDisplay(prop) {
     return "₹ 95 Lacs*";
 }
 
-function PropertyListingCard({ property }) {
+function PropertyListingCard({ property, disableLink = false }) {
     const [copied, setCopied] = useState(false);
     const [logoErr, setLogoErr] = useState(false);
     const [activeIdx, setActiveIdx] = useState(0);
@@ -51,19 +64,11 @@ function PropertyListingCard({ property }) {
         "Premium Residence";
 
     const developerName = property.developer || property.brandName || "";
-    const rawLogo = property.logo || property.logoUrl || (
-        /kamalraj/i.test(developerName + " " + title) ? "/images/logos/kamalraj.png" :
-        /river\s*nest/i.test(developerName + " " + title) ? "/images/logos/river-nest.png" :
-        /topaz/i.test(developerName + " " + title) ? "/images/logos/topaz.jpg" :
-        /sai\s*ananta/i.test(developerName + " " + title) ? "/images/logos/sai-ananta.png" :
-        /shaligram|greenstone/i.test(developerName + " " + title) ? "/images/logos/shaligram.png" :
-        /godrej/i.test(developerName) ? "/images/logos/godrej.png" :
-        /kolte/i.test(developerName) ? "/images/logos/kolte-patil.jpg" :
-        /lodha/i.test(developerName) ? "/images/logos/lodha.png" :
-        /sobha/i.test(developerName) ? "/images/logos/sobha.png" :
-        /vtp/i.test(developerName) ? "/images/logos/vtp.png" :
-        null
+    const resolvedLogo = resolveDeveloperLogoUrl(
+        property.logo || property.logoUrl || property.developerLogo || "",
+        developerName || title
     );
+    const rawLogo = resolvedLogo ? normalizeListingAssetUrl(resolvedLogo) : null;
 
     const locationText = property.location || property.locality || "Pune";
 
@@ -122,7 +127,8 @@ function PropertyListingCard({ property }) {
     }, [property.images, property.image]);
 
     const totalSlides = Math.max(gallery.length, 4);
-    const currentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
+    const rawCurrentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
+    const currentImg = normalizeListingAssetUrl(rawCurrentImg) || FALLBACK_IMAGE;
 
     const handleShare = (e) => {
         e.preventDefault();
@@ -150,28 +156,23 @@ function PropertyListingCard({ property }) {
         setActiveIdx((prev) => (prev + 1) % totalSlides);
     };
 
-    return (
-        <article className="explore-overlay-card">
-            <Link
-                href={propertyUrl}
-                className="explore-overlay-card__link"
-                aria-label={`View ${title} in ${locationText}`}
-            >
-                {/* Background Full Bleed Property Image */}
-                <img
-                    src={currentImg}
-                    {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
-                    alt={`${title} in ${locationText}`}
-                    className="explore-overlay-card__img"
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    onError={(e) => {
-                        if (e.currentTarget.src === FALLBACK_IMAGE) return;
-                        e.currentTarget.removeAttribute("srcset");
-                        e.currentTarget.src = FALLBACK_IMAGE;
-                    }}
-                />
+    const cardInner = (
+        <>
+            {/* Background Full Bleed Property Image */}
+            <img
+                src={currentImg}
+                {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
+                alt={`${title} in ${locationText}`}
+                className="explore-overlay-card__img"
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                onError={(e) => {
+                    if (e.currentTarget.src === FALLBACK_IMAGE) return;
+                    e.currentTarget.removeAttribute("srcset");
+                    e.currentTarget.src = FALLBACK_IMAGE;
+                }}
+            />
 
                 {/* Dark Vignette Gradient Overlay */}
                 <div className="explore-overlay-card__gradient" aria-hidden="true" />
@@ -259,7 +260,24 @@ function PropertyListingCard({ property }) {
                         </span>
                     </div>
                 </div>
-            </Link>
+        </>
+    );
+
+    return (
+        <article className="explore-overlay-card">
+            {disableLink ? (
+                <div className="explore-overlay-card__link" style={{ cursor: "default" }}>
+                    {cardInner}
+                </div>
+            ) : (
+                <Link
+                    href={propertyUrl}
+                    className="explore-overlay-card__link"
+                    aria-label={`View ${title} in ${locationText}`}
+                >
+                    {cardInner}
+                </Link>
+            )}
         </article>
     );
 }

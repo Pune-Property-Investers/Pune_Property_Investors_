@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, Star, Eye, X, Building2 } from "lucide-react";
 import { propertyService } from "../../../services/property.service";
+import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
+import { resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
@@ -11,10 +13,12 @@ import ConfirmModal from "../common/ConfirmModal";
 import SectionSyncBar from "../common/SectionSyncBar";
 import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
 import RichTextEditor from "../content/RichTextEditor";
-import LivePagePreview from "../preview/LivePagePreview";
+import PropertyListingCard from "../../properties/PropertyListingCard";
 
 const EMPTY_PROPERTY = {
     title: "",
+    developer: "",
+    developerLogo: "",
     projectName: "",
     location: "Kharadi, Pune",
     locality: "Kharadi",
@@ -28,7 +32,7 @@ const EMPTY_PROPERTY = {
     areaUnit: "sq.ft.",
     price: 8500000,
     priceLabel: "₹85 Lakh",
-    possession: "Ready to Move",
+    possession: "Under Construction",
     furnishing: "Semi-Furnished",
     reraId: "",
     featured: false,
@@ -53,6 +57,7 @@ const PURPOSE_TABS = [
 export default function PropertiesManager() {
     const { showToast } = useToast();
     const [items, setItems] = useState([]);
+    const [developers, setDevelopers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("all");
     const [search, setSearch] = useState("");
@@ -71,8 +76,12 @@ export default function PropertiesManager() {
     const loadProperties = async () => {
         setLoading(true);
         try {
-            const data = await propertyService.list();
+            const [data, devList] = await Promise.all([
+                propertyService.list(),
+                developerService.list().catch(() => []),
+            ]);
             setItems(Array.isArray(data) ? data : []);
+            setDevelopers(Array.isArray(devList) ? devList : []);
         } catch (err) {
             showToast(err.message || "Failed to load properties", "error");
         } finally {
@@ -125,6 +134,21 @@ export default function PropertiesManager() {
         setAmenityInput("");
         setGalleryInput("");
         setModalOpen(true);
+    };
+
+    const handleDeveloperChange = (devName) => {
+        const matched = developers.find(
+            (d) => (d.name || "").toLowerCase() === devName.toLowerCase()
+        );
+        const resolvedLogo = matched
+            ? resolveDeveloperLogoUrl(matched.logo || matched.logoUrl, matched.name)
+            : resolveDeveloperLogoUrl("", devName);
+        setForm((prev) => ({
+            ...prev,
+            developer: devName,
+            projectName: prev.projectName || devName,
+            developerLogo: matched?.logo || matched?.logoUrl || resolvedLogo || "",
+        }));
     };
 
     const handleField = (key, value) => {
@@ -369,6 +393,8 @@ export default function PropertiesManager() {
                 onClose={() => setModalOpen(false)}
                 title={editingId ? `Edit Property: ${form.title}` : "Add New Property"}
                 size="xl"
+                maxWidth="1120px"
+                closeOnBackdrop={false}
                 footer={
                     <>
                         <button
@@ -417,13 +443,29 @@ export default function PropertiesManager() {
                                 />
                             </div>
 
+                            <div className="admin-field admin-field--full">
+                                <label className="admin-label">Developer (Top-Right Logo Badge)</label>
+                                <select
+                                    className="admin-select"
+                                    value={form.developer || ""}
+                                    onChange={(e) => handleDeveloperChange(e.target.value)}
+                                >
+                                    <option value="">-- Select Developer --</option>
+                                    {developers.map((d) => (
+                                        <option key={d.id} value={d.name}>
+                                            {d.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
                             <div className="admin-field">
-                                <label className="admin-label">Project / Society Name</label>
+                                <label className="admin-label">RERA Number (Top-Left Pill)</label>
                                 <input
                                     className="admin-input"
-                                    value={form.projectName}
-                                    onChange={(e) => handleField("projectName", e.target.value)}
-                                    placeholder="e.g. Godrej Evergreen"
+                                    value={form.reraId}
+                                    onChange={(e) => handleField("reraId", e.target.value)}
+                                    placeholder="e.g. P52100000401"
                                 />
                             </div>
 
@@ -441,18 +483,56 @@ export default function PropertiesManager() {
                             </div>
 
                             <div className="admin-field">
-                                <label className="admin-label">Property Type</label>
+                                <label className="admin-label">BHK (e.g. 2, 3)</label>
+                                <input
+                                    type="number"
+                                    className="admin-input"
+                                    value={form.bhk}
+                                    onChange={(e) => handleField("bhk", e.target.value)}
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Display Location</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.location}
+                                    onChange={(e) => handleField("location", e.target.value)}
+                                    placeholder="e.g. Manjari, Pune"
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Price Label (Starts from ...)</label>
+                                <input
+                                    className="admin-input"
+                                    value={form.priceLabel}
+                                    onChange={(e) => handleField("priceLabel", e.target.value)}
+                                    placeholder="e.g. ₹52 Lakh*"
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Area (sq.ft.)</label>
+                                <input
+                                    type="number"
+                                    className="admin-input"
+                                    value={form.area}
+                                    onChange={(e) => handleField("area", e.target.value)}
+                                    placeholder="e.g. 750"
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Possession</label>
                                 <select
                                     className="admin-select"
-                                    value={form.propertyType}
-                                    onChange={(e) => handleField("propertyType", e.target.value)}
+                                    value={form.possession}
+                                    onChange={(e) => handleField("possession", e.target.value)}
                                 >
-                                    <option value="Apartment">Apartment</option>
-                                    <option value="Villa">Villa</option>
-                                    <option value="Penthouse">Penthouse</option>
-                                    <option value="Plot">Plot</option>
-                                    <option value="Office Space">Office Space</option>
-                                    <option value="Retail">Retail</option>
+                                    <option value="Under Construction">Under Construction</option>
+                                    <option value="Ready to Move">Ready to Move</option>
+                                    <option value="New Launch">New Launch</option>
                                 </select>
                             </div>
 
@@ -467,135 +547,6 @@ export default function PropertiesManager() {
                                     <option value="Draft">Draft</option>
                                 </select>
                             </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Locality</label>
-                                <input
-                                    className="admin-input"
-                                    value={form.locality}
-                                    onChange={(e) => {
-                                        const val = e.target.value;
-                                        handleField("locality", val);
-                                        handleField("location", `${val}${form.city ? `, ${form.city}` : ""}`);
-                                    }}
-                                    placeholder="Kharadi"
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Display Location</label>
-                                <input
-                                    className="admin-input"
-                                    value={form.location}
-                                    onChange={(e) => handleField("location", e.target.value)}
-                                    placeholder="Kharadi, Pune"
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Price Label (Displayed)</label>
-                                <input
-                                    className="admin-input"
-                                    value={form.priceLabel}
-                                    onChange={(e) => handleField("priceLabel", e.target.value)}
-                                    placeholder="₹85 Lakh or ₹1.2 Crore"
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Numeric Price (INR)</label>
-                                <input
-                                    type="number"
-                                    className="admin-input"
-                                    value={form.price}
-                                    onChange={(e) => handleField("price", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">BHK / Units</label>
-                                <input
-                                    type="number"
-                                    className="admin-input"
-                                    value={form.bhk}
-                                    onChange={(e) => handleField("bhk", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Bathrooms</label>
-                                <input
-                                    type="number"
-                                    className="admin-input"
-                                    value={form.bathrooms}
-                                    onChange={(e) => handleField("bathrooms", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Carpet / Built-up Area</label>
-                                <input
-                                    type="number"
-                                    className="admin-input"
-                                    value={form.area}
-                                    onChange={(e) => handleField("area", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Possession</label>
-                                <select
-                                    className="admin-select"
-                                    value={form.possession}
-                                    onChange={(e) => handleField("possession", e.target.value)}
-                                >
-                                    <option value="Ready to Move">Ready to Move</option>
-                                    <option value="Under Construction">Under Construction</option>
-                                    <option value="New Launch">New Launch</option>
-                                </select>
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">Furnishing</label>
-                                <select
-                                    className="admin-select"
-                                    value={form.furnishing}
-                                    onChange={(e) => handleField("furnishing", e.target.value)}
-                                >
-                                    <option value="Unfurnished">Unfurnished</option>
-                                    <option value="Semi-Furnished">Semi-Furnished</option>
-                                    <option value="Fully Furnished">Fully Furnished</option>
-                                </select>
-                            </div>
-
-                            <div className="admin-field">
-                                <label className="admin-label">RERA ID</label>
-                                <input
-                                    className="admin-input"
-                                    value={form.reraId}
-                                    onChange={(e) => handleField("reraId", e.target.value)}
-                                    placeholder="P521000..."
-                                />
-                            </div>
-                        </div>
-
-                        <div style={{ display: "flex", gap: 18, margin: "4px 0 16px" }}>
-                            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600 }}>
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(form.featured)}
-                                    onChange={(e) => handleField("featured", e.target.checked)}
-                                />
-                                Featured Listing
-                            </label>
-                            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 600 }}>
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(form.verified)}
-                                    onChange={(e) => handleField("verified", e.target.checked)}
-                                />
-                                RERA Verified
-                            </label>
                         </div>
 
                         <ImageUploader
@@ -663,102 +614,43 @@ export default function PropertiesManager() {
                         </div>
 
                         <div className="admin-field">
-                            <label className="admin-label">Amenities</label>
-                            <div style={{ display: "flex", gap: 8 }}>
-                                <input
-                                    className="admin-input"
-                                    value={amenityInput}
-                                    onChange={(e) => setAmenityInput(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                            e.preventDefault();
-                                            addAmenity();
-                                        }
-                                    }}
-                                    placeholder="e.g. Swimming Pool, Clubhouse"
-                                />
-                                <button type="button" className="admin-btn admin-btn--outline" onClick={addAmenity}>
-                                    Add
-                                </button>
-                            </div>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                                {form.amenities.map((am, idx) => (
-                                    <span
-                                        key={idx}
-                                        className="admin-badge admin-badge--slate"
-                                        style={{ cursor: "pointer" }}
-                                        onClick={() => removeAmenity(idx)}
-                                        title="Click to remove"
-                                    >
-                                        {am} <X size={11} />
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="admin-field">
-                            <label className="admin-label">
-                                <span>Floor Plans</span>
-                                <button
-                                    type="button"
-                                    className="admin-btn admin-btn--outline admin-btn--sm"
-                                    onClick={addFloorPlan}
-                                >
-                                    + Add Floor Plan
-                                </button>
-                            </label>
-                            {form.floorPlans.map((fp, idx) => (
-                                <div
-                                    key={idx}
-                                    style={{
-                                        display: "grid",
-                                        gridTemplateColumns: "1fr 1fr auto",
-                                        gap: 8,
-                                        marginBottom: 8,
-                                        alignItems: "center",
-                                    }}
-                                >
-                                    <input
-                                        className="admin-input"
-                                        value={fp.label}
-                                        onChange={(e) => updateFloorPlan(idx, "label", e.target.value)}
-                                        placeholder="Plan Name (e.g. 2 BHK Type A)"
-                                    />
-                                    <input
-                                        className="admin-input"
-                                        value={fp.area}
-                                        onChange={(e) => updateFloorPlan(idx, "area", e.target.value)}
-                                        placeholder="Area (e.g. 950 sq.ft.)"
-                                    />
-                                    <button
-                                        type="button"
-                                        className="admin-btn admin-btn--danger admin-btn--sm"
-                                        onClick={() => removeFloorPlan(idx)}
-                                    >
-                                        <Trash2 size={13} />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-
-                        <div className="admin-field">
-                            <label className="admin-label">Description</label>
-                            <RichTextEditor
+                            <label className="admin-label">Card Snippet (Bottom Description)</label>
+                            <textarea
+                                className="admin-textarea"
+                                rows={2}
                                 value={form.description}
-                                onChange={(val) => handleField("description", val)}
-                                placeholder="Write property highlights, nearby landmarks, and investment thesis..."
+                                onChange={(e) => handleField("description", e.target.value)}
+                                placeholder="e.g. Pre-launch opportunity within Godrej Rivergreens 100+ acre township in East Pune."
                             />
                         </div>
                     </form>
 
                     {showPreviewPane && (
-                        <div style={{ position: "sticky", top: 0 }}>
-                            <LivePagePreview
-                                mode="property"
-                                payload={form}
-                                previewOnly={false}
-                                title="Property Live Preview"
-                            />
+                        <div style={{ position: "sticky", top: 12 }}>
+                            <div
+                                style={{
+                                    fontSize: "0.76rem",
+                                    fontWeight: 700,
+                                    textTransform: "uppercase",
+                                    letterSpacing: 1.2,
+                                    color: "#b45309",
+                                    marginBottom: 10,
+                                    textAlign: "center",
+                                }}
+                            >
+                                Actual Card Live Preview
+                            </div>
+                            <div style={{ maxWidth: 420, margin: "0 auto" }}>
+                                <PropertyListingCard
+                                    property={{
+                                        id: editingId || "preview",
+                                        ...form,
+                                        title: form.title || "Godrej Sky Greens Phase 2",
+                                        location: form.location || "Manjari, Pune",
+                                    }}
+                                    disableLink={true}
+                                />
+                            </div>
                         </div>
                     )}
                 </div>

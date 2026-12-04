@@ -631,7 +631,7 @@
     (3, 'brokerage', '0%', 'Brokerage', 'CirclePercent', 3, 1),
     (4, 'happy-families', '20,000+', 'Happy Families', 'Users', 4, 1),
     (5, 'team-size', '200+', 'Team Size', 'Building2', 5, 1),
-    (6, 'localities', '30+', 'Pune Localities', 'MapPin', 6, 1)
+    (6, 'f', '30+', 'Pune Localities', 'MapPin', 6, 1)
     ON DUPLICATE KEY UPDATE `strong_text`=VALUES(`strong_text`), `label_text`=VALUES(`label_text`);
 
     -- 4. Trust Highlights (Container 10)
