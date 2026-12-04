@@ -26,7 +26,6 @@ import {
 } from "react-icons/fa6";
 import Header from "../layouts/Header";
 import Footer from "../layouts/Footer";
-import { usePublishedCms } from "../../services/liveContent";
 import "./Blog.css";
 
 // Slideshow of Trending Vlogs / Luxury Real Estate Features
@@ -404,8 +403,6 @@ const EDITORS_CHOICE_ARTICLES = {
 };
 
 export default function Blog() {
-    const published = usePublishedCms();
-
     // Slideshow state
     const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);

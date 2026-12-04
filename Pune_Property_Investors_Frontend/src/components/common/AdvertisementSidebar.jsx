@@ -16,6 +16,7 @@ import {
 import { usePublishedCms } from "../../services/liveContent";
 import { advertisementService } from "../../services/advertisement.service";
 import { extractYouTubeVideoId } from "../../lib/youtube";
+import "./AdvertisementSidebar.css";
 
 const WHATSAPP_NUMBER = "917019707070";
 
@@ -25,7 +26,7 @@ function getYouTubeVideoId(ad) {
 
 function AdvertisementVideo({ ad, videoId }) {
     const [isMuted, setIsMuted] = useState(true);
-    const [hasStarted, setHasStarted] = useState(true);
+    const [hasStarted, setHasStarted] = useState(false);
 
     const videoTitle = ad.title || "Pune Property Investor Showcase";
 
@@ -72,6 +73,16 @@ function AdvertisementVideo({ ad, videoId }) {
                     onClick={() => setHasStarted(true)}
                     aria-label={`Play ${videoTitle}`}
                 >
+                    <img
+                        src={`https://img.youtube.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`}
+                        alt=""
+                        aria-hidden="true"
+                        className="partner-spotlight-video__poster"
+                        loading="lazy"
+                        decoding="async"
+                        width="480"
+                        height="360"
+                    />
                     <span className="partner-spotlight-video__play-icon">
                         <Play size={25} fill="currentColor" />
                     </span>
@@ -224,7 +235,7 @@ function ContactAdvertisement() {
 }
 
 export default function AdvertisementSidebar({ customAds }) {
-    const published = usePublishedCms();
+    const published = usePublishedCms("homepage");
     const [fetchedAds, setFetchedAds] = useState([]);
 
     useEffect(() => {

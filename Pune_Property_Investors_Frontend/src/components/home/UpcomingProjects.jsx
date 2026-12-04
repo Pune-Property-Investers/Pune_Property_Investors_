@@ -55,7 +55,7 @@ export default function UpcomingProjects({ previewData }) {
     const [fetchedProjects, setFetchedProjects] = useState([]);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
-    const [isPlaying, setIsPlaying] = useState(true);
+    const [isPlaying, setIsPlaying] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
@@ -166,7 +166,7 @@ export default function UpcomingProjects({ previewData }) {
                                         }`}
                                         onClick={() => {
                                             setActiveIndex(idx);
-                                            setIsPlaying(true);
+                                            setIsPlaying(false);
                                         }}
                                     >
                                         <span>{proj.title}</span>
@@ -210,6 +210,10 @@ export default function UpcomingProjects({ previewData }) {
                                     src={`https://img.youtube.com/vi/${activeVideoId}/maxresdefault.jpg`}
                                     alt={`${currentProject.title} Grand Launch`}
                                     className="upcoming-theater__poster-img"
+                                    loading="lazy"
+                                    decoding="async"
+                                    width="1280"
+                                    height="720"
                                 />
                                 <button
                                     type="button"

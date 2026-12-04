@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Header from "../layouts/Header";
 import Footer from "../layouts/Footer";
+import "./PlaceholderPage.css";
 
 export default function PlaceholderPage({ title, description }) {
     return (

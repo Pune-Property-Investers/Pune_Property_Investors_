@@ -34,7 +34,7 @@ const DEFAULT_FILTERS = {
 };
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
-    const published = usePublishedCms();
+    const published = usePublishedCms("buy");
     const [dbProjects, setDbProjects] = useState([]);
     const [isLoadingDb, setIsLoadingDb] = useState(true);
 

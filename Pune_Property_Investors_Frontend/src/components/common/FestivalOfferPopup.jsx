@@ -29,12 +29,13 @@ function matchesTargetPages(pages, pathname) {
 }
 
 export default function FestivalOfferPopup() {
-    const published = usePublishedCms();
+    const published = usePublishedCms("shell");
     const pathname = usePathname() || "/";
     const popup = published?.festivalPopup;
 
     const [readyKey, setReadyKey] = useState("");
     const [dismissedKey, setDismissedKey] = useState("");
+    const [visitorEngaged, setVisitorEngaged] = useState(false);
 
     const versionKey = popup?.updatedAt || "active";
     const isEnabled = Boolean(popup?.enabled && popup?.title?.trim());
@@ -59,14 +60,37 @@ export default function FestivalOfferPopup() {
     }, [popup?.showOncePerSession, versionKey]);
 
     useEffect(() => {
-        if (!isEnabled || !matchesPage || sessionDismissed || dismissedKey === versionKey) {
+        const markEngaged = () => setVisitorEngaged(true);
+        const options = { passive: true, once: true };
+
+        window.addEventListener("pointerdown", markEngaged, options);
+        window.addEventListener("touchstart", markEngaged, options);
+        window.addEventListener("scroll", markEngaged, options);
+        window.addEventListener("keydown", markEngaged, { once: true });
+
+        return () => {
+            window.removeEventListener("pointerdown", markEngaged);
+            window.removeEventListener("touchstart", markEngaged);
+            window.removeEventListener("scroll", markEngaged);
+            window.removeEventListener("keydown", markEngaged);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (
+            !visitorEngaged ||
+            !isEnabled ||
+            !matchesPage ||
+            sessionDismissed ||
+            dismissedKey === versionKey
+        ) {
             return;
         }
 
         const delayMs = Math.max(0, Number(popup?.delaySeconds ?? 1)) * 1000;
         const timer = setTimeout(() => setReadyKey(versionKey), delayMs);
         return () => clearTimeout(timer);
-    }, [isEnabled, matchesPage, sessionDismissed, dismissedKey, popup?.delaySeconds, versionKey]);
+    }, [visitorEngaged, isEnabled, matchesPage, sessionDismissed, dismissedKey, popup?.delaySeconds, versionKey]);
 
     useEffect(() => {
         if (!isVisible) return;

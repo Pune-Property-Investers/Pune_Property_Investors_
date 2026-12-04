@@ -63,7 +63,7 @@ const FALLBACK_THUMBNAILS = [
 const FALLBACK_DURATIONS = ["1:15", "1:28", "1:45", "1:30", "1:50", "1:22", "1:39"];
 
 export default function PropertyReels({ property = null, previewData = null }) {
-    const published = usePublishedCms();
+    const published = usePublishedCms("homepage");
     const [fetchedReels, setFetchedReels] = useState([]);
     const [selectedReel, setSelectedReel] = useState(null);
 
@@ -319,8 +319,6 @@ export default function PropertyReels({ property = null, previewData = null }) {
                     onMouseLeave={handleMouseUp}
                 >
                     {displayReels.map((reel) => {
-                        const ytId = extractYouTubeId(reel.youtubeUrl);
-
                         return (
                             <div
                                 key={reel.id}
@@ -341,32 +339,17 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 aria-label={`Watch reel: ${reel.title}`}
                             >
                                 <div className="property-reel-item__inner">
-                                    {/* Continuous Video In Play (Full-bleed muted looping playback) */}
-                                    {ytId ? (
-                                        <div className="property-reel-item__video-crop">
-                                            <iframe
-                                                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
-                                                    ytId
-                                                )}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${encodeURIComponent(
-                                                    ytId
-                                                )}&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0`}
-                                                title={reel.title}
-                                                className="property-reel-item__iframe"
-                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                                tabIndex={-1}
-                                                loading="lazy"
-                                            />
-                                        </div>
-                                    ) : (
-                                        /* High-Res Fallback Thumbnail */
-                                        <img
-                                            src={reel.thumbnail}
-                                            alt={reel.title}
-                                            loading="lazy"
-                                            className="property-reel-item__img"
-                                            draggable={false}
-                                        />
-                                    )}
+                                    {/* Lightweight poster; the player mounts only after the visitor opens a reel. */}
+                                    <img
+                                        src={reel.thumbnail}
+                                        alt={reel.title}
+                                        loading="lazy"
+                                        decoding="async"
+                                        width="720"
+                                        height="1280"
+                                        className="property-reel-item__img"
+                                        draggable={false}
+                                    />
 
                                     {/* Soft Gradient Overlay */}
                                     <div className="property-reel-item__gradient" />

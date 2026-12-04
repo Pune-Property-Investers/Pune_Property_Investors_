@@ -303,11 +303,12 @@ export default function BrowseLocations({ customLocations, previewData }) {
     // Bottom Panel updates strictly when a right scrolling card touches the BOTTOM edge.
     // The middle cards do NOT trigger the panel.
     useEffect(() => {
-        let isMounted = true;
+        const wrapper = wrapperRef.current;
+        if (!wrapper) return undefined;
 
         const checkBoundaries = () => {
-            if (!isMounted || !wrapperRef.current) return;
-            const wrapperRect = wrapperRef.current.getBoundingClientRect();
+            if (document.hidden) return;
+            const wrapperRect = wrapper.getBoundingClientRect();
             // Inactive / hidden on desktop view
             if (wrapperRect.width === 0 || wrapperRect.height === 0) return;
 
@@ -364,9 +365,17 @@ export default function BrowseLocations({ customLocations, previewData }) {
             }
         };
 
-        const intervalId = setInterval(checkBoundaries, 100);
+        let intervalId;
+        const observer = new IntersectionObserver(([entry]) => {
+            clearInterval(intervalId);
+            if (entry.isIntersecting) {
+                checkBoundaries();
+                intervalId = setInterval(checkBoundaries, 100);
+            }
+        });
+        observer.observe(wrapper);
         return () => {
-            isMounted = false;
+            observer.disconnect();
             clearInterval(intervalId);
         };
     }, [leftColumn, rightColumn]);

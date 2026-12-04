@@ -17,7 +17,7 @@ const DEFAULT_TIMEOUT_MS = 12_000;
 const inFlightGets = new Map();
 const getCache = new Map();
 
-const PRIVATE_ENDPOINTS = ["/auth", "/enquiries", "/leads", "/dashboard", "/uploads", "/floor-plans/enquiries"];
+const PRIVATE_ENDPOINTS = ["/auth", "/enquiries", "/leads", "/dashboard", "/uploads", "/floor-plans/enquiries", "/careers/applications"];
 
 export function clearApiCache(prefix = "") {
     if (!prefix) {

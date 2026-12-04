@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { ShieldCheck, Share2, ChevronDown, Check } from "lucide-react";
+import { responsiveMedia } from "../../lib/responsiveMedia";
 import "./PropertyListingCard.css";
 
 const FALLBACK_IMAGE =
@@ -159,12 +160,16 @@ function PropertyListingCard({ property }) {
                 {/* Background Full Bleed Property Image */}
                 <img
                     src={currentImg}
+                    {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
                     alt={`${title} in ${locationText}`}
                     className="explore-overlay-card__img"
                     loading="lazy"
+                    decoding="async"
                     draggable={false}
                     onError={(e) => {
-                        e.target.src = FALLBACK_IMAGE;
+                        if (e.currentTarget.src === FALLBACK_IMAGE) return;
+                        e.currentTarget.removeAttribute("srcset");
+                        e.currentTarget.src = FALLBACK_IMAGE;
                     }}
                 />
 

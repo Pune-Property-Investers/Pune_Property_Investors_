@@ -313,31 +313,54 @@ export function clearLiveSnapshot() {
     notifyLiveTabs(null, "all");
 }
 
-let cachedPublicCms = null;
-let cachedPublicCmsExpiresAt = 0;
-let inFlightPublicCms = null;
+const publicCmsCache = new Map();
+const publicCmsInFlight = new Map();
 const PUBLIC_CMS_TTL_MS = 60_000;
 
-async function fetchPublicCmsShared(force = false) {
-    if (!force && cachedPublicCms && Date.now() < cachedPublicCmsExpiresAt) {
-        return cachedPublicCms;
+const PUBLIC_SCOPE_KEYS = {
+    homepage: ["homepage", "shorts", "testimonials", "advertisements", "locations", "projects", "developers"],
+    about: ["homepage"],
+    buy: ["properties", "locations", "developers"],
+    shorts: ["shorts"],
+    shell: ["festivalPopup"],
+};
+
+function selectPublicCmsScope(data, scope) {
+    const keys = PUBLIC_SCOPE_KEYS[scope];
+    if (!keys || !data || typeof data !== "object") return data;
+
+    return keys.reduce((selected, key) => {
+        if (Object.prototype.hasOwnProperty.call(data, key)) {
+            selected[key] = data[key];
+        }
+        return selected;
+    }, {});
+}
+
+async function fetchPublicCmsShared(force = false, scope = "all") {
+    const cacheKey = scope || "all";
+    const cached = publicCmsCache.get(cacheKey);
+    if (!force && cached?.data && Date.now() < cached.expiresAt) {
+        return cached.data;
     }
-    if (!force && inFlightPublicCms) {
-        return inFlightPublicCms;
+    if (!force && publicCmsInFlight.has(cacheKey)) {
+        return publicCmsInFlight.get(cacheKey);
     }
 
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 12_000) : null;
 
-    inFlightPublicCms = fetch(buildApiUrl("/content/public"), {
+    const request = fetch(buildApiUrl(`/content/public?scope=${encodeURIComponent(cacheKey)}`), {
         signal: controller ? controller.signal : undefined,
     })
         .then((res) => (res.ok ? res.json() : null))
         .then((payload) => {
-            const data = payload?.data || payload;
+            const data = selectPublicCmsScope(payload?.data || payload, cacheKey);
             if (data && typeof data === "object") {
-                cachedPublicCms = data;
-                cachedPublicCmsExpiresAt = Date.now() + PUBLIC_CMS_TTL_MS;
+                publicCmsCache.set(cacheKey, {
+                    data,
+                    expiresAt: Date.now() + PUBLIC_CMS_TTL_MS,
+                });
                 return data;
             }
             return null;
@@ -345,14 +368,19 @@ async function fetchPublicCmsShared(force = false) {
         .catch(() => null)
         .finally(() => {
             if (timeoutId) clearTimeout(timeoutId);
-            inFlightPublicCms = null;
+            publicCmsInFlight.delete(cacheKey);
         });
 
-    return inFlightPublicCms;
+    publicCmsInFlight.set(cacheKey, request);
+    return request;
 }
 
-export function usePublishedCms() {
-    const [snapshot, setSnapshot] = useState(() => cachedPublicCms);
+export function usePublishedCms(scope = "all", requireHomepage = false) {
+    const [snapshot, setSnapshot] = useState(() => {
+        const cached = publicCmsCache.get(scope)?.data || null;
+        if (requireHomepage && !Array.isArray(cached?.homepage?.sections)) return null;
+        return cached;
+    });
 
     useEffect(() => {
         let isMounted = true;
@@ -360,9 +388,10 @@ export function usePublishedCms() {
 
         const syncFromBackend = (force = false) => {
             if (!backendActive) return;
-            fetchPublicCmsShared(force).then((data) => {
+            fetchPublicCmsShared(force, scope).then((data) => {
+                const hasRequiredHomepage = !requireHomepage || Array.isArray(data?.homepage?.sections);
                 if (isMounted && data) {
-                    setSnapshot(data);
+                    setSnapshot(hasRequiredHomepage ? data : null);
                 }
             });
         };
@@ -403,7 +432,7 @@ export function usePublishedCms() {
             window.removeEventListener("storage", handleStorage);
             if (channel) channel.close();
         };
-    }, []);
+    }, [scope, requireHomepage]);
 
     return snapshot;
 }

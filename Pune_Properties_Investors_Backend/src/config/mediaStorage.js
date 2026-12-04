@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import sharp from "sharp";
+import { RESPONSIVE_WIDTHS, writeImageVariants } from "../utils/imageVariants.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_DEV_STORAGE_DIR = path.resolve(__dirname, "../../uploads");
@@ -26,6 +27,28 @@ function resolvePersistentStorageDir() {
 export const MEDIA_STORAGE_DIR = resolvePersistentStorageDir();
 
 export const CHUNKS_TEMP_DIR = path.join(MEDIA_STORAGE_DIR, ".chunks");
+const MEDIA_ORIGINALS_DIR = path.resolve(
+    (process.env.MEDIA_ORIGINALS_DIR || "").trim() ||
+    path.join(path.dirname(MEDIA_STORAGE_DIR), `${path.basename(MEDIA_STORAGE_DIR)}-originals`)
+);
+
+export async function archiveImageOriginal(buffer, id, extension) {
+    const relativeToPublic = path.relative(MEDIA_STORAGE_DIR, MEDIA_ORIGINALS_DIR);
+    if (!relativeToPublic || (!path.isAbsolute(relativeToPublic) && !relativeToPublic.startsWith(`..${path.sep}`) && relativeToPublic !== "..")) {
+        throw new Error("MEDIA_ORIGINALS_DIR must be outside the public media directory");
+    }
+    await fs.promises.mkdir(MEDIA_ORIGINALS_DIR, { recursive: true });
+    await fs.promises.writeFile(path.join(MEDIA_ORIGINALS_DIR, `${id}${extension}`), buffer, { flag: "wx" });
+}
+
+export async function storeResponsiveMedia(buffer, version) {
+    const directory = path.join(MEDIA_STORAGE_DIR, "_responsive", version);
+    return writeImageVariants(buffer, RESPONSIVE_WIDTHS.general, async (width, render) => {
+        await fs.promises.mkdir(directory, { recursive: true });
+        const data = await render();
+        await fs.promises.writeFile(path.join(directory, `${width}--v${version}.webp`), data, { flag: "wx" });
+    });
+}
 
 export const MAX_IMAGE_BYTES = (Number(process.env.MAX_IMAGE_MB) || 15) * 1024 * 1024;
 export const MAX_VIDEO_BYTES = (Number(process.env.MAX_VIDEO_MB) || 250) * 1024 * 1024;
@@ -243,8 +266,12 @@ export async function processAndOptimizeImage(buffer, validation) {
     }
 
     try {
-        const { data, info } = await sharp(buffer)
-            .rotate()
+        const source = sharp(buffer);
+        if (((await source.metadata()).pages || 1) > 1) {
+            return { buffer, ext: validation.ext, mimeType: validation.safeMime, width: null, height: null };
+        }
+        const { data, info } = await source
+            .autoOrient()
             .webp({ quality: 84, effort: 4 })
             .toBuffer({ resolveWithObject: true });
 

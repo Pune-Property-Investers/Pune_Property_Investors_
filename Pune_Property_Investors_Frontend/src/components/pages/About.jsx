@@ -172,7 +172,7 @@ const OFFICES = [
 ];
 
 export default function AboutPage() {
-    const published = usePublishedCms();
+    const published = usePublishedCms("about");
     const aboutData = published?.homepage?.about || null;
     const [activeOfficeTab, setActiveOfficeTab] = useState(0);
 

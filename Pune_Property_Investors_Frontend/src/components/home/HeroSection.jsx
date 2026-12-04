@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { heroSettingService } from "../../services/heroSetting.service";
 import { locationService } from "../../services/location.service";
+import "./HeroSection.css";
 
 import {
     Search,
@@ -35,6 +36,7 @@ const ICON_MAP = {
 
 const GUMLET_VIDEO_URL =
     "https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
+const DEFAULT_HERO_POSTER = "/images/hero-poster-1280.webp";
 
 const locations = [
     "All Locations",
@@ -115,6 +117,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
 
     const [dbHero, setDbHero] = useState(null);
     const [dbLocalities, setDbLocalities] = useState([]);
+    const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
     const tabsRef = useRef(null);
     const searchCardRef = useRef(null);
     const dragStateRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, didDrag: false });
@@ -162,7 +165,9 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
             .get({ full: true })
             .then((res) => {
                 const data = res?.data || res;
-                if (isMounted && data) {
+                if (isMounted && data && Object.entries(data).some(
+                    ([key, value]) => key !== "trustBadges" ? value != null : value?.length > 0,
+                )) {
                     setDbHero(data);
                 }
             })
@@ -216,10 +221,32 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const heroSubtitle = previewData?.subtitle ?? dbHero?.subtitle ?? "";
     const heroVideoUrl = previewData?.videoUrl || dbHero?.videoUrl || GUMLET_VIDEO_URL;
     const heroBgImage = previewData?.backgroundImage || dbHero?.backgroundImage || "";
+    const heroPoster = heroBgImage || DEFAULT_HERO_POSTER;
     const showCategoryTabs = previewData?.showCategoryTabs ?? dbHero?.showCategoryTabs ?? true;
     const showSearchCard = previewData?.showSearchCard ?? dbHero?.showSearchCard ?? true;
     const ctaText = previewData?.primaryCtaText || dbHero?.primaryCtaText || "";
     const ctaUrl = previewData?.primaryCtaUrl || dbHero?.primaryCtaUrl || "/buy";
+
+    // Keep the LCP candidate immediately discoverable and avoid downloading a 4K
+    // background video until the visitor actually interacts with the page.
+    useEffect(() => {
+        if (heroBgImage || !heroVideoUrl || shouldLoadVideo) return undefined;
+
+        const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (connection?.saveData || prefersReducedMotion) return undefined;
+
+        const startExperience = (event) => {
+            if (event.isTrusted) setShouldLoadVideo(true);
+        };
+        const events = ["pointerdown", "touchstart", "keydown", "scroll"];
+        const options = { passive: true };
+        events.forEach((eventName) => window.addEventListener(eventName, startExperience, options));
+
+        return () => {
+            events.forEach((eventName) => window.removeEventListener(eventName, startExperience, options));
+        };
+    }, [heroBgImage, heroVideoUrl, shouldLoadVideo]);
 
     // Category tab handling
     const handleTabChange = (tabKey) => {
@@ -302,29 +329,34 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
             ========================================= */}
 
             <div className="hero-oyo-video-wrapper">
-                {heroBgImage ? (
-                    <img
-                        src={heroBgImage}
-                        alt={heroHeading1}
-                        className="hero-oyo-video"
-                        style={{
-                            position: "absolute",
-                            inset: 0,
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            border: "none",
-                            pointerEvents: "none",
-                        }}
-                    />
-                ) : (
+                <img
+                    src={heroPoster}
+                    srcSet={heroBgImage ? undefined : [
+                        "/images/hero-poster-768.webp 768w",
+                        "/images/hero-poster-1280.webp 1280w",
+                        "/images/hero-poster-1920.webp 1920w",
+                    ].join(", ")}
+                    sizes="100vw"
+                    alt=""
+                    aria-hidden="true"
+                    className="hero-oyo-video hero-oyo-poster"
+                    width="1920"
+                    height="1080"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                />
+
+                {shouldLoadVideo && !heroBgImage && (
                     <iframe
                         src={heroVideoUrl}
                         title="Pune Property Investor Background Video"
-                        className="hero-oyo-video"
+                        className="hero-oyo-video hero-oyo-video--player"
                         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                         referrerPolicy="origin"
-                        loading="eager"
+                        loading="lazy"
+                        aria-hidden="true"
+                        tabIndex={-1}
                         style={{
                             position: "absolute",
 
@@ -388,6 +420,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                             <Link
                                 key={tab.key}
                                 href={tab.href}
+                                prefetch={false}
                                 role="tab"
                                 aria-selected={activeTab === tab.key}
                                 draggable={false}

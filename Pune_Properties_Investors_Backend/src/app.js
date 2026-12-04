@@ -55,12 +55,16 @@ const PRIVATE_CACHE_PREFIXES = [
     "/api/leads",
     "/api/dashboard",
     "/api/uploads",
-    "/api/floor-plans/enquiries"
+    "/api/floor-plans/enquiries",
+    "/api/careers/applications"
 ];
 
 app.use("/api", (req, res, next) => {
-    if (req.method === "GET") {
-        const isPrivate = PRIVATE_CACHE_PREFIXES.some((prefix) => req.originalUrl.startsWith(prefix));
+    if (req.method === "GET" || req.method === "HEAD") {
+        const requestPath = `${req.baseUrl}${req.path}`.toLowerCase();
+        const isPrivate = Boolean(req.get("Authorization")) || PRIVATE_CACHE_PREFIXES.some(
+            (prefix) => requestPath === prefix || requestPath.startsWith(`${prefix}/`),
+        );
         if (isPrivate) {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         } else {
@@ -99,10 +103,13 @@ app.get("/", (req, res) => {
 
 // 7. Serve Hostinger Local Media Storage with browser caching & video range streaming
 const mediaStaticOptions = {
-    maxAge: "30d",
-    immutable: true,
+    dotfiles: "ignore",
     acceptRanges: true,
-    setHeaders: (res) => {
+    setHeaders: (res, filePath) => {
+        const versioned = /--v[0-9a-f]{24}\.[a-z0-9]+$/i.test(filePath);
+        res.setHeader("Cache-Control", versioned
+            ? "public, max-age=31536000, immutable"
+            : "public, max-age=3600, must-revalidate");
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     },

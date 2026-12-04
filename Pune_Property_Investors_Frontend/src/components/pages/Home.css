@@ -53,6 +53,15 @@
     min-width: 0;
 }
 
+/* Let the browser skip layout and paint work for long, off-screen homepage
+   sections while keeping their server-rendered markup available to crawlers. */
+.home-page__main-content > section,
+.home-page > section:not(.hero-oyo-section),
+.home-page__sidebar {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 900px;
+}
+
 /* Keep the advertisement visible while scrolling */
 .home-page__sidebar {
     position: sticky;

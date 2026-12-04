@@ -1,6 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
+import "./HomeSectionHeader.css";
 
 /**
  * Splits a plain-text heading so its last word renders in italic gold accent,

@@ -102,7 +102,7 @@ export const updateAdvertisements = async (req, res, next) => {
 
 export const getPublicContent = async (req, res, next) => {
     try {
-        const data = await ContentModel.getPublicContent();
+        const data = await ContentModel.getPublicContent(req.query.scope);
         return renderSuccess(res, data, "Public CMS content retrieved successfully");
     } catch (err) {
         next(err);

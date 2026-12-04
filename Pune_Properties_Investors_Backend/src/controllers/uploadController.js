@@ -12,6 +12,8 @@ import {
     formatBytes,
     validateMediaBuffer,
     processAndOptimizeImage,
+    archiveImageOriginal,
+    storeResponsiveMedia,
     buildFolderPath,
     normalizeFolderPath,
     buildPublicMediaUrl,
@@ -67,13 +69,20 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
     const targetDir = path.join(MEDIA_STORAGE_DIR, folderPath);
     fs.mkdirSync(targetDir, { recursive: true });
 
-    const id = `${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
+    const version = crypto.randomBytes(12).toString("hex");
+    const id = `${Date.now()}-${version.slice(0, 8)}`;
     const baseName = sanitizeFilenameBase(meta.name || fileObj.originalname);
-    const storedFileName = `${baseName}-${id.slice(-6)}${finalExt}`;
+    let variantMarker = "";
+    if (validation.mediaType === "image" && finalBuffer !== fileObj.buffer) {
+        await archiveImageOriginal(fileObj.buffer, version, validation.ext);
+        const variants = await storeResponsiveMedia(fileObj.buffer, version);
+        if (variants.length > 0) variantMarker = `--w${width}`;
+    }
+    const storedFileName = `${baseName}${variantMarker}--v${version}${finalExt}`;
     const relativePath = `${folderPath}/${storedFileName}`;
     const fullDiskPath = path.join(MEDIA_STORAGE_DIR, relativePath);
 
-    await fs.promises.writeFile(fullDiskPath, finalBuffer);
+    await fs.promises.writeFile(fullDiskPath, finalBuffer, { flag: "wx" });
 
     const url = buildPublicMediaUrl(req, relativePath);
     const bytes = finalBuffer.length;
@@ -388,11 +397,17 @@ export const updateMedia = async (req, res, next) => {
             fs.mkdirSync(targetDir, { recursive: true });
 
             const baseName = sanitizeFilenameBase(req.body?.name || existing.name || req.file.originalname);
-            const storedFileName = `${baseName}-${Date.now().toString().slice(-6)}${finalExt}`;
+            const version = crypto.randomBytes(12).toString("hex");
+            let variantMarker = "";
+            if (validation.mediaType === "image" && finalBuffer !== req.file.buffer) {
+                await archiveImageOriginal(req.file.buffer, version, validation.ext);
+                const variants = await storeResponsiveMedia(req.file.buffer, version);
+                if (variants.length > 0) variantMarker = `--w${width}`;
+            }
+            const storedFileName = `${baseName}${variantMarker}--v${version}${finalExt}`;
             const relativePath = `${folderPath}/${storedFileName}`;
-            await fs.promises.writeFile(path.join(MEDIA_STORAGE_DIR, relativePath), finalBuffer);
+            await fs.promises.writeFile(path.join(MEDIA_STORAGE_DIR, relativePath), finalBuffer, { flag: "wx" });
 
-            safeUnlinkStoredFile(existing.storage_path);
             const url = buildPublicMediaUrl(req, relativePath);
             const bytes = finalBuffer.length;
 
@@ -420,6 +435,7 @@ export const updateMedia = async (req, res, next) => {
                     String(id),
                 ]
             );
+            // Keep the previous public file available to listings that already reference it.
         } else {
             // Metadata rename / folder move (also moves stored file on disk and updates URL)
             const nextName = req.body?.name !== undefined ? String(req.body.name).trim() : existing.name;

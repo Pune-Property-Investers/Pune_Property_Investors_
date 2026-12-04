@@ -55,6 +55,15 @@
     filter: brightness(1.22) contrast(1.1) saturate(1.15);
 }
 
+.hero-oyo-poster {
+    object-fit: cover;
+    object-position: center top;
+}
+
+.hero-oyo-video--player {
+    z-index: 1;
+}
+
 /* Luminous clear overlay allowing the video to shine brightly and clearly */
 .hero-oyo-overlay {
     position: absolute;
