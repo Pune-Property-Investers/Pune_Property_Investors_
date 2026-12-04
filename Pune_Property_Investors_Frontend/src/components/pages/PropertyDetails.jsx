@@ -39,6 +39,7 @@ import SimilarProperties from "../property-details/SimilarProperties";
 import BuilderProperties, { resolvePropertyBuilder } from "../property-details/BuilderProperties";
 import PropertyEnquiry from "../property-details/PropertyEnquiry";
 import { extractYouTubeVideoId } from "../../lib/youtube";
+import "./PropertyDetails.css";
 
 const WHATSAPP_NUMBER = "917019707070";
 const ADVISOR_PHONE = "+917398174444";
