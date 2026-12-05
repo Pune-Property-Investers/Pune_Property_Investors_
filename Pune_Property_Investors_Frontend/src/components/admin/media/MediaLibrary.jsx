@@ -31,6 +31,10 @@ const MEDIA_TABS = [
     { key: "document", label: "Documents (PDF)" },
 ];
 
+const INITIAL_FOLDER_PILLS = 12;
+const FOLDER_CARDS_STEP = 12;
+const MEDIA_ITEMS_STEP = 12;
+
 function formatBytes(bytes = 0) {
     const n = Number(bytes) || 0;
     if (n < 1024) return `${n} B`;
@@ -52,6 +56,9 @@ export default function MediaLibrary() {
     const [activeTab, setActiveTab] = useState("all");
     const [activeFolder, setActiveFolder] = useState("all");
     const [search, setSearch] = useState("");
+    const [showAllFolderPills, setShowAllFolderPills] = useState(false);
+    const [visibleFolderCardsCount, setVisibleFolderCardsCount] = useState(FOLDER_CARDS_STEP);
+    const [visibleMediaCount, setVisibleMediaCount] = useState(MEDIA_ITEMS_STEP);
 
     const [folderModalOpen, setFolderModalOpen] = useState(false);
     const [newFolderParent, setNewFolderParent] = useState("");
@@ -102,6 +109,14 @@ export default function MediaLibrary() {
     useEffect(() => {
         loadAll();
     }, []);
+
+    useEffect(() => {
+        setVisibleFolderCardsCount(FOLDER_CARDS_STEP);
+    }, [activeFolder, search]);
+
+    useEffect(() => {
+        setVisibleMediaCount(MEDIA_ITEMS_STEP);
+    }, [activeFolder, activeTab, search]);
 
     const refreshStats = async () => {
         const [s, f] = await Promise.all([
@@ -597,7 +612,7 @@ export default function MediaLibrary() {
                     >
                         <FolderOpen size={13} /> All Folders ({media.length})
                     </button>
-                    {folders.map((f) => {
+                    {(showAllFolderPills ? folders : folders.slice(0, INITIAL_FOLDER_PILLS)).map((f) => {
                         const isSelected = activeFolder === f.path;
                         return (
                             <button
@@ -627,6 +642,17 @@ export default function MediaLibrary() {
                             </button>
                         );
                     })}
+                    {folders.length > INITIAL_FOLDER_PILLS && (
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => setShowAllFolderPills((prev) => !prev)}
+                        >
+                            {showAllFolderPills
+                                ? "Show Less"
+                                : `Show More (+${folders.length - INITIAL_FOLDER_PILLS} folders)`}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -822,15 +848,15 @@ export default function MediaLibrary() {
 
             {/* Subfolders / Folder Cards Grid (shows top-level folders at root, or direct subfolders inside a folder) */}
             {!loading && visibleFolderCards.length > 0 && (
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-                        gap: 14,
-                        marginBottom: filtered.length > 0 ? 18 : 0,
-                    }}
-                >
-                    {visibleFolderCards.map((fc) => (
+                <div style={{ marginBottom: filtered.length > 0 ? 18 : 0 }}>
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+                            gap: 14,
+                        }}
+                    >
+                        {visibleFolderCards.slice(0, visibleFolderCardsCount).map((fc) => (
                         <div
                             key={fc.path}
                             className="admin-card"
@@ -923,6 +949,33 @@ export default function MediaLibrary() {
                             </div>
                         </div>
                     ))}
+                    </div>
+                    {visibleFolderCards.length > FOLDER_CARDS_STEP && (
+                        <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 14 }}>
+                            {visibleFolderCardsCount < visibleFolderCards.length && (
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={() =>
+                                        setVisibleFolderCardsCount((prev) =>
+                                            Math.min(prev + FOLDER_CARDS_STEP, visibleFolderCards.length)
+                                        )
+                                    }
+                                >
+                                    Show More Folders ({visibleFolderCards.length - visibleFolderCardsCount} remaining)
+                                </button>
+                            )}
+                            {visibleFolderCardsCount > FOLDER_CARDS_STEP && (
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={() => setVisibleFolderCardsCount(FOLDER_CARDS_STEP)}
+                                >
+                                    Show Less
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -948,14 +1001,15 @@ export default function MediaLibrary() {
                     />
                 ) : null
             ) : (
-                <div
-                    style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-                        gap: 14,
-                    }}
-                >
-                    {filtered.map((item) => (
+                <div>
+                    <div
+                        style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+                            gap: 14,
+                        }}
+                    >
+                        {filtered.slice(0, visibleMediaCount).map((item) => (
                         <div key={item.id} className="admin-card" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
                             <div
                                 style={{
@@ -1053,6 +1107,33 @@ export default function MediaLibrary() {
                             </div>
                         </div>
                     ))}
+                    </div>
+                    {filtered.length > MEDIA_ITEMS_STEP && (
+                        <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 16 }}>
+                            {visibleMediaCount < filtered.length && (
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={() =>
+                                        setVisibleMediaCount((prev) =>
+                                            Math.min(prev + MEDIA_ITEMS_STEP, filtered.length)
+                                        )
+                                    }
+                                >
+                                    Show More ({filtered.length - visibleMediaCount} remaining)
+                                </button>
+                            )}
+                            {visibleMediaCount > MEDIA_ITEMS_STEP && (
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={() => setVisibleMediaCount(MEDIA_ITEMS_STEP)}
+                                >
+                                    Show Less
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
 
