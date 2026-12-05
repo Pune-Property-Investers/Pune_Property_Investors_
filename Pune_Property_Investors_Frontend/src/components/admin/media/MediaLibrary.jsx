@@ -522,9 +522,11 @@ export default function MediaLibrary() {
                         <HardDrive size={15} color="#b45309" />
                     </div>
                     <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
-                        {disk?.supported ? `${formatBytes(disk.usedDiskBytes)} / ${formatBytes(disk.totalBytes)}` : (mediaSummary?.totalFormatted || "0 B")}
+                        {disk?.supported && disk?.hasAccountQuota && disk?.totalBytes
+                            ? `${formatBytes(disk.usedDiskBytes)} / ${formatBytes(disk.totalBytes)}`
+                            : formatBytes(disk?.usedDiskBytes ?? mediaSummary?.totalBytes ?? 0)}
                     </div>
-                    {disk?.supported && (
+                    {disk?.supported && disk?.hasAccountQuota && disk?.totalBytes ? (
                         <>
                             <div style={{ height: 6, borderRadius: 999, background: "#e2e8f0", marginTop: 8, overflow: "hidden" }}>
                                 <div style={{ width: `${usedPct}%`, height: "100%", background: usedPct > 85 ? "#ef4444" : "#10b981" }} />
@@ -534,6 +536,11 @@ export default function MediaLibrary() {
                                 {" · "}App media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
                             </div>
                         </>
+                    ) : (
+                        <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 6 }}>
+                            Real disk used ({disk?.actualFileCount ?? mediaSummary?.totalFiles ?? 0} files)
+                            {" · "}DB tracked: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
+                        </div>
                     )}
                 </div>
 
@@ -625,58 +632,58 @@ export default function MediaLibrary() {
                     >
                         <FolderOpen size={13} /> All Folders ({media.length})
                     </button>
-                        {
-                            (showAllFolderPills ? visibleFolderPills : visibleFolderPills.slice(0, INITIAL_FOLDER_PILLS)).map((f) => {
-                                const isSelected = activeFolder === f.path;
-                                const label = activeFolder === "all" ? f.path : f.path.split("/").pop();
-                                const count = f.items?.length || f.fileCount || 0;
-                                return (
-                                    <button
-                                        key={f.path}
-                                        type="button"
-                                        onClick={() => {
-                                            setActiveFolder(f.path);
-                                            setUploadFolder((p) => ({ ...p, folderPath: f.path }));
-                                        }}
-                                        style={{
-                                            display: "inline-flex",
-                                            alignItems: "center",
-                                            gap: 6,
-                                            padding: "6px 12px",
-                                            borderRadius: 8,
-                                            fontSize: "0.82rem",
-                                            fontWeight: isSelected ? 700 : 500,
-                                            cursor: "pointer",
-                                            border: isSelected ? "1.5px solid #d4af37" : "1px solid #cbd5e1",
-                                            background: isSelected ? "#fef3c7" : "#f8fafc",
-                                            color: isSelected ? "#92400e" : "#0f172a",
-                                        }}
-                                    >
-                                        <FolderOpen size={13} color={isSelected ? "#b45309" : "#64748b"} />
-                                        <span>{label}</span>
-                                        <span style={{ fontSize: "0.74rem", opacity: 0.75 }}>({count})</span>
-                                    </button>
-                                );
-                            })
-                        }
-                                { activeFolder !== "all" && visibleFolderPills.length === 0 && (
-                                    <span style={{ fontSize: "0.8rem", color: "#64748b", padding: "6px 8px" }}>
-                                        No subfolders inside &ldquo;{activeFolder}&rdquo;
-                                    </span>
-                                )}
-                        {
-                            visibleFolderPills.length > INITIAL_FOLDER_PILLS && (
+                    {
+                        (showAllFolderPills ? visibleFolderPills : visibleFolderPills.slice(0, INITIAL_FOLDER_PILLS)).map((f) => {
+                            const isSelected = activeFolder === f.path;
+                            const label = activeFolder === "all" ? f.path : f.path.split("/").pop();
+                            const count = f.items?.length || f.fileCount || 0;
+                            return (
                                 <button
+                                    key={f.path}
                                     type="button"
-                                    className="admin-btn admin-btn--outline admin-btn--sm"
-                                    onClick={() => setShowAllFolderPills((prev) => !prev)}
+                                    onClick={() => {
+                                        setActiveFolder(f.path);
+                                        setUploadFolder((p) => ({ ...p, folderPath: f.path }));
+                                    }}
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                        padding: "6px 12px",
+                                        borderRadius: 8,
+                                        fontSize: "0.82rem",
+                                        fontWeight: isSelected ? 700 : 500,
+                                        cursor: "pointer",
+                                        border: isSelected ? "1.5px solid #d4af37" : "1px solid #cbd5e1",
+                                        background: isSelected ? "#fef3c7" : "#f8fafc",
+                                        color: isSelected ? "#92400e" : "#0f172a",
+                                    }}
                                 >
-                                    {showAllFolderPills
-                                        ? "Show Less"
-                                    : `Show More (+${visibleFolderPills.length - INITIAL_FOLDER_PILLS} folders)`}
+                                    <FolderOpen size={13} color={isSelected ? "#b45309" : "#64748b"} />
+                                    <span>{label}</span>
+                                    <span style={{ fontSize: "0.74rem", opacity: 0.75 }}>({count})</span>
                                 </button>
-                            )
-                        }
+                            );
+                        })
+                    }
+                    {activeFolder !== "all" && visibleFolderPills.length === 0 && (
+                        <span style={{ fontSize: "0.8rem", color: "#64748b", padding: "6px 8px" }}>
+                            No subfolders inside &ldquo;{activeFolder}&rdquo;
+                        </span>
+                    )}
+                    {
+                        visibleFolderPills.length > INITIAL_FOLDER_PILLS && (
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                onClick={() => setShowAllFolderPills((prev) => !prev)}
+                            >
+                                {showAllFolderPills
+                                    ? "Show Less"
+                                    : `Show More (+${visibleFolderPills.length - INITIAL_FOLDER_PILLS} folders)`}
+                            </button>
+                        )
+                    }
                 </div>
             </div>
 
