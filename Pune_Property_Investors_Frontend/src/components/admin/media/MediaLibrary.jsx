@@ -87,6 +87,12 @@ export default function MediaLibrary() {
     const [replacingId, setReplacingId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleteFolderTarget, setDeleteFolderTarget] = useState(null);
+    const [customQuotaGb, setCustomQuotaGb] = useState(() => {
+        if (typeof window === "undefined") return "";
+        return window.localStorage.getItem("ppi_hostinger_quota_gb") || "";
+    });
+    const [editingQuota, setEditingQuota] = useState(false);
+    const [quotaInput, setQuotaInput] = useState("");
 
     const loadAll = async () => {
         setLoading(true);
@@ -453,9 +459,16 @@ export default function MediaLibrary() {
 
     const disk = stats?.disk;
     const mediaSummary = stats?.media;
+    const realUsedBytes = disk?.usedDiskBytes ?? mediaSummary?.totalBytes ?? 0;
+    const customQuotaBytes = Number(customQuotaGb) > 0 ? Number(customQuotaGb) * 1024 * 1024 * 1024 : null;
+    const effectiveTotalBytes = disk?.hasAccountQuota && disk?.totalBytes ? disk.totalBytes : customQuotaBytes;
+    const effectiveAvailableBytes =
+        effectiveTotalBytes != null
+            ? Math.max(0, effectiveTotalBytes - realUsedBytes)
+            : null;
     const usedPct =
-        disk?.supported && disk?.totalBytes
-            ? Math.min(100, Math.round((disk.usedDiskBytes / disk.totalBytes) * 100))
+        effectiveTotalBytes
+            ? Math.min(100, Math.round((realUsedBytes / effectiveTotalBytes) * 100))
             : 0;
 
     return (
@@ -518,28 +531,84 @@ export default function MediaLibrary() {
             >
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
-                        <span>HOSTINGER STORAGE</span>
-                        <HardDrive size={15} color="#b45309" />
+                        <span>HOSTINGER STORAGE (AVAILABLE / USED)</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            {!disk?.hasAccountQuota && (
+                                <button
+                                    type="button"
+                                    title="Set your Hostinger plan total storage (GB)"
+                                    onClick={() => {
+                                        setQuotaInput(customQuotaGb || "");
+                                        setEditingQuota((v) => !v);
+                                    }}
+                                    style={{
+                                        border: "1px solid #cbd5e1",
+                                        background: "#f8fafc",
+                                        borderRadius: 6,
+                                        padding: "2px 6px",
+                                        fontSize: "0.68rem",
+                                        color: "#475569",
+                                        cursor: "pointer",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 3,
+                                    }}
+                                >
+                                    <Pencil size={10} /> {effectiveTotalBytes ? "Plan GB" : "Set Plan GB"}
+                                </button>
+                            )}
+                            <HardDrive size={15} color="#b45309" />
+                        </div>
                     </div>
-                    <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
-                        {disk?.supported && disk?.hasAccountQuota && disk?.totalBytes
-                            ? `${formatBytes(disk.usedDiskBytes)} / ${formatBytes(disk.totalBytes)}`
-                            : formatBytes(disk?.usedDiskBytes ?? mediaSummary?.totalBytes ?? 0)}
+                    <div style={{ fontSize: "1.18rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
+                        {effectiveTotalBytes != null
+                            ? `${formatBytes(effectiveAvailableBytes)} / ${formatBytes(realUsedBytes)}`
+                            : formatBytes(realUsedBytes)}
                     </div>
-                    {disk?.supported && disk?.hasAccountQuota && disk?.totalBytes ? (
+                    {editingQuota && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                const clean = String(Number(quotaInput) > 0 ? Number(quotaInput) : "");
+                                setCustomQuotaGb(clean);
+                                if (typeof window !== "undefined") {
+                                    if (clean) window.localStorage.setItem("ppi_hostinger_quota_gb", clean);
+                                    else window.localStorage.removeItem("ppi_hostinger_quota_gb");
+                                }
+                                setEditingQuota(false);
+                            }}
+                            style={{ display: "flex", gap: 6, marginTop: 8, alignItems: "center" }}
+                        >
+                            <input
+                                type="number"
+                                min="1"
+                                step="any"
+                                className="admin-input"
+                                style={{ padding: "4px 8px", fontSize: "0.78rem", height: 30 }}
+                                placeholder="Hostinger Plan GB (e.g. 200)"
+                                value={quotaInput}
+                                onChange={(e) => setQuotaInput(e.target.value)}
+                            />
+                            <button type="submit" className="admin-btn admin-btn--primary admin-btn--sm">
+                                Save
+                            </button>
+                        </form>
+                    )}
+                    {effectiveTotalBytes != null ? (
                         <>
                             <div style={{ height: 6, borderRadius: 999, background: "#e2e8f0", marginTop: 8, overflow: "hidden" }}>
                                 <div style={{ width: `${usedPct}%`, height: "100%", background: usedPct > 85 ? "#ef4444" : "#10b981" }} />
                             </div>
                             <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 6 }}>
-                                Available: <strong style={{ color: "#059669" }}>{formatBytes(disk.availableBytes)}</strong>
-                                {" · "}App media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
+                                Available: <strong style={{ color: "#059669" }}>{formatBytes(effectiveAvailableBytes)}</strong>
+                                {" · "}Total Plan: <strong style={{ color: "#0f172a" }}>{formatBytes(effectiveTotalBytes)}</strong>
+                                {" · "}Media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
                             </div>
                         </>
                     ) : (
                         <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 6 }}>
-                            Real disk used ({disk?.actualFileCount ?? mediaSummary?.totalFiles ?? 0} files)
-                            {" · "}DB tracked: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
+                            Total used ({disk?.actualFileCount ?? mediaSummary?.totalFiles ?? 0} media files)
+                            {" · "}DB media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
                         </div>
                     )}
                 </div>

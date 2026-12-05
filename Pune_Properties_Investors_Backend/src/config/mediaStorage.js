@@ -373,28 +373,51 @@ async function computeDirectoryUsage(dirPath) {
     return { totalBytes, fileCount };
 }
 
-async function getLinuxUserQuota() {
+async function getLinuxWholeAccountUsedBytes(fallbackDir) {
     if (process.platform !== "linux") return null;
+    const normalized = path.resolve(fallbackDir).replace(/\\/g, "/");
+    const hbuildsIdx = normalized.indexOf("/hbuilds/");
+    const targetDir =
+        (process.env.HOME && fs.existsSync(process.env.HOME) ? process.env.HOME : null) ||
+        (hbuildsIdx > 0 ? normalized.slice(0, hbuildsIdx) : path.dirname(fallbackDir));
+
     try {
-        const { stdout } = await execFileAsync("quota", ["-w"], { timeout: 1500 });
-        const lines = String(stdout || "").split(/\r?\n/);
-        for (const line of lines) {
-            const match = line.trim().match(/^\S+\s+(\d+)\*?\s+(\d+)\s+(\d+)/);
-            if (match) {
-                const usedKb = Number(match[1] || 0);
-                const softKb = Number(match[2] || 0);
-                const hardKb = Number(match[3] || 0);
-                const limitKb = softKb > 0 ? softKb : hardKb;
-                if (limitKb > 0) {
-                    return {
-                        usedBytes: usedKb * 1024,
-                        totalBytes: limitKb * 1024,
-                    };
-                }
-            }
+        const { stdout } = await execFileAsync("du", ["-sk", targetDir], { timeout: 2500 });
+        const firstToken = String(stdout || "").trim().split(/\s+/)[0];
+        const kb = Number(firstToken);
+        if (Number.isFinite(kb) && kb > 0) {
+            return kb * 1024;
         }
     } catch {
-        // `quota` command unavailable or restricted in container
+        // `du` unavailable or timed out
+    }
+    return null;
+}
+
+async function getLinuxUserQuota() {
+    if (process.platform !== "linux") return null;
+    for (const args of [["-w"], ["-v"]]) {
+        try {
+            const { stdout } = await execFileAsync("quota", args, { timeout: 1500 });
+            const lines = String(stdout || "").split(/\r?\n/);
+            for (const line of lines) {
+                const match = line.trim().match(/^\S+\s+(\d+)\*?\s+(\d+)\s+(\d+)/);
+                if (match) {
+                    const usedKb = Number(match[1] || 0);
+                    const softKb = Number(match[2] || 0);
+                    const hardKb = Number(match[3] || 0);
+                    const limitKb = softKb > 0 ? softKb : hardKb;
+                    if (limitKb > 0) {
+                        return {
+                            usedBytes: usedKb * 1024,
+                            totalBytes: limitKb * 1024,
+                        };
+                    }
+                }
+            }
+        } catch {
+            // Try next flag
+        }
     }
     return null;
 }
@@ -405,28 +428,30 @@ export async function getDiskStorageStats() {
     const mediaDomain = (process.env.MEDIA_BASE_URL || "").trim() || null;
 
     try {
-        const [mediaDirUsage, originalsUsage, linuxQuota] = await Promise.all([
+        const [mediaDirUsage, originalsUsage, linuxQuota, wholeAccountBytes] = await Promise.all([
             computeDirectoryUsage(MEDIA_STORAGE_DIR),
             fs.existsSync(MEDIA_ORIGINALS_DIR)
                 ? computeDirectoryUsage(MEDIA_ORIGINALS_DIR)
                 : Promise.resolve({ totalBytes: 0, fileCount: 0 }),
             quotaGb > 0 ? Promise.resolve(null) : getLinuxUserQuota(),
+            getLinuxWholeAccountUsedBytes(MEDIA_STORAGE_DIR),
         ]);
 
         const actualMediaDirBytes = mediaDirUsage.totalBytes;
         const originalsBytes = originalsUsage.totalBytes;
         const appRealUsedBytes = actualMediaDirBytes + originalsBytes;
+        const totalUsedBytes = wholeAccountBytes != null ? Math.max(wholeAccountBytes, appRealUsedBytes) : appRealUsedBytes;
 
         if (quotaGb > 0) {
             const totalBytes = quotaGb * 1024 * 1024 * 1024;
-            const availableBytes = Math.max(0, totalBytes - appRealUsedBytes);
+            const availableBytes = Math.max(0, totalBytes - totalUsedBytes);
             return {
                 supported: true,
                 hasAccountQuota: true,
                 source: "quota_env",
                 totalBytes,
                 availableBytes,
-                usedDiskBytes: appRealUsedBytes,
+                usedDiskBytes: totalUsedBytes,
                 actualMediaDirBytes,
                 originalsBytes,
                 actualFileCount: mediaDirUsage.fileCount,
@@ -455,10 +480,10 @@ export async function getDiskStorageStats() {
         return {
             supported: true,
             hasAccountQuota: false,
-            source: "real_dir_scan",
+            source: wholeAccountBytes != null ? "du_account_scan" : "real_dir_scan",
             totalBytes: null,
             availableBytes: null,
-            usedDiskBytes: appRealUsedBytes,
+            usedDiskBytes: totalUsedBytes,
             actualMediaDirBytes,
             originalsBytes,
             actualFileCount: mediaDirUsage.fileCount,
