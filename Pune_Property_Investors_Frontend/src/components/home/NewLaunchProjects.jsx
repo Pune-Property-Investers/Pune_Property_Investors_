@@ -66,7 +66,7 @@ export function NewLaunchProjectCard({
                         <img
                             key={iIdx}
                             src={imgUrl}
-                            {...responsiveMedia(imgUrl, "(max-width: 800px) 100vw, 65vw")}
+                            {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
                             alt={`${project.title || project.name} photo ${iIdx + 1}`}
                             className={`new-launch-project-card__img ${
                                 iIdx === (imgIdx % safeImages.length)

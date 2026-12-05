@@ -193,7 +193,8 @@
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
+    /* Position the initial snap without a compositor scroll during first paint. */
+    scroll-behavior: auto;
     scroll-snap-type: x proximity;
     overscroll-behavior-x: contain;
     touch-action: pan-x;
@@ -208,6 +209,10 @@
 
 .hero-oyo-tabs::-webkit-scrollbar {
     display: none;
+}
+
+.hero-oyo-tabs:is(:hover, :active, :focus-within) {
+    scroll-behavior: smooth;
 }
 
 .hero-oyo-tab {

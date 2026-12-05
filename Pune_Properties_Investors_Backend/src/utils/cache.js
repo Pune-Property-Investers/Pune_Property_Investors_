@@ -37,13 +37,13 @@ export const cache = {
         const promise = Promise.resolve()
             .then(fetcher)
             .then((result) => {
-                if (result !== null && result !== undefined) {
+                if (inFlight.get(key) === promise && result !== null && result !== undefined) {
                     this.set(key, result, ttlMs);
                 }
                 return result;
             })
             .finally(() => {
-                inFlight.delete(key);
+                if (inFlight.get(key) === promise) inFlight.delete(key);
             });
 
         inFlight.set(key, promise);
@@ -53,12 +53,16 @@ export const cache = {
     invalidate(keyOrPrefix) {
         if (!keyOrPrefix) {
             store.clear();
+            inFlight.clear();
             return;
         }
         for (const key of store.keys()) {
             if (key === keyOrPrefix || key.startsWith(keyOrPrefix)) {
                 store.delete(key);
             }
+        }
+        for (const key of inFlight.keys()) {
+            if (key.startsWith(keyOrPrefix)) inFlight.delete(key);
         }
     },
 

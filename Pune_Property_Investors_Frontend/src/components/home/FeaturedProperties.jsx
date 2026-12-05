@@ -311,7 +311,7 @@ function SiteImageSlideshow({ images = [], projectName = "Project" }) {
                         <img
                             key={idx}
                             src={url}
-                            {...responsiveMedia(url, "(max-width: 800px) 100vw, 40vw")}
+                            {...responsiveMedia(url, "auto, (max-width: 480px) clamp(160px, 44vw, 188px), (max-width: 768px) 178px, clamp(145px, 26vw, 280px)")}
                             alt={`${projectName} - ${label}`}
                             className="pune-gallery-slide-img"
                             loading="lazy"

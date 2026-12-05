@@ -128,7 +128,7 @@ function Footer() {
                     <div className="footer-company">
                         <Link href="/" className="footer-brand">
                             <Image
-                                src={`${basePath}/images/logo.png`}
+                                src={`${basePath}/images/logo.webp`}
                                 alt="Pune Property Investor logo"
                                 className="footer-brand__logo"
                                 width={52}
