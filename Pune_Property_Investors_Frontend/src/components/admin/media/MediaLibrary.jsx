@@ -112,6 +112,7 @@ export default function MediaLibrary() {
 
     useEffect(() => {
         setVisibleFolderCardsCount(FOLDER_CARDS_STEP);
+        setShowAllFolderPills(false);
     }, [activeFolder, search]);
 
     useEffect(() => {
@@ -290,6 +291,16 @@ export default function MediaLibrary() {
             (fc) => fc.path.startsWith(prefix) && !fc.path.slice(prefix.length).includes("/")
         );
     }, [folderCards, activeFolder, search]);
+
+    const visibleFolderPills = useMemo(() => {
+        if (activeFolder === "all") {
+            return folderCards.filter((fc) => !fc.path.includes("/"));
+        }
+        const prefix = `${activeFolder}/`;
+        return folderCards.filter(
+            (fc) => fc.path.startsWith(prefix) && !fc.path.slice(prefix.length).includes("/")
+        );
+    }, [folderCards, activeFolder]);
 
     const openRenameModal = (item) => {
         setEditTarget(item);
@@ -570,7 +581,9 @@ export default function MediaLibrary() {
             <div className="admin-card" style={{ marginBottom: 14, padding: "14px 16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                     <span style={{ fontSize: "0.78rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8, color: "#475569" }}>
-                        Folders ({folders.length}) — Click a folder to view &amp; upload images into it
+                        {activeFolder === "all"
+                            ? `Root Folders (${visibleFolderPills.length})`
+                            : `Subfolders in "${activeFolder}" (${visibleFolderPills.length})`} — Click a folder to view &amp; upload images into it
                     </span>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         <button
@@ -612,8 +625,10 @@ export default function MediaLibrary() {
                     >
                         <FolderOpen size={13} /> All Folders ({media.length})
                     </button>
-                    {(showAllFolderPills ? folders : folders.slice(0, INITIAL_FOLDER_PILLS)).map((f) => {
+                    {(showAllFolderPills ? visibleFolderPills : visibleFolderPills.slice(0, INITIAL_FOLDER_PILLS)).map((f) => {
                         const isSelected = activeFolder === f.path;
+                        const label = activeFolder === "all" ? f.path : f.path.split("/").pop();
+                        const count = f.items?.length || f.fileCount || 0;
                         return (
                             <button
                                 key={f.path}
@@ -637,12 +652,17 @@ export default function MediaLibrary() {
                                 }}
                             >
                                 <FolderOpen size={13} color={isSelected ? "#b45309" : "#64748b"} />
-                                <span>{f.path}</span>
-                                <span style={{ fontSize: "0.74rem", opacity: 0.75 }}>({f.fileCount})</span>
+                                <span>{label}</span>
+                                <span style={{ fontSize: "0.74rem", opacity: 0.75 }}>({count})</span>
                             </button>
                         );
                     })}
-                    {folders.length > INITIAL_FOLDER_PILLS && (
+                    {activeFolder !== "all" && visibleFolderPills.length === 0 && (
+                        <span style={{ fontSize: "0.8rem", color: "#64748b", padding: "6px 8px" }}>
+                            No subfolders inside &ldquo;{activeFolder}&rdquo;
+                        </span>
+                    )}
+                    {visibleFolderPills.length > INITIAL_FOLDER_PILLS && (
                         <button
                             type="button"
                             className="admin-btn admin-btn--outline admin-btn--sm"
@@ -650,7 +670,7 @@ export default function MediaLibrary() {
                         >
                             {showAllFolderPills
                                 ? "Show Less"
-                                : `Show More (+${folders.length - INITIAL_FOLDER_PILLS} folders)`}
+                                : `Show More (+${visibleFolderPills.length - INITIAL_FOLDER_PILLS} folders)`}
                         </button>
                     )}
                 </div>
@@ -857,98 +877,98 @@ export default function MediaLibrary() {
                         }}
                     >
                         {visibleFolderCards.slice(0, visibleFolderCardsCount).map((fc) => (
-                        <div
-                            key={fc.path}
-                            className="admin-card"
-                            onClick={() => {
-                                setActiveFolder(fc.path);
-                                setUploadFolder((p) => ({ ...p, folderPath: fc.path }));
-                            }}
-                            style={{
-                                overflow: "hidden",
-                                display: "flex",
-                                flexDirection: "column",
-                                cursor: "pointer",
-                                transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                            }}
-                        >
                             <div
+                                key={fc.path}
+                                className="admin-card"
+                                onClick={() => {
+                                    setActiveFolder(fc.path);
+                                    setUploadFolder((p) => ({ ...p, folderPath: fc.path }));
+                                }}
                                 style={{
-                                    height: 150,
-                                    background: "#f1f5f9",
-                                    position: "relative",
-                                    padding: fc.previewImages.length > 0 ? 6 : 0,
-                                    display: fc.previewImages.length > 0 ? "grid" : "flex",
-                                    gridTemplateColumns: fc.previewImages.length > 1 ? "1fr 1fr" : "1fr",
-                                    gridTemplateRows: fc.previewImages.length > 2 ? "1fr 1fr" : "1fr",
-                                    gap: 4,
-                                    alignItems: "center",
-                                    justifyContent: "center",
+                                    overflow: "hidden",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    cursor: "pointer",
+                                    transition: "transform 0.15s ease, box-shadow 0.15s ease",
                                 }}
                             >
-                                {fc.previewImages.length > 0 ? (
-                                    fc.previewImages.map((img) => (
-                                        <img
-                                            key={img.id}
-                                            src={resolveAssetUrl(img.url)}
-                                            alt={img.name}
-                                            loading="lazy"
-                                            style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
-                                        />
-                                    ))
-                                ) : (
-                                    <div style={{ textAlign: "center", color: "#94a3b8" }}>
-                                        <FolderOpen size={40} color="#d4af37" />
-                                        <div style={{ fontSize: 11, marginTop: 4, color: "#64748b" }}>Empty folder — click to upload</div>
-                                    </div>
-                                )}
-                                <span
+                                <div
                                     style={{
-                                        position: "absolute",
-                                        top: 8,
-                                        left: 8,
-                                        padding: "2px 8px",
-                                        borderRadius: 6,
-                                        fontSize: 10,
-                                        fontWeight: 700,
-                                        background: "rgba(15, 23, 42, 0.82)",
-                                        color: "#f8fafc",
+                                        height: 150,
+                                        background: "#f1f5f9",
+                                        position: "relative",
+                                        padding: fc.previewImages.length > 0 ? 6 : 0,
+                                        display: fc.previewImages.length > 0 ? "grid" : "flex",
+                                        gridTemplateColumns: fc.previewImages.length > 1 ? "1fr 1fr" : "1fr",
+                                        gridTemplateRows: fc.previewImages.length > 2 ? "1fr 1fr" : "1fr",
+                                        gap: 4,
+                                        alignItems: "center",
+                                        justifyContent: "center",
                                     }}
                                 >
-                                    FOLDER · {fc.items.length || fc.fileCount}
-                                </span>
-                            </div>
-
-                            <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 4 }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: "0.92rem", color: "#0f172a" }}>
-                                    <FolderOpen size={15} color="#b45309" />
-                                    <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fc.path}</span>
-                                </div>
-                                <div style={{ fontSize: "0.73rem", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                    /media/{fc.path}/
-                                </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
-                                    <span style={{ fontSize: "0.75rem", color: "#92400e", fontWeight: 600 }}>
-                                        Open Folder ({fc.items.length || fc.fileCount} files) →
-                                    </span>
-                                    <button
-                                        type="button"
-                                        className="admin-btn admin-btn--danger admin-btn--sm"
-                                        title={`Delete folder "${fc.path}"`}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setDeleteFolderTarget({
-                                                path: fc.path,
-                                                fileCount: fc.items.length || fc.fileCount,
-                                            });
+                                    {fc.previewImages.length > 0 ? (
+                                        fc.previewImages.map((img) => (
+                                            <img
+                                                key={img.id}
+                                                src={resolveAssetUrl(img.url)}
+                                                alt={img.name}
+                                                loading="lazy"
+                                                style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }}
+                                            />
+                                        ))
+                                    ) : (
+                                        <div style={{ textAlign: "center", color: "#94a3b8" }}>
+                                            <FolderOpen size={40} color="#d4af37" />
+                                            <div style={{ fontSize: 11, marginTop: 4, color: "#64748b" }}>Empty folder — click to upload</div>
+                                        </div>
+                                    )}
+                                    <span
+                                        style={{
+                                            position: "absolute",
+                                            top: 8,
+                                            left: 8,
+                                            padding: "2px 8px",
+                                            borderRadius: 6,
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            background: "rgba(15, 23, 42, 0.82)",
+                                            color: "#f8fafc",
                                         }}
                                     >
-                                        <Trash2 size={12} />
-                                    </button>
+                                        FOLDER · {fc.items.length || fc.fileCount}
+                                    </span>
+                                </div>
+
+                                <div style={{ padding: 12, display: "flex", flexDirection: "column", gap: 4 }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, fontSize: "0.92rem", color: "#0f172a" }}>
+                                        <FolderOpen size={15} color="#b45309" />
+                                        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{fc.path}</span>
+                                    </div>
+                                    <div style={{ fontSize: "0.73rem", color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                        /media/{fc.path}/
+                                    </div>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4 }}>
+                                        <span style={{ fontSize: "0.75rem", color: "#92400e", fontWeight: 600 }}>
+                                            Open Folder ({fc.items.length || fc.fileCount} files) →
+                                        </span>
+                                        <button
+                                            type="button"
+                                            className="admin-btn admin-btn--danger admin-btn--sm"
+                                            title={`Delete folder "${fc.path}"`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setDeleteFolderTarget({
+                                                    path: fc.path,
+                                                    fileCount: fc.items.length || fc.fileCount,
+                                                });
+                                            }}
+                                        >
+                                            <Trash2 size={12} />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
                     </div>
                     {visibleFolderCards.length > FOLDER_CARDS_STEP && (
                         <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 14 }}>
@@ -1010,103 +1030,103 @@ export default function MediaLibrary() {
                         }}
                     >
                         {filtered.slice(0, visibleMediaCount).map((item) => (
-                        <div key={item.id} className="admin-card" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
-                            <div
-                                style={{
-                                    height: 150,
-                                    background: "#0f172a",
-                                    position: "relative",
-                                    display: "grid",
-                                    placeItems: "center",
-                                    cursor: "pointer",
-                                }}
-                                onClick={() => setPreviewItem(item)}
-                            >
-                                {item.type === "image" ? (
-                                    <img
-                                        src={resolveAssetUrl(item.url)}
-                                        alt={item.name}
-                                        loading="lazy"
-                                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                    />
-                                ) : item.type === "video" ? (
-                                    <div style={{ textAlign: "center", color: "#cbd5e1" }}>
-                                        <Film size={32} color="#a78bfa" />
-                                        <div style={{ fontSize: 11, marginTop: 4 }}>Click to Preview Video</div>
-                                    </div>
-                                ) : (
-                                    <div style={{ textAlign: "center", color: "#cbd5e1" }}>
-                                        <FileText size={32} color="#fbbf24" />
-                                        <div style={{ fontSize: 11, marginTop: 4 }}>PDF Document</div>
-                                    </div>
-                                )}
-                                <span
-                                    style={{
-                                        position: "absolute",
-                                        top: 8,
-                                        left: 8,
-                                        padding: "2px 8px",
-                                        borderRadius: 6,
-                                        fontSize: 10,
-                                        fontWeight: 700,
-                                        textTransform: "uppercase",
-                                        background: "rgba(15, 23, 42, 0.8)",
-                                        color: "#f8fafc",
-                                    }}
-                                >
-                                    {item.type}
-                                </span>
-                            </div>
-
-                            <div style={{ padding: 12, flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
-                                <div style={{ fontWeight: 600, fontSize: "0.86rem", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                    {item.name}
-                                </div>
-                                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.74rem", color: "#64748b" }}>
-                                    <FolderOpen size={12} /> {item.folderPath || "general/common"}
-                                </div>
-                                <div style={{ fontSize: "0.74rem", color: "#64748b", display: "flex", justifyContent: "space-between" }}>
-                                    <span>{item.size}</span>
-                                    <span>{item.width && item.height ? `${item.width}×${item.height}` : ""}</span>
-                                </div>
+                            <div key={item.id} className="admin-card" style={{ overflow: "hidden", display: "flex", flexDirection: "column" }}>
                                 <div
-                                    title={item.url}
                                     style={{
-                                        fontSize: "0.7rem",
-                                        color: "#475569",
-                                        background: "#f8fafc",
-                                        border: "1px solid #e2e8f0",
-                                        borderRadius: 6,
-                                        padding: "4px 6px",
-                                        whiteSpace: "nowrap",
-                                        overflow: "hidden",
-                                        textOverflow: "ellipsis",
-                                        fontFamily: "monospace",
+                                        height: 150,
+                                        background: "#0f172a",
+                                        position: "relative",
+                                        display: "grid",
+                                        placeItems: "center",
+                                        cursor: "pointer",
                                     }}
+                                    onClick={() => setPreviewItem(item)}
                                 >
-                                    {item.url}
+                                    {item.type === "image" ? (
+                                        <img
+                                            src={resolveAssetUrl(item.url)}
+                                            alt={item.name}
+                                            loading="lazy"
+                                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                        />
+                                    ) : item.type === "video" ? (
+                                        <div style={{ textAlign: "center", color: "#cbd5e1" }}>
+                                            <Film size={32} color="#a78bfa" />
+                                            <div style={{ fontSize: 11, marginTop: 4 }}>Click to Preview Video</div>
+                                        </div>
+                                    ) : (
+                                        <div style={{ textAlign: "center", color: "#cbd5e1" }}>
+                                            <FileText size={32} color="#fbbf24" />
+                                            <div style={{ fontSize: 11, marginTop: 4 }}>PDF Document</div>
+                                        </div>
+                                    )}
+                                    <span
+                                        style={{
+                                            position: "absolute",
+                                            top: 8,
+                                            left: 8,
+                                            padding: "2px 8px",
+                                            borderRadius: 6,
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            textTransform: "uppercase",
+                                            background: "rgba(15, 23, 42, 0.8)",
+                                            color: "#f8fafc",
+                                        }}
+                                    >
+                                        {item.type}
+                                    </span>
                                 </div>
 
-                                <div style={{ display: "flex", gap: 6, marginTop: "auto", paddingTop: 8, flexWrap: "wrap" }}>
-                                    <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => setPreviewItem(item)} title="Preview">
-                                        <Eye size={12} />
-                                    </button>
-                                    <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => handleCopyUrl(item.url)} title="Copy HTTPS URL">
-                                        <Copy size={12} /> Copy
-                                    </button>
-                                    <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => openRenameModal(item)} title="Rename / Move">
-                                        <Pencil size={12} />
-                                    </button>
-                                    <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => handleTriggerReplace(item)} title="Replace File">
-                                        <RefreshCw size={12} />
-                                    </button>
-                                    <button type="button" className="admin-btn admin-btn--danger admin-btn--sm" onClick={() => setDeleteTarget(item)} title="Delete">
-                                        <Trash2 size={12} />
-                                    </button>
+                                <div style={{ padding: 12, flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+                                    <div style={{ fontWeight: 600, fontSize: "0.86rem", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                        {item.name}
+                                    </div>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "0.74rem", color: "#64748b" }}>
+                                        <FolderOpen size={12} /> {item.folderPath || "general/common"}
+                                    </div>
+                                    <div style={{ fontSize: "0.74rem", color: "#64748b", display: "flex", justifyContent: "space-between" }}>
+                                        <span>{item.size}</span>
+                                        <span>{item.width && item.height ? `${item.width}×${item.height}` : ""}</span>
+                                    </div>
+                                    <div
+                                        title={item.url}
+                                        style={{
+                                            fontSize: "0.7rem",
+                                            color: "#475569",
+                                            background: "#f8fafc",
+                                            border: "1px solid #e2e8f0",
+                                            borderRadius: 6,
+                                            padding: "4px 6px",
+                                            whiteSpace: "nowrap",
+                                            overflow: "hidden",
+                                            textOverflow: "ellipsis",
+                                            fontFamily: "monospace",
+                                        }}
+                                    >
+                                        {item.url}
+                                    </div>
+
+                                    <div style={{ display: "flex", gap: 6, marginTop: "auto", paddingTop: 8, flexWrap: "wrap" }}>
+                                        <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => setPreviewItem(item)} title="Preview">
+                                            <Eye size={12} />
+                                        </button>
+                                        <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => handleCopyUrl(item.url)} title="Copy HTTPS URL">
+                                            <Copy size={12} /> Copy
+                                        </button>
+                                        <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => openRenameModal(item)} title="Rename / Move">
+                                            <Pencil size={12} />
+                                        </button>
+                                        <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => handleTriggerReplace(item)} title="Replace File">
+                                            <RefreshCw size={12} />
+                                        </button>
+                                        <button type="button" className="admin-btn admin-btn--danger admin-btn--sm" onClick={() => setDeleteTarget(item)} title="Delete">
+                                            <Trash2 size={12} />
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
                     </div>
                     {filtered.length > MEDIA_ITEMS_STEP && (
                         <div style={{ display: "flex", justifyContent: "center", gap: 10, marginTop: 16 }}>
