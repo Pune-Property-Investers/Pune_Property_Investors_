@@ -27,135 +27,135 @@ export const connectDB = async () => {
     }
 
     connectPromise = (async () => {
-    const nodeEnv = (process.env.NODE_ENV || "development").trim();
-    const useInMemory = process.env.USE_IN_MEMORY_DB === "true";
+        const nodeEnv = (process.env.NODE_ENV || "development").trim();
+        const useInMemory = process.env.USE_IN_MEMORY_DB === "true";
 
-    if (useInMemory && (nodeEnv === "development" || nodeEnv === "test")) {
-        console.log(`ℹ️ USE_IN_MEMORY_DB=true in ${nodeEnv} mode. Running with in-memory adapter.`);
-        isConnected = false;
-        return null;
-    }
-
-    const databaseUrl = (process.env.DATABASE_URL || "").trim();
-    const mysqlHost = (process.env.MYSQL_HOST || "").trim();
-    const mysqlUser = (process.env.MYSQL_USER || "").trim();
-    const mysqlPassword = process.env.MYSQL_PASSWORD !== undefined ? String(process.env.MYSQL_PASSWORD) : "";
-    const mysqlDatabase = (process.env.MYSQL_DATABASE || "").trim();
-    const mysqlPort = Number((process.env.MYSQL_PORT || "3306").trim()) || 3306;
-    const mysqlSsl = (process.env.MYSQL_SSL || "false").trim().toLowerCase() === "true";
-
-    if (!databaseUrl && (!mysqlHost || !mysqlUser || !mysqlDatabase)) {
-        const missing = [];
-        if (!mysqlHost) missing.push("MYSQL_HOST");
-        if (!mysqlUser) missing.push("MYSQL_USER");
-        if (!mysqlDatabase) missing.push("MYSQL_DATABASE");
-        throw new Error(
-            `MySQL configuration missing required variables (${missing.join(", ")}). ` +
-            `Set them in Pune_Properties_Investors_Backend/.env or set USE_IN_MEMORY_DB=true in development/test.`
-        );
-    }
-
-    const config = databaseUrl
-        ? { uri: databaseUrl }
-        : {
-              host: mysqlHost,
-              user: mysqlUser,
-              password: mysqlPassword,
-              database: mysqlDatabase,
-              port: mysqlPort,
-              ssl: mysqlSsl ? { rejectUnauthorized: true } : undefined,
-              waitForConnections: true,
-              connectionLimit: 10,
-              queueLimit: 0
-          };
-
-    try {
-        const {
-            DATABASE_URL,
-            MYSQL_HOST = "localhost",
-            MYSQL_USER = "root",
-            MYSQL_PASSWORD = "",
-            MYSQL_DATABASE = "ppi_real_estate",
-            MYSQL_PORT = 3306,
-            MYSQL_SSL = "false",
-            MYSQL_POOL_LIMIT = "20"
-        } = process.env;
-
-        const poolOptions = {
-            waitForConnections: true,
-            connectionLimit: Math.max(5, Math.min(50, Number(MYSQL_POOL_LIMIT) || 20)),
-            maxIdle: 10,
-            idleTimeout: 60000,
-            queueLimit: 100,
-            connectTimeout: 5000,
-            enableKeepAlive: true,
-            keepAliveInitialDelay: 10000
-        };
-
-        // Configuration object
-        const mergedConfig = DATABASE_URL
-            ? {
-                  uri: DATABASE_URL,
-                  ...poolOptions
-              }
-            : {
-                  host: MYSQL_HOST,
-                  user: MYSQL_USER,
-                  password: MYSQL_PASSWORD,
-                  database: MYSQL_DATABASE,
-                  port: Number(MYSQL_PORT),
-                  ssl: MYSQL_SSL === "true" ? { rejectUnauthorized: true } : undefined,
-                  ...poolOptions
-              };
-
-        // If no credentials or connection string provided in production, warn
-        if (!DATABASE_URL && !process.env.MYSQL_DATABASE && !process.env.MYSQL_HOST) {
-            console.log("ℹ️ MySQL credentials not configured in .env. Running with in-memory adapter fallback.");
+        if (useInMemory && (nodeEnv === "development" || nodeEnv === "test")) {
+            console.log(`ℹ️ USE_IN_MEMORY_DB=true in ${nodeEnv} mode. Running with in-memory adapter.`);
+            isConnected = false;
             return null;
         }
 
-        if (!pool) {
-            pool = mysql.createPool(mergedConfig);
-            pool.on("error", (err) => {
-                console.error("⚠️ MySQL Pool error:", err.code || err.message);
-                if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
-                    isConnected = false;
-                }
-            });
+        const databaseUrl = (process.env.DATABASE_URL || "").trim();
+        const mysqlHost = (process.env.MYSQL_HOST || "").trim();
+        const mysqlUser = (process.env.MYSQL_USER || "").trim();
+        const mysqlPassword = process.env.MYSQL_PASSWORD !== undefined ? String(process.env.MYSQL_PASSWORD) : "";
+        const mysqlDatabase = (process.env.MYSQL_DATABASE || "").trim();
+        const mysqlPort = Number((process.env.MYSQL_PORT || "3306").trim()) || 3306;
+        const mysqlSsl = (process.env.MYSQL_SSL || "false").trim().toLowerCase() === "true";
+
+        if (!databaseUrl && (!mysqlHost || !mysqlUser || !mysqlDatabase)) {
+            const missing = [];
+            if (!mysqlHost) missing.push("MYSQL_HOST");
+            if (!mysqlUser) missing.push("MYSQL_USER");
+            if (!mysqlDatabase) missing.push("MYSQL_DATABASE");
+            throw new Error(
+                `MySQL configuration missing required variables (${missing.join(", ")}). ` +
+                `Set them in Pune_Properties_Investors_Backend/.env or set USE_IN_MEMORY_DB=true in development/test.`
+            );
         }
 
-        const connection = await pool.getConnection();
+        const config = databaseUrl
+            ? { uri: databaseUrl }
+            : {
+                host: mysqlHost,
+                user: mysqlUser,
+                password: mysqlPassword,
+                database: mysqlDatabase,
+                port: mysqlPort,
+                ssl: mysqlSsl ? { rejectUnauthorized: true } : undefined,
+                waitForConnections: true,
+                connectionLimit: 10,
+                queueLimit: 0
+            };
+
         try {
-            const [dbRows] = await connection.query("SELECT DATABASE() AS db");
-            const [tableRows] = await connection.query("SHOW TABLES");
-            const activeDb = dbRows?.[0]?.db || process.env.MYSQL_DATABASE || "unknown";
-            console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
-            isConnected = true;
-        } finally {
-            connection.release();
-        }
+            const {
+                DATABASE_URL,
+                MYSQL_HOST = "localhost",
+                MYSQL_USER = "root",
+                MYSQL_PASSWORD = "",
+                MYSQL_DATABASE = "ppi_real_estate",
+                MYSQL_PORT = 3306,
+                MYSQL_SSL = "false",
+                MYSQL_POOL_LIMIT = "20"
+            } = process.env;
 
-        // Auto-run schema migrations once per process lifetime
-        if (!schemaInitialized) {
-            await initializeSchema();
-            schemaInitialized = true;
-        }
+            const poolOptions = {
+                waitForConnections: true,
+                connectionLimit: Math.max(5, Math.min(50, Number(MYSQL_POOL_LIMIT) || 20)),
+                maxIdle: 10,
+                idleTimeout: 60000,
+                queueLimit: 100,
+                connectTimeout: 5000,
+                enableKeepAlive: true,
+                keepAliveInitialDelay: 10000
+            };
 
-        return pool;
-    } catch (error) {
-        isConnected = false;
-        if (pool) {
+            // Configuration object
+            const mergedConfig = DATABASE_URL
+                ? {
+                    uri: DATABASE_URL,
+                    ...poolOptions
+                }
+                : {
+                    host: MYSQL_HOST,
+                    user: MYSQL_USER,
+                    password: MYSQL_PASSWORD,
+                    database: MYSQL_DATABASE,
+                    port: Number(MYSQL_PORT),
+                    ssl: MYSQL_SSL === "true" ? { rejectUnauthorized: true } : undefined,
+                    ...poolOptions
+                };
+
+            // If no credentials or connection string provided in production, warn
+            if (!DATABASE_URL && !process.env.MYSQL_DATABASE && !process.env.MYSQL_HOST) {
+                console.log("ℹ️ MySQL credentials not configured in .env. Running with in-memory adapter fallback.");
+                return null;
+            }
+
+            if (!pool) {
+                pool = mysql.createPool(mergedConfig);
+                pool.on("error", (err) => {
+                    console.error("⚠️ MySQL Pool error:", err.code || err.message);
+                    if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
+                        isConnected = false;
+                    }
+                });
+            }
+
+            const connection = await pool.getConnection();
             try {
-                await pool.end();
-            } catch (_) {}
-            pool = null;
+                const [dbRows] = await connection.query("SELECT DATABASE() AS db");
+                const [tableRows] = await connection.query("SHOW TABLES");
+                const activeDb = dbRows?.[0]?.db || process.env.MYSQL_DATABASE || "unknown";
+                console.log(`✅ MySQL Database connected successfully! (database: ${activeDb}, tables: ${tableRows.length})`);
+                isConnected = true;
+            } finally {
+                connection.release();
+            }
+
+            // Auto-run schema migrations once per process lifetime
+            if (!schemaInitialized) {
+                await initializeSchema();
+                schemaInitialized = true;
+            }
+
+            return pool;
+        } catch (error) {
+            isConnected = false;
+            if (pool) {
+                try {
+                    await pool.end();
+                } catch (_) { }
+                pool = null;
+            }
+            const safeError = sanitizeDbError(error);
+            console.error(`❌ MySQL connection failed: ${safeError}`);
+            throw new Error(`MySQL connection failed: ${safeError}`);
+        } finally {
+            connectPromise = null;
         }
-        const safeError = sanitizeDbError(error);
-        console.error(`❌ MySQL connection failed: ${safeError}`);
-        throw new Error(`MySQL connection failed: ${safeError}`);
-    } finally {
-        connectPromise = null;
-    }
     })();
 
     return connectPromise;
@@ -311,7 +311,7 @@ async function initializeSchema() {
         // Upgrade legacy enum type column to VARCHAR(50) if necessary
         try {
             await pool.execute(`ALTER TABLE enquiries MODIFY COLUMN type VARCHAR(50) DEFAULT 'contact';`);
-        } catch (_) {}
+        } catch (_) { }
 
         // 4. Floor Plans Table
         await pool.execute(`
@@ -416,13 +416,13 @@ async function initializeSchema() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN is_active BOOLEAN DEFAULT TRUE;`); } catch (_) {}
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN display_order INT DEFAULT 0;`); } catch (_) {}
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN phone VARCHAR(50) NULL;`); } catch (_) {}
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN email VARCHAR(191) NULL;`); } catch (_) {}
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN experience_years INT DEFAULT 5;`); } catch (_) {}
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN total_projects INT DEFAULT 5;`); } catch (_) {}
-        try { await pool.execute(`ALTER TABLE developers ADD COLUMN slug VARCHAR(191);`); } catch (_) {}
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN is_active BOOLEAN DEFAULT TRUE;`); } catch (_) { }
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN display_order INT DEFAULT 0;`); } catch (_) { }
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN phone VARCHAR(50) NULL;`); } catch (_) { }
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN email VARCHAR(191) NULL;`); } catch (_) { }
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN experience_years INT DEFAULT 5;`); } catch (_) { }
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN total_projects INT DEFAULT 5;`); } catch (_) { }
+        try { await pool.execute(`ALTER TABLE developers ADD COLUMN slug VARCHAR(191);`); } catch (_) { }
 
         // 10. Articles Table
         await pool.execute(`
@@ -837,7 +837,7 @@ async function initializeSchema() {
             "ALTER TABLE featured_projects ADD COLUMN logo_size INT DEFAULT 100",
             "ALTER TABLE featured_properties ADD COLUMN whatsapp_number VARCHAR(30) DEFAULT ''",
             "ALTER TABLE localities ADD COLUMN image_urls JSON NULL",
-            "ALTER TABLE new_launch_projects ADD COLUMN developer_logo_size INT DEFAULT 100",
+            "ALTER TABLE new_launch_projects ADD COLUMN developer_logo_size INT DEFAULT 125",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",

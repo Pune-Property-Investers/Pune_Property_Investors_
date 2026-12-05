@@ -25,7 +25,7 @@ function mapRowToNewLaunch(row) {
         title: row.name,
         developer: row.developer,
         developerLogo: row.developer_logo || "",
-        developerLogoSize: Number(row.developer_logo_size) || 100,
+        developerLogoSize: Number(row.developer_logo_size) || 125,
         location: row.location,
         areaLocality: row.area_locality || "",
         type: row.property_type || "Luxury Residences",
@@ -99,8 +99,8 @@ export const NewLaunchProjectModel = {
 
         const parsedLogoSize = Number(payload.developerLogoSize ?? payload.developer_logo_size);
         const safeLogoSize = Number.isFinite(parsedLogoSize)
-            ? Math.min(180, Math.max(50, Math.round(parsedLogoSize)))
-            : 100;
+            ? Math.min(250, Math.max(50, Math.round(parsedLogoSize)))
+            : 125;
 
         const res = await query(
             `INSERT INTO new_launch_projects (
@@ -145,7 +145,7 @@ export const NewLaunchProjectModel = {
         const rawLogoSize = payload.developerLogoSize ?? payload.developer_logo_size;
         const safeLogoSize =
             rawLogoSize !== undefined && rawLogoSize !== null && rawLogoSize !== ""
-                ? Math.min(180, Math.max(50, Math.round(Number(rawLogoSize) || 100)))
+                ? Math.min(250, Math.max(50, Math.round(Number(rawLogoSize) || 125)))
                 : null;
 
         await query(

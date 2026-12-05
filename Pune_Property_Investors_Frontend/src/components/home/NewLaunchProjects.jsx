@@ -60,10 +60,10 @@ export function NewLaunchProjectCard({
     const resolvedDevLogo = isImageLogo
         ? normalizeNewLaunchUrl(candidateLogo)
         : normalizeNewLaunchUrl(developerLogo);
-    const rawLogoSize = Number(developerLogoSize ?? project.developerLogoSize ?? 100);
+    const rawLogoSize = Number(developerLogoSize ?? project.developerLogoSize ?? 125);
     const safeLogoPct = Number.isFinite(rawLogoSize)
-        ? Math.min(180, Math.max(50, rawLogoSize))
-        : 100;
+        ?Math.min(250, Math.max(50, rawLogoSize))
+        : 125;
     const logoScale = safeLogoPct / 100;
 
     return (
@@ -81,8 +81,8 @@ export function NewLaunchProjectCard({
                             {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
                             alt={`${project.title || project.name} photo ${iIdx + 1}`}
                             className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
-                                    ? "new-launch-project-card__img--active"
-                                    : ""
+                                ? "new-launch-project-card__img--active"
+                                : ""
                                 }`}
                             loading="lazy"
                             decoding="async"

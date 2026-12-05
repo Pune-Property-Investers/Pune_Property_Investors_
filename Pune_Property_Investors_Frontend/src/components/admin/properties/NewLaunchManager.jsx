@@ -16,7 +16,7 @@ const EMPTY_NEW_LAUNCH = {
     name: "",
     slug: "",
     developer: "",
-    developerLogoSize: 100,
+    developerLogoSize: 125,
     propertyType: "Luxury Residences",
     typeBadge: "New Launch",
     price: "₹ 1.25 Cr*",
@@ -101,7 +101,7 @@ export default function NewLaunchManager() {
             name: item.name || item.title || "",
             propertyType: item.propertyType || item.type || "Luxury Residences",
             typeBadge: item.typeBadge || item.badge || "New Launch",
-            developerLogoSize: Number(item.developerLogoSize) || 100,
+            developerLogoSize: Number(item.developerLogoSize) || 125,
             isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : true,
             gallery: imgs,
         });
@@ -158,7 +158,7 @@ export default function NewLaunchManager() {
             title: form.name || "New Launch Project",
             developer: form.developer || "Prime Developer",
             developerLogo: selectedDeveloperLogo,
-            developerLogoSize: Number(form.developerLogoSize) || 100,
+            developerLogoSize: Number(form.developerLogoSize) || 125,
             propertyType: form.propertyType || "Contemporary Suites",
             type: form.propertyType || "Contemporary Suites",
             typeBadge: form.typeBadge || "Best Investment Value",
@@ -198,7 +198,7 @@ export default function NewLaunchManager() {
                         .replace(/^-+|-+$/g, ""),
                 developer: (form.developer || "").trim() || "Prime Developer",
                 developerLogo: selectedDeveloperLogo || "",
-                developerLogoSize: Number(form.developerLogoSize) || 100,
+                developerLogoSize: Number(form.developerLogoSize) || 125,
                 location: form.location || "Pune",
                 type: form.propertyType || "Luxury Residences",
                 propertyType: form.propertyType || "Luxury Residences",
@@ -426,25 +426,25 @@ export default function NewLaunchManager() {
 
                             <div className="admin-field">
                                 <label className="admin-label">
-                                    Developer Logo Size ({Number(form.developerLogoSize) || 100}%)
+                                    Developer Logo Size ({Number(form.developerLogoSize) || 125}%)
                                 </label>
                                 <div style={{ display: "flex", alignItems: "center", gap: 10, height: 38 }}>
                                     <input
                                         type="range"
                                         min={50}
-                                        max={180}
+                                        max={250}
                                         step={5}
-                                        value={Number(form.developerLogoSize) || 100}
+                                        value={Number(form.developerLogoSize) || 125}
                                         onChange={(e) =>
                                             setForm((p) => ({
                                                 ...p,
-                                                developerLogoSize: Number(e.target.value) || 100,
+                                                developerLogoSize: Number(e.target.value) || 125,
                                             }))
                                         }
                                         style={{ flex: 1, cursor: "pointer" }}
                                     />
                                     <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", minWidth: 42, textAlign: "right" }}>
-                                        {Number(form.developerLogoSize) || 100}%
+                                        {Number(form.developerLogoSize) || 125}%
                                     </span>
                                 </div>
                             </div>
