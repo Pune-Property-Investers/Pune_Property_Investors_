@@ -80,11 +80,10 @@ export function NewLaunchProjectCard({
                             src={imgUrl}
                             {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
                             alt={`${project.title || project.name} photo ${iIdx + 1}`}
-                            className={`new-launch-project-card__img ${
-                                iIdx === (imgIdx % safeImages.length)
+                            className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
                                     ? "new-launch-project-card__img--active"
                                     : ""
-                            }`}
+                                }`}
                             loading="lazy"
                             decoding="async"
                         />
@@ -163,11 +162,6 @@ export function NewLaunchProjectCard({
 
                 {/* Bottom Overlay Content */}
                 <div className="new-launch-project-card__bottom">
-                    <div className="nl-card-price-row">
-                        <span className="nl-card-price">{project.price}</span>
-                    </div>
-
-                    <div className="nl-card-type">{project.propertyType || project.type}</div>
                     <h3 className="nl-card-title">
                         {disableLink ? (
                             <span>{project.title || project.name}</span>
@@ -177,6 +171,12 @@ export function NewLaunchProjectCard({
                             </Link>
                         )}
                     </h3>
+
+                    <div className="nl-card-price-row">
+                        <span className="nl-card-price">{project.price}</span>
+                    </div>
+
+                    <div className="nl-card-type">{project.propertyType || project.type}</div>
 
                     <div className="nl-card-meta-row">
                         <div className="nl-card-specs">
