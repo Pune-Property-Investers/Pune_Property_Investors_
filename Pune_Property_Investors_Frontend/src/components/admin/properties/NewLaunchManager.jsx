@@ -16,6 +16,7 @@ const EMPTY_NEW_LAUNCH = {
     name: "",
     slug: "",
     developer: "",
+    developerLogoSize: 100,
     propertyType: "Luxury Residences",
     typeBadge: "New Launch",
     price: "₹ 1.25 Cr*",
@@ -100,6 +101,7 @@ export default function NewLaunchManager() {
             name: item.name || item.title || "",
             propertyType: item.propertyType || item.type || "Luxury Residences",
             typeBadge: item.typeBadge || item.badge || "New Launch",
+            developerLogoSize: Number(item.developerLogoSize) || 100,
             isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : true,
             gallery: imgs,
         });
@@ -141,6 +143,13 @@ export default function NewLaunchManager() {
         [form.gallery]
     );
 
+    const selectedDeveloperLogo = useMemo(() => {
+        const key = (form.developer || "").trim().toLowerCase();
+        if (!key) return "";
+        const match = developers.find((d) => (d?.name || "").trim().toLowerCase() === key);
+        return match?.logo || match?.logoUrl || match?.image || "";
+    }, [developers, form.developer]);
+
     const previewProject = useMemo(
         () => ({
             id: editingId || "preview",
@@ -148,6 +157,8 @@ export default function NewLaunchManager() {
             name: form.name || "New Launch Project",
             title: form.name || "New Launch Project",
             developer: form.developer || "Prime Developer",
+            developerLogo: selectedDeveloperLogo,
+            developerLogoSize: Number(form.developerLogoSize) || 100,
             propertyType: form.propertyType || "Contemporary Suites",
             type: form.propertyType || "Contemporary Suites",
             typeBadge: form.typeBadge || "Best Investment Value",
@@ -160,7 +171,7 @@ export default function NewLaunchManager() {
             gallery: validImages,
             image: validImages[0] || "",
         }),
-        [editingId, form, validImages]
+        [editingId, form, validImages, selectedDeveloperLogo]
     );
 
     const handleSave = async (e) => {
@@ -186,6 +197,8 @@ export default function NewLaunchManager() {
                         .replace(/[^a-z0-9]+/g, "-")
                         .replace(/^-+|-+$/g, ""),
                 developer: (form.developer || "").trim() || "Prime Developer",
+                developerLogo: selectedDeveloperLogo || "",
+                developerLogoSize: Number(form.developerLogoSize) || 100,
                 location: form.location || "Pune",
                 type: form.propertyType || "Luxury Residences",
                 propertyType: form.propertyType || "Luxury Residences",
@@ -409,6 +422,31 @@ export default function NewLaunchManager() {
                                         </option>
                                     ))}
                                 </select>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">
+                                    Developer Logo Size ({Number(form.developerLogoSize) || 100}%)
+                                </label>
+                                <div style={{ display: "flex", alignItems: "center", gap: 10, height: 38 }}>
+                                    <input
+                                        type="range"
+                                        min={50}
+                                        max={180}
+                                        step={5}
+                                        value={Number(form.developerLogoSize) || 100}
+                                        onChange={(e) =>
+                                            setForm((p) => ({
+                                                ...p,
+                                                developerLogoSize: Number(e.target.value) || 100,
+                                            }))
+                                        }
+                                        style={{ flex: 1, cursor: "pointer" }}
+                                    />
+                                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", minWidth: 42, textAlign: "right" }}>
+                                        {Number(form.developerLogoSize) || 100}%
+                                    </span>
+                                </div>
                             </div>
 
                             <div className="admin-field">

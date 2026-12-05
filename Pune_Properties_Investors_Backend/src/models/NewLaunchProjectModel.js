@@ -24,7 +24,8 @@ function mapRowToNewLaunch(row) {
         name: row.name,
         title: row.name,
         developer: row.developer,
-        developerLogo: row.developer_logo || row.developer || "",
+        developerLogo: row.developer_logo || "",
+        developerLogoSize: Number(row.developer_logo_size) || 100,
         location: row.location,
         areaLocality: row.area_locality || "",
         type: row.property_type || "Luxury Residences",
@@ -96,18 +97,24 @@ export const NewLaunchProjectModel = {
                 .replace(/[^a-z0-9]+/g, "-")
                 .replace(/^-+|-+$/g, "");
 
+        const parsedLogoSize = Number(payload.developerLogoSize ?? payload.developer_logo_size);
+        const safeLogoSize = Number.isFinite(parsedLogoSize)
+            ? Math.min(180, Math.max(50, Math.round(parsedLogoSize)))
+            : 100;
+
         const res = await query(
             `INSERT INTO new_launch_projects (
-                slug, name, developer, developer_logo, location, area_locality,
+                slug, name, developer, developer_logo, developer_logo_size, location, area_locality,
                 property_type, configuration, area, price, numeric_price, emi,
                 offer, status, badge, possession, rera_number, towers, total_units,
                 image_url, gallery, highlights, description, display_order, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 slug,
                 payload.name || "New Launch Project",
                 payload.developer || "Prime Developer",
-                payload.developerLogo || payload.developer || "",
+                payload.developerLogo || "",
+                safeLogoSize,
                 payload.location || "Pune",
                 payload.areaLocality || payload.locality || "Pune",
                 payload.type || payload.propertyType || "Luxury Residences",
@@ -135,11 +142,18 @@ export const NewLaunchProjectModel = {
     },
 
     async update(id, payload) {
+        const rawLogoSize = payload.developerLogoSize ?? payload.developer_logo_size;
+        const safeLogoSize =
+            rawLogoSize !== undefined && rawLogoSize !== null && rawLogoSize !== ""
+                ? Math.min(180, Math.max(50, Math.round(Number(rawLogoSize) || 100)))
+                : null;
+
         await query(
             `UPDATE new_launch_projects SET
                 name = COALESCE(?, name),
                 developer = COALESCE(?, developer),
                 developer_logo = COALESCE(?, developer_logo),
+                developer_logo_size = COALESCE(?, developer_logo_size),
                 location = COALESCE(?, location),
                 area_locality = COALESCE(?, area_locality),
                 property_type = COALESCE(?, property_type),
@@ -166,7 +180,8 @@ export const NewLaunchProjectModel = {
             [
                 payload.name ?? null,
                 payload.developer ?? null,
-                (payload.developerLogo || payload.developer) ?? null,
+                payload.developerLogo !== undefined ? payload.developerLogo : null,
+                safeLogoSize,
                 payload.location ?? null,
                 (payload.areaLocality || payload.locality) ?? null,
                 (payload.type || payload.propertyType) ?? null,
