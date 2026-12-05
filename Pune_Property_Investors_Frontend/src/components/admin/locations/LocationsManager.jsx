@@ -25,11 +25,21 @@ const EMPTY_LOCATION = {
     isFeatured: false,
 };
 
+const ZONE_OPTIONS = [
+    { value: "North Pune", label: "North Pune" },
+    { value: "North-East Pune", label: "North-East Pune" },
+    { value: "East Pune", label: "East Pune" },
+    { value: "South-East Pune", label: "South-East Pune" },
+    { value: "South Pune", label: "South Pune" },
+    { value: "South-West Pune", label: "South-West Pune" },
+    { value: "West Pune", label: "West Pune" },
+    { value: "North-West Pune", label: "North-West Pune" },
+    { value: "Central", label: "Central Pune" },
+];
+
 const ZONE_TABS = [
     { key: "all", label: "All Locations" },
-    { key: "West Pune", label: "West Pune" },
-    { key: "East Pune", label: "East Pune" },
-    { key: "Central", label: "Central Pune" },
+    ...ZONE_OPTIONS.map((z) => ({ key: z.value, label: z.label })),
 ];
 
 export default function LocationsManager() {
@@ -357,11 +367,11 @@ export default function LocationsManager() {
                                 value={form.zone}
                                 onChange={(e) => setForm((p) => ({ ...p, zone: e.target.value }))}
                             >
-                                <option value="West Pune">West Pune</option>
-                                <option value="East Pune">East Pune</option>
-                                <option value="Central">Central Pune</option>
-                                <option value="South Pune">South Pune</option>
-                                <option value="North Pune">North Pune</option>
+                                {ZONE_OPTIONS.map((z) => (
+                                    <option key={z.value} value={z.value}>
+                                        {z.label}
+                                    </option>
+                                ))}
                             </select>
                         </div>
 

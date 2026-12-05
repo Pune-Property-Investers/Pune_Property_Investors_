@@ -961,11 +961,27 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                             </div>
                             <div className="admin-field">
                                 <label className="admin-label">Zone</label>
-                                <input
-                                    className="admin-input"
-                                    value={item.zone || ""}
+                                <select
+                                    className="admin-select"
+                                    value={item.zone || "West Pune"}
                                     onChange={(e) => updateItem(idx, { zone: e.target.value })}
-                                />
+                                >
+                                    {[
+                                        "North Pune",
+                                        "North-East Pune",
+                                        "East Pune",
+                                        "South-East Pune",
+                                        "South Pune",
+                                        "South-West Pune",
+                                        "West Pune",
+                                        "North-West Pune",
+                                        "Central Pune",
+                                    ].map((zone) => (
+                                        <option key={zone} value={zone}>
+                                            {zone}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                             <div className="admin-field">
                                 <label className="admin-label">Average Rate</label>
