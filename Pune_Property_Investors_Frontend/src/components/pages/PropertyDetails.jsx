@@ -260,7 +260,19 @@ function PropertyDetails({ propertyId, propertySlug }) {
     return <PropertyDetailsContent property={property} />;
 }
 
-function PropertyDetailsContent({ property }) {
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeDetailImgUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
+
+export function PropertyDetailsContent({ property, isPreview = false, forcedThemeTab = null }) {
 
     const title =
         property.title ||
@@ -287,7 +299,9 @@ function PropertyDetailsContent({ property }) {
     const images = [
         ...(Array.isArray(property.images) ? property.images : []),
         property.image,
-    ].filter(Boolean);
+    ]
+        .map(normalizeDetailImgUrl)
+        .filter(Boolean);
 
     const uniqueImages = [...new Set(images)];
 
@@ -334,7 +348,13 @@ function PropertyDetailsContent({ property }) {
     );
 
     const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
-    const [activeThemeTab, setActiveThemeTab] = useState("Overview");
+    const [activeThemeTab, setActiveThemeTab] = useState(forcedThemeTab || "Overview");
+
+    useEffect(() => {
+        if (forcedThemeTab) {
+            setActiveThemeTab(forcedThemeTab);
+        }
+    }, [forcedThemeTab]);
     const [selectedBhk, setSelectedBhk] = useState(null);
     const [isFavorite, setIsFavorite] = useState(false);
     const [shareToast, setShareToast] = useState(false);
@@ -567,7 +587,7 @@ function PropertyDetailsContent({ property }) {
 
     return (
         <>
-            <Header transparentAtTop={true} showFilterChips={false} />
+            {!isPreview && <Header transparentAtTop={true} showFilterChips={false} />}
 
             <main className="property-details property-details--vtp-theme">
                 {/* 1. CINEMATIC SLIDING HERO VIEWPORT WITH SMALL PHOTO THUMBNAILS */}
@@ -933,7 +953,7 @@ function PropertyDetailsContent({ property }) {
                 </div>
             )}
 
-            <Footer />
+            {!isPreview && <Footer />}
         </>
     );
 }
