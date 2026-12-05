@@ -36,6 +36,8 @@ const ICON_MAP = {
 
 const GUMLET_VIDEO_URL =
     "https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
+const MOBILE_HERO_VIDEO_URL =
+    "https://api.ppiinfra.com/media/videos/mobile-view/website-vertical-4k--v2109c58dd84e38c88c2ae01e.mp4";
 const DEFAULT_HERO_POSTER = "/images/hero-poster-1280.webp";
 
 const locations = [
@@ -118,6 +120,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const [dbHero, setDbHero] = useState(null);
     const [dbLocalities, setDbLocalities] = useState([]);
     const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
+    const [isMobileViewport, setIsMobileViewport] = useState(null);
     const tabsRef = useRef(null);
     const searchCardRef = useRef(null);
     const dragStateRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, didDrag: false });
@@ -227,10 +230,18 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const ctaText = previewData?.primaryCtaText || dbHero?.primaryCtaText || "";
     const ctaUrl = previewData?.primaryCtaUrl || dbHero?.primaryCtaUrl || "/buy";
 
+    useEffect(() => {
+        const mq = window.matchMedia("(max-width: 768px)");
+        const update = () => setIsMobileViewport(mq.matches);
+        update();
+        mq.addEventListener("change", update);
+        return () => mq.removeEventListener("change", update);
+    }, []);
+
     // Keep the LCP candidate immediately discoverable and avoid downloading a 4K
     // background video until the visitor actually interacts with the page.
     useEffect(() => {
-        if (heroBgImage || !heroVideoUrl || shouldLoadVideo) return undefined;
+        if (isMobileViewport !== false || heroBgImage || !heroVideoUrl || shouldLoadVideo) return undefined;
 
         const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -246,7 +257,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
         return () => {
             events.forEach((eventName) => window.removeEventListener(eventName, startExperience, options));
         };
-    }, [heroBgImage, heroVideoUrl, shouldLoadVideo]);
+    }, [isMobileViewport, heroBgImage, heroVideoUrl, shouldLoadVideo]);
 
     // Category tab handling
     const handleTabChange = (tabKey) => {
@@ -347,7 +358,21 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                     decoding="async"
                 />
 
-                {shouldLoadVideo && !heroBgImage && (
+                {isMobileViewport === true && !heroBgImage && (
+                    <video
+                        src={MOBILE_HERO_VIDEO_URL}
+                        poster={heroPoster}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        aria-hidden="true"
+                        className="hero-oyo-video hero-oyo-video--player hero-oyo-video--mobile"
+                    />
+                )}
+
+                {isMobileViewport === false && shouldLoadVideo && !heroBgImage && (
                     <iframe
                         src={heroVideoUrl}
                         title="Pune Property Investor Background Video"
