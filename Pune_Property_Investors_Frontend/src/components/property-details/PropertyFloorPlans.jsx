@@ -532,10 +532,34 @@ export function getFloorPlansData(property = {}) {
     return generatedPlans;
 }
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeFloorPlanImg(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
+
 /**
- * Blueprint SVG Schematic Renderer
+ * Blueprint SVG Schematic Renderer (or custom uploaded floor plan image)
  */
 function BlueprintSvg({ plan }) {
+    const customImg = normalizeFloorPlanImg(plan?.image || plan?.imageUrl || "");
+    if (customImg) {
+        return (
+            <img
+                src={customImg}
+                alt={plan?.name || plan?.label || "Floor Plan"}
+                className="blueprint-canvas-svg"
+                style={{ width: "100%", height: "100%", objectFit: "contain", background: "#fbf9f5", borderRadius: 4 }}
+                loading="lazy"
+            />
+        );
+    }
     const is1Bhk = plan.bhkCategory === "1 BHK";
     const is3Bhk = plan.bhkCategory === "3 BHK";
 

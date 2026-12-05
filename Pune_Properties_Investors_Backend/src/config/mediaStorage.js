@@ -1,8 +1,12 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import sharp from "sharp";
 import { RESPONSIVE_WIDTHS, writeImageVariants } from "../utils/imageVariants.js";
+
+const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_DEV_STORAGE_DIR = path.resolve(__dirname, "../../uploads");
@@ -334,33 +338,171 @@ export function safeUnlinkStoredFile(storagePath) {
     }
 }
 
+async function computeDirectoryUsage(dirPath) {
+    let totalBytes = 0;
+    let fileCount = 0;
+    if (!dirPath || !fs.existsSync(dirPath)) {
+        return { totalBytes, fileCount };
+    }
+
+    const stack = [dirPath];
+    while (stack.length > 0) {
+        const current = stack.pop();
+        let entries;
+        try {
+            entries = await fs.promises.readdir(current, { withFileTypes: true });
+        } catch {
+            continue;
+        }
+        for (const entry of entries) {
+            if (entry.name === ".chunks") continue;
+            const fullPath = path.join(current, entry.name);
+            if (entry.isDirectory()) {
+                stack.push(fullPath);
+            } else if (entry.isFile()) {
+                try {
+                    const st = await fs.promises.stat(fullPath);
+                    totalBytes += Number(st.size || 0);
+                    fileCount += 1;
+                } catch {
+                    // Ignore unreadable/transient files
+                }
+            }
+        }
+    }
+    return { totalBytes, fileCount };
+}
+
+async function getLinuxWholeAccountUsedBytes(fallbackDir) {
+    if (process.platform !== "linux") return null;
+    const normalized = path.resolve(fallbackDir).replace(/\\/g, "/");
+    const hbuildsIdx = normalized.indexOf("/hbuilds/");
+    const targetDir =
+        (process.env.HOME && fs.existsSync(process.env.HOME) ? process.env.HOME : null) ||
+        (hbuildsIdx > 0 ? normalized.slice(0, hbuildsIdx) : path.dirname(fallbackDir));
+
+    try {
+        const { stdout } = await execFileAsync("du", ["-sk", targetDir], { timeout: 2500 });
+        const firstToken = String(stdout || "").trim().split(/\s+/)[0];
+        const kb = Number(firstToken);
+        if (Number.isFinite(kb) && kb > 0) {
+            return kb * 1024;
+        }
+    } catch {
+        // `du` unavailable or timed out
+    }
+    return null;
+}
+
+async function getLinuxUserQuota() {
+    if (process.platform !== "linux") return null;
+    for (const args of [["-w"], ["-v"]]) {
+        try {
+            const { stdout } = await execFileAsync("quota", args, { timeout: 1500 });
+            const lines = String(stdout || "").split(/\r?\n/);
+            for (const line of lines) {
+                const match = line.trim().match(/^\S+\s+(\d+)\*?\s+(\d+)\s+(\d+)/);
+                if (match) {
+                    const usedKb = Number(match[1] || 0);
+                    const softKb = Number(match[2] || 0);
+                    const hardKb = Number(match[3] || 0);
+                    const limitKb = softKb > 0 ? softKb : hardKb;
+                    if (limitKb > 0) {
+                        return {
+                            usedBytes: usedKb * 1024,
+                            totalBytes: limitKb * 1024,
+                        };
+                    }
+                }
+            }
+        } catch {
+            // Try next flag
+        }
+    }
+    return null;
+}
+
 export async function getDiskStorageStats() {
     ensureMediaDirectories();
     const quotaGb = Number(process.env.MEDIA_STORAGE_QUOTA_GB || 0);
+    const mediaDomain = (process.env.MEDIA_BASE_URL || "").trim() || null;
+
     try {
-        const stats = await fs.promises.statfs(MEDIA_STORAGE_DIR);
-        const blockSize = Number(stats.bsize || 4096);
-        const diskTotal = Number(stats.blocks || 0) * blockSize;
-        const diskAvailable = Number(stats.bavail ?? stats.bfree ?? 0) * blockSize;
-        const totalBytes = quotaGb > 0 ? quotaGb * 1024 * 1024 * 1024 : diskTotal;
-        const availableBytes = quotaGb > 0 ? Math.min(totalBytes, diskAvailable) : diskAvailable;
-        const usedDiskBytes = Math.max(0, totalBytes - availableBytes);
+        const [mediaDirUsage, originalsUsage, linuxQuota, wholeAccountBytes] = await Promise.all([
+            computeDirectoryUsage(MEDIA_STORAGE_DIR),
+            fs.existsSync(MEDIA_ORIGINALS_DIR)
+                ? computeDirectoryUsage(MEDIA_ORIGINALS_DIR)
+                : Promise.resolve({ totalBytes: 0, fileCount: 0 }),
+            quotaGb > 0 ? Promise.resolve(null) : getLinuxUserQuota(),
+            getLinuxWholeAccountUsedBytes(MEDIA_STORAGE_DIR),
+        ]);
+
+        const actualMediaDirBytes = mediaDirUsage.totalBytes;
+        const originalsBytes = originalsUsage.totalBytes;
+        const appRealUsedBytes = actualMediaDirBytes + originalsBytes;
+        const totalUsedBytes = wholeAccountBytes != null ? Math.max(wholeAccountBytes, appRealUsedBytes) : appRealUsedBytes;
+
+        if (quotaGb > 0) {
+            const totalBytes = quotaGb * 1024 * 1024 * 1024;
+            const availableBytes = Math.max(0, totalBytes - totalUsedBytes);
+            return {
+                supported: true,
+                hasAccountQuota: true,
+                source: "quota_env",
+                totalBytes,
+                availableBytes,
+                usedDiskBytes: totalUsedBytes,
+                actualMediaDirBytes,
+                originalsBytes,
+                actualFileCount: mediaDirUsage.fileCount,
+                storageDir: MEDIA_STORAGE_DIR,
+                mediaDomain,
+            };
+        }
+
+        if (linuxQuota && linuxQuota.totalBytes > 0) {
+            const availableBytes = Math.max(0, linuxQuota.totalBytes - linuxQuota.usedBytes);
+            return {
+                supported: true,
+                hasAccountQuota: true,
+                source: "linux_quota",
+                totalBytes: linuxQuota.totalBytes,
+                availableBytes,
+                usedDiskBytes: linuxQuota.usedBytes,
+                actualMediaDirBytes,
+                originalsBytes,
+                actualFileCount: mediaDirUsage.fileCount,
+                storageDir: MEDIA_STORAGE_DIR,
+                mediaDomain,
+            };
+        }
+
         return {
             supported: true,
-            totalBytes,
-            availableBytes,
-            usedDiskBytes,
+            hasAccountQuota: false,
+            source: wholeAccountBytes != null ? "du_account_scan" : "real_dir_scan",
+            totalBytes: null,
+            availableBytes: null,
+            usedDiskBytes: totalUsedBytes,
+            actualMediaDirBytes,
+            originalsBytes,
+            actualFileCount: mediaDirUsage.fileCount,
             storageDir: MEDIA_STORAGE_DIR,
-            mediaDomain: (process.env.MEDIA_BASE_URL || "").trim() || null,
+            mediaDomain,
         };
     } catch {
         return {
             supported: false,
+            hasAccountQuota: false,
+            source: "unavailable",
             totalBytes: quotaGb > 0 ? quotaGb * 1024 * 1024 * 1024 : null,
             availableBytes: null,
             usedDiskBytes: null,
+            actualMediaDirBytes: null,
+            originalsBytes: null,
+            actualFileCount: 0,
             storageDir: MEDIA_STORAGE_DIR,
-            mediaDomain: (process.env.MEDIA_BASE_URL || "").trim() || null,
+            mediaDomain,
         };
     }
 }
