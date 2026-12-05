@@ -34,10 +34,12 @@ const ICON_MAP = {
     Calendar,
 };
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const GUMLET_VIDEO_URL =
     "https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
 const MOBILE_HERO_VIDEO_URL =
-    "https://api.ppiinfra.com/media/videos/mobile-view/website-vertical-4k--v2109c58dd84e38c88c2ae01e.mp4";
+    "https://play.gumlet.io/embed/6b13d909f7d67ad455067f06?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
+const MOBILE_HERO_POSTER_URL = `${basePath}/images/hero-mobile-poster.webp`;
 const DEFAULT_HERO_POSTER = "/images/hero-poster-1280.webp";
 
 const locations = [
@@ -119,10 +121,13 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
 
     const [dbHero, setDbHero] = useState(null);
     const [dbLocalities, setDbLocalities] = useState([]);
-    const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
     const [isMobileViewport, setIsMobileViewport] = useState(null);
+    const [isMobileVideoPlaying, setIsMobileVideoPlaying] = useState(false);
+    const [isDesktopVideoPlaying, setIsDesktopVideoPlaying] = useState(false);
     const tabsRef = useRef(null);
     const searchCardRef = useRef(null);
+    const mobileIframeRef = useRef(null);
+    const desktopIframeRef = useRef(null);
     const dragStateRef = useRef({ isDown: false, startX: 0, scrollLeft: 0, didDrag: false });
 
     const handleTabsMouseDown = (e) => {
@@ -238,26 +243,82 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
         return () => mq.removeEventListener("change", update);
     }, []);
 
-    // Keep the LCP candidate immediately discoverable and avoid downloading a 4K
-    // background video until the visitor actually interacts with the page.
+    // Subscribe to Gumlet Player.js postMessage events so the fallback poster stays
+    // visible until actual playback is confirmed, and is restored on playback error.
+    const subscribeGumletEvents = (iframeEl) => {
+        const win = iframeEl?.contentWindow;
+        if (!win) return;
+        ["ready", "play", "playing", "timeupdate", "error"].forEach((eventName) => {
+            win.postMessage(
+                JSON.stringify({
+                    context: "player.js",
+                    version: "0.0.11",
+                    method: "addEventListener",
+                    value: eventName,
+                }),
+                "*",
+            );
+        });
+    };
+
     useEffect(() => {
-        if (isMobileViewport !== false || heroBgImage || !heroVideoUrl || shouldLoadVideo) return undefined;
+        const handleGumletMessage = (event) => {
+            if (!event.origin || !event.origin.includes("gumlet.io")) return;
 
-        const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (connection?.saveData || prefersReducedMotion) return undefined;
+            let data = event.data;
+            if (typeof data === "string") {
+                try {
+                    data = JSON.parse(data);
+                } catch {
+                    return;
+                }
+            }
+            if (!data || typeof data !== "object") return;
 
-        const startExperience = (event) => {
-            if (event.isTrusted) setShouldLoadVideo(true);
+            const isMobileSource =
+                mobileIframeRef.current?.contentWindow &&
+                event.source === mobileIframeRef.current.contentWindow;
+            const isDesktopSource =
+                desktopIframeRef.current?.contentWindow &&
+                event.source === desktopIframeRef.current.contentWindow;
+
+            const setPlaying = isMobileSource
+                ? setIsMobileVideoPlaying
+                : isDesktopSource
+                    ? setIsDesktopVideoPlaying
+                    : isMobileViewport
+                        ? setIsMobileVideoPlaying
+                        : setIsDesktopVideoPlaying;
+
+            const targetIframe = isMobileSource
+                ? mobileIframeRef.current
+                : isDesktopSource
+                    ? desktopIframeRef.current
+                    : isMobileViewport
+                        ? mobileIframeRef.current
+                        : desktopIframeRef.current;
+
+            const evtName = String(data.event || "").toLowerCase();
+            if (evtName === "ready") {
+                subscribeGumletEvents(targetIframe);
+                targetIframe?.contentWindow?.postMessage(
+                    JSON.stringify({ context: "player.js", version: "0.0.11", method: "play" }),
+                    "*",
+                );
+            } else if (
+                evtName === "playing" ||
+                evtName === "play" ||
+                (evtName === "timeupdate" && Number(data.value?.seconds || 0) > 0)
+            ) {
+                setPlaying(true);
+            } else if (evtName === "error") {
+                setPlaying(false);
+            }
         };
-        const events = ["pointerdown", "touchstart", "keydown", "scroll"];
-        const options = { passive: true };
-        events.forEach((eventName) => window.addEventListener(eventName, startExperience, options));
 
-        return () => {
-            events.forEach((eventName) => window.removeEventListener(eventName, startExperience, options));
-        };
-    }, [isMobileViewport, heroBgImage, heroVideoUrl, shouldLoadVideo]);
+        window.addEventListener("message", handleGumletMessage);
+        return () => window.removeEventListener("message", handleGumletMessage);
+    }, [isMobileViewport]);
 
     // Category tab handling
     const handleTabChange = (tabKey) => {
@@ -340,46 +401,87 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
             ========================================= */}
 
             <div className="hero-oyo-video-wrapper">
-                <img
-                    src={heroPoster}
-                    srcSet={heroBgImage ? undefined : [
-                        "/images/hero-poster-768.webp 768w",
-                        "/images/hero-poster-1280.webp 1280w",
-                        "/images/hero-poster-1920.webp 1920w",
-                    ].join(", ")}
-                    sizes="100vw"
-                    alt=""
-                    aria-hidden="true"
-                    className="hero-oyo-video hero-oyo-poster"
-                    width="1920"
-                    height="1080"
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                />
-
-                {isMobileViewport === true && !heroBgImage && (
-                    <video
-                        src={MOBILE_HERO_VIDEO_URL}
-                        poster={heroPoster}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        preload="metadata"
+                {isMobileViewport !== false && (
+                    <img
+                        src={MOBILE_HERO_POSTER_URL}
+                        srcSet="/images/hero-mobile-poster-480.webp 480w, /images/hero-mobile-poster.webp 768w"
+                        sizes="100vw"
+                        alt=""
                         aria-hidden="true"
-                        className="hero-oyo-video hero-oyo-video--player hero-oyo-video--mobile"
+                        className="hero-oyo-video hero-oyo-poster hero-oyo-poster--mobile"
+                        width="768"
+                        height="1365"
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="async"
                     />
                 )}
 
-                {isMobileViewport === false && shouldLoadVideo && !heroBgImage && (
+                {isMobileViewport !== true && (
+                    <img
+                        src={heroPoster}
+                        srcSet={heroBgImage ? undefined : [
+                            "/images/hero-poster-768.webp 768w",
+                            "/images/hero-poster-1280.webp 1280w",
+                            "/images/hero-poster-1920.webp 1920w",
+                        ].join(", ")}
+                        sizes="100vw"
+                        alt=""
+                        aria-hidden="true"
+                        className="hero-oyo-video hero-oyo-poster hero-oyo-poster--desktop"
+                        width="1920"
+                        height="1080"
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="async"
+                    />
+                )}
+
+                {isMobileViewport === true && (
                     <iframe
+                        ref={mobileIframeRef}
+                        src={MOBILE_HERO_VIDEO_URL}
+                        title="Pune Property Investor"
+                        className="hero-oyo-video hero-oyo-video--player hero-oyo-video--mobile"
+                        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write;"
+                        referrerPolicy="origin"
+                        loading="eager"
+                        onLoad={() => {
+                            subscribeGumletEvents(mobileIframeRef.current);
+                            setIsMobileVideoPlaying(true);
+                        }}
+                        aria-hidden="true"
+                        tabIndex={-1}
+                        style={{
+                            position: "absolute",
+                            top: "0",
+                            left: "50%",
+                            transform: "translateX(-50%)",
+                            width: "max(100vw, 56.25vh)",
+                            height: "max(100vh, 177.78vw)",
+                            minWidth: "100%",
+                            minHeight: "100%",
+                            border: "none",
+                            pointerEvents: "none",
+                            opacity: isMobileVideoPlaying ? 1 : 0,
+                            transition: "opacity 220ms ease",
+                        }}
+                    />
+                )}
+
+                {isMobileViewport === false && (
+                    <iframe
+                        ref={desktopIframeRef}
                         src={heroVideoUrl}
                         title="Pune Property Investor Background Video"
                         className="hero-oyo-video hero-oyo-video--player"
-                        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                        allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
                         referrerPolicy="origin"
-                        loading="lazy"
+                        loading="eager"
+                        onLoad={() => {
+                            subscribeGumletEvents(desktopIframeRef.current);
+                            setIsDesktopVideoPlaying(true);
+                        }}
                         aria-hidden="true"
                         tabIndex={-1}
                         style={{
@@ -399,6 +501,8 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
 
                             border: "none",
                             pointerEvents: "none",
+                            opacity: isDesktopVideoPlaying ? 1 : 0,
+                            transition: "opacity 220ms ease",
                         }}
                     />
                 )}
