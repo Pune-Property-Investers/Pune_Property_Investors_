@@ -68,7 +68,7 @@ export default function SEOEditor({ seo = {}, onChange, sourceTitle = "" }) {
                             style={{
                                 border: "none",
                                 background: "transparent",
-                                color: "#C9A961",
+                                color: "#D4AF37",
                                 fontSize: 11.5,
                                 fontWeight: 600,
                                 cursor: "pointer",

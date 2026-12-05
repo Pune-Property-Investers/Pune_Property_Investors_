@@ -88,7 +88,7 @@
     border-radius: 50%;
     background: rgba(196, 152, 102, 0.12);
     border: 1px solid rgba(196, 152, 102, 0.35);
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .featured-props-title {
@@ -235,7 +235,7 @@
 .featured-props-hero__nav-btn:hover {
     background: #ffffff;
     transform: translateY(-50%) scale(1.08);
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .featured-props-hero__nav-btn--prev {
@@ -499,12 +499,12 @@
 
 .featured-scroll-card:hover {
     transform: translateY(-3px) scale(1.015);
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 10px 28px rgba(196, 152, 102, 0.22);
 }
 
 .featured-scroll-card--selected {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     background: #fffdfa;
     box-shadow: 0 0 0 2px rgba(196, 152, 102, 0.35), 0 8px 24px rgba(196, 152, 102, 0.2);
 }
@@ -577,7 +577,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.8px;
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .featured-scroll-card__title {
@@ -604,7 +604,7 @@
 }
 
 .featured-scroll-card__loc svg {
-    color: #C9A961;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -631,7 +631,7 @@
     height: 22px;
     border-radius: 50%;
     background: #faf5ee;
-    color: #C9A961;
+    color: #D4AF37;
     transition: all 0.2s ease;
 }
 
@@ -718,7 +718,7 @@
     font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 1.5px;
-    color: #C9A961;
+    color: #D4AF37;
     margin-bottom: 6px;
 }
 
@@ -757,7 +757,7 @@
 
 .featured-props-modal__price-badge strong {
     font-size: 16px;
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .featured-props-modal__form {
@@ -788,7 +788,7 @@
 }
 
 .featured-props-modal__field input:focus {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 3px rgba(196, 152, 102, 0.2);
 }
 

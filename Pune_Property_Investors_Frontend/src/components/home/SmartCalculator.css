@@ -50,7 +50,7 @@
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 2px;
-    color: #C9A961;
+    color: #D4AF37;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -69,7 +69,7 @@
 
 .smart-calc-title span {
     font-style: italic;
-    color: #C9A961;
+    color: #D4AF37;
     font-weight: 600;
 }
 
@@ -130,7 +130,7 @@
 }
 
 .smart-calc-icon {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .smart-calc-val-badge {
@@ -237,7 +237,7 @@
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 1.6px;
-    color: #C9A961;
+    color: #D4AF37;
     text-transform: uppercase;
     margin-bottom: 4px;
 }
@@ -251,7 +251,7 @@
 .smart-calc-emi-currency {
     font-size: 24px;
     font-weight: 700;
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .smart-calc-emi-amount {

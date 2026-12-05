@@ -34,7 +34,7 @@
 }
 
 .developer-logos-eyebrow {
-    color: #C9A961;
+    color: #D4AF37;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: clamp(10px, 0.85vw, 12px);
     font-weight: 700;
@@ -56,7 +56,7 @@
 }
 
 .developer-logos-heading h2 span {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .developer-logos-heading p {
@@ -121,7 +121,7 @@
 }
 
 .developer-logo-card:hover .developer-logo-name {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .developer-logo-img {
@@ -154,7 +154,7 @@
     height: 52px;
     border-radius: 50%;
     background: #eee8df;
-    color: #C9A961;
+    color: #D4AF37;
     font-family: var(--font-sans), "Inter", sans-serif;
     font-size: 20px;
     font-weight: 700;

@@ -220,7 +220,7 @@
 }
 
 .property-gallery__side-image--active {
-    border-color: #C9A961;
+    border-color: #D4AF37;
 }
 
 .property-gallery__side-image img {
@@ -282,7 +282,7 @@
 }
 
 .property-gallery__thumbnail--active {
-    border-color: #C9A961;
+    border-color: #D4AF37;
     box-shadow: 0 0 0 2px rgba(173, 124, 72, 0.6), 0 4px 12px rgba(0, 0, 0, 0.5);
     transform: scale(1.05);
 }
@@ -317,7 +317,7 @@
 }
 
 .property-gallery__empty > svg {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 .property-gallery__empty h3 {

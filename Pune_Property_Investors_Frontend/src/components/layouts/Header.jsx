@@ -462,7 +462,7 @@ function Header({
                                 onClick={closeMenu}
                             >
                                 <Image
-                                    src={`${basePath}/images/logo.png`}
+                                    src={`${basePath}/images/logo.webp`}
                                     alt="Pune Property Investor logo"
                                     className="header-brand__image"
                                     width={68}
@@ -619,7 +619,7 @@ function Header({
                         aria-label="Pune Property Investor home"
                     >
                         <Image
-                            src={`${basePath}/images/logo.png`}
+                            src={`${basePath}/images/logo.webp`}
                             alt="Pune Property Investor logo"
                             className="mobile-drawer__logo"
                             width={40}
@@ -789,7 +789,7 @@ function Header({
                                     d="M 1,0 C 2.5,0 3.5,0.4 4.3,1.2 A 30 30 0 0 0 63.7,1.2 C 64.5,0.4 65.5,0 67,0"
                                     fill="none"
                                     stroke="url(#ppi-notch-rim-glow)"
-                                    strokeWidth="2.8"
+                                    strokeWidth="3.2"
                                     strokeLinecap="round"
                                 />
                             </svg>

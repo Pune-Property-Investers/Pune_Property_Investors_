@@ -35,7 +35,7 @@ export default function CustomContainersRenderer({ containers, items, title, eye
                                     fontWeight: 700,
                                     letterSpacing: "0.12em",
                                     textTransform: "uppercase",
-                                    color: "#C9A961",
+                                    color: "#D4AF37",
                                     display: "block",
                                     marginBottom: 6,
                                 }}
@@ -145,7 +145,7 @@ export default function CustomContainersRenderer({ containers, items, title, eye
                                                 gap: 6,
                                                 fontSize: 13,
                                                 fontWeight: 600,
-                                                color: "#C9A961",
+                                                color: "#D4AF37",
                                                 textDecoration: "none",
                                                 transition: "color 0.2s ease",
                                             }}

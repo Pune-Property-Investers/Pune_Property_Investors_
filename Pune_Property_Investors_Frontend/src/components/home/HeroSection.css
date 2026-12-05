@@ -105,7 +105,7 @@
     background: rgba(10, 8, 7, 0.76);
     border: 1px solid rgba(201, 169, 97, 0.55);
     border-radius: 9999px;
-    color: #c9a961;
+    color: #D4AF37;
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: clamp(9.5px, 1vw, 11px);
     font-weight: 700;
@@ -121,7 +121,7 @@
 
 .hero-oyo-eyebrow span {
     display: inline-block;
-    color: #c9a961;
+    color: #D4AF37;
     font-weight: 700;
     letter-spacing: 1.9px;
     white-space: nowrap;
@@ -193,7 +193,8 @@
     overflow-x: auto;
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
+    /* Position the initial snap without a compositor scroll during first paint. */
+    scroll-behavior: auto;
     scroll-snap-type: x proximity;
     overscroll-behavior-x: contain;
     touch-action: pan-x;
@@ -208,6 +209,10 @@
 
 .hero-oyo-tabs::-webkit-scrollbar {
     display: none;
+}
+
+.hero-oyo-tabs:is(:hover, :active, :focus-within) {
+    scroll-behavior: smooth;
 }
 
 .hero-oyo-tab {
@@ -331,7 +336,7 @@
 
 /* Icons (Gold accent) */
 .hero-search-card__icon {
-    color: #c9a961;
+    color: #D4AF37;
     flex-shrink: 0;
     filter: drop-shadow(0 1px 3px rgba(201, 169, 97, 0.35));
 }
@@ -827,7 +832,7 @@
         background: rgba(10, 8, 7, 0.82);
         border: 1px solid rgba(201, 169, 97, 0.5);
         border-radius: 9999px;
-        color: #c9a961;
+        color: #D4AF37;
         font-size: 9px;
         font-weight: 700;
         letter-spacing: 1.7px;
@@ -954,7 +959,7 @@
     .hero-search-card__icon {
         width: 14px;
         height: 14px;
-        color: #c9a961;
+        color: #D4AF37;
         flex-shrink: 0;
     }
 

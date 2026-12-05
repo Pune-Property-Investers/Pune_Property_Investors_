@@ -51,7 +51,7 @@
 
 .property-search-filter-wrapper--compact-rounded .property-search-bar-input-box:focus-within {
     background: #ffffff;
-    border-color: #C9A961 !important;
+    border-color: #D4AF37 !important;
     box-shadow: 0 3px 10px rgba(186, 135, 74, 0.12) !important;
 }
 
@@ -99,7 +99,7 @@
 
 .property-search-bar__back-btn:hover {
     background: rgba(186, 135, 74, 0.08);
-    color: #C9A961;
+    color: #D4AF37;
     transform: scale(1.05);
 }
 
@@ -125,12 +125,12 @@
 
 .property-search-bar-input-box:focus-within {
     background: #ffffff;
-    border-color: #C9A961 !important;
+    border-color: #D4AF37 !important;
     box-shadow: 0 3px 12px rgba(186, 135, 74, 0.14) !important;
 }
 
 .property-search-bar__icon {
-    color: #C9A961;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -195,7 +195,7 @@
 
 .property-search-bar__filter-btn:hover {
     background: rgba(186, 135, 74, 0.08);
-    color: #C9A961;
+    color: #D4AF37;
     transform: scale(1.08);
 }
 
@@ -309,8 +309,8 @@
 
 .property-chip-btn:hover {
     background: #fdfcf9;
-    border-color: #C9A961 !important;
-    color: #C9A961;
+    border-color: #D4AF37 !important;
+    color: #D4AF37;
     transform: translateY(-1px);
     box-shadow: 0 2px 6px rgba(186, 135, 74, 0.12);
 }
@@ -326,22 +326,22 @@
 }
 
 .property-chip-btn.is-active {
-    color: #C9A961;
+    color: #D4AF37;
     background: #fdfcf9;
-    border-color: #C9A961 !important;
+    border-color: #D4AF37 !important;
     box-shadow: 0 0 0 2px rgba(186, 135, 74, 0.15);
 }
 
 /* Selected State */
 .property-chip-btn.is-selected {
     background: rgba(186, 135, 74, 0.08);
-    border-color: #C9A961 !important;
-    color: #C9A961;
+    border-color: #D4AF37 !important;
+    color: #D4AF37;
     font-weight: 600;
 }
 
 .property-chip-btn.is-selected .property-chip-chevron {
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 /* Toggle Chip (New Projects) */
@@ -401,14 +401,14 @@
 
 .property-chip-btn--icon:hover {
     background: rgba(186, 135, 74, 0.08) !important;
-    color: #C9A961;
+    color: #D4AF37;
     transform: scale(1.08);
 }
 
 .property-chip-btn--icon.is-active,
 .property-chip-btn--icon.is-selected {
     background: rgba(186, 135, 74, 0.1) !important;
-    color: #C9A961;
+    color: #D4AF37;
 }
 
 /* ==========================================================================

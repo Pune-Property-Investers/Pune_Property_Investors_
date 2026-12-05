@@ -128,7 +128,7 @@ function Footer() {
                     <div className="footer-company">
                         <Link href="/" className="footer-brand">
                             <Image
-                                src={`${basePath}/images/logo.png`}
+                                src={`${basePath}/images/logo.webp`}
                                 alt="Pune Property Investor logo"
                                 className="footer-brand__logo"
                                 width={52}
@@ -275,7 +275,7 @@ function Footer() {
                                 className="footer-contact__item"
                             >
                                 <FaPhoneAlt />
-                                <span>+91 70197 07070</span>
+                                <span>+91 70 19 70 70 70</span>
                             </a>
 
                             <a
@@ -283,7 +283,7 @@ function Footer() {
                                 className="footer-contact__item"
                             >
                                 <FaPhoneAlt />
-                                <span>+91 73981 74444</span>
+                                <span>+91 73 98 17 44 44</span>
                             </a>
 
                             <a
