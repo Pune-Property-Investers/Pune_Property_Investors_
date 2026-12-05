@@ -531,7 +531,7 @@ export default function MediaLibrary() {
             >
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
-                        <span>HOSTINGER STORAGE (AVAILABLE / USED)</span>
+                        <span>HOSTINGER STORAGE</span>
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                             {!disk?.hasAccountQuota && (
                                 <button
@@ -560,9 +560,9 @@ export default function MediaLibrary() {
                             <HardDrive size={15} color="#b45309" />
                         </div>
                     </div>
-                    <div style={{ fontSize: "1.18rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
+                    <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
                         {effectiveTotalBytes != null
-                            ? `${formatBytes(effectiveAvailableBytes)} / ${formatBytes(realUsedBytes)}`
+                            ? `${formatBytes(realUsedBytes)} / ${formatBytes(effectiveTotalBytes)}`
                             : formatBytes(realUsedBytes)}
                     </div>
                     {editingQuota && (
@@ -601,8 +601,7 @@ export default function MediaLibrary() {
                             </div>
                             <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: 6 }}>
                                 Available: <strong style={{ color: "#059669" }}>{formatBytes(effectiveAvailableBytes)}</strong>
-                                {" · "}Total Plan: <strong style={{ color: "#0f172a" }}>{formatBytes(effectiveTotalBytes)}</strong>
-                                {" · "}Media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
+                                {" · "}App media: <strong style={{ color: "#0f172a" }}>{mediaSummary?.totalFormatted || "0 B"}</strong>
                             </div>
                         </>
                     ) : (
