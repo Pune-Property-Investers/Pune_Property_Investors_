@@ -837,6 +837,7 @@ async function initializeSchema() {
             "ALTER TABLE featured_projects ADD COLUMN logo_size INT DEFAULT 100",
             "ALTER TABLE featured_properties ADD COLUMN whatsapp_number VARCHAR(30) DEFAULT ''",
             "ALTER TABLE localities ADD COLUMN image_urls JSON NULL",
+            "ALTER TABLE new_launch_projects ADD COLUMN developer_logo_size INT DEFAULT 100",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",

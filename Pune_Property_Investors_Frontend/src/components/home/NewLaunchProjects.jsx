@@ -11,10 +11,10 @@ import {
     Play,
     Pause,
     Sparkles,
-    Heart,
     MapPin,
 } from "lucide-react";
 import { newLaunchService } from "../../services/newLaunch.service";
+import { developerService } from "../../services/developer.service";
 import { responsiveMedia } from "../../lib/responsiveMedia";
 import "./NewLaunchProjects.css";
 
@@ -34,8 +34,8 @@ export function NewLaunchProjectCard({
     project,
     pIdx = 0,
     imgIdx = 0,
-    isFav = false,
-    onToggleFavorite,
+    developerLogo = "",
+    developerLogoSize,
     onPrev,
     onNext,
     disableLink = false,
@@ -53,6 +53,18 @@ export function NewLaunchProjectCard({
     const safeImages = projectImages.length > 0
         ? projectImages
         : ["https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"];
+    const candidateLogo = project.developerLogo || developerLogo || project.logo || "";
+    const isImageLogo =
+        typeof candidateLogo === "string" &&
+        (candidateLogo.startsWith("/") || candidateLogo.startsWith("http") || candidateLogo.startsWith("data:"));
+    const resolvedDevLogo = isImageLogo
+        ? normalizeNewLaunchUrl(candidateLogo)
+        : normalizeNewLaunchUrl(developerLogo);
+    const rawLogoSize = Number(developerLogoSize ?? project.developerLogoSize ?? 100);
+    const safeLogoPct = Number.isFinite(rawLogoSize)
+        ? Math.min(180, Math.max(50, rawLogoSize))
+        : 100;
+    const logoScale = safeLogoPct / 100;
 
     return (
         <div className="new-launch-slide-wrapper">
@@ -68,11 +80,10 @@ export function NewLaunchProjectCard({
                             src={imgUrl}
                             {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
                             alt={`${project.title || project.name} photo ${iIdx + 1}`}
-                            className={`new-launch-project-card__img ${
-                                iIdx === (imgIdx % safeImages.length)
+                            className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
                                     ? "new-launch-project-card__img--active"
                                     : ""
-                            }`}
+                                }`}
                             loading="lazy"
                             decoding="async"
                         />
@@ -94,22 +105,34 @@ export function NewLaunchProjectCard({
                     </div>
 
                     <div className="new-launch-project-card__actions">
-                        <button
-                            type="button"
-                            className={`nl-action-circle nl-action-circle--fav ${isFav ? "is-fav" : ""}`}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onToggleFavorite?.(project.id);
-                            }}
-                            aria-label="Save to Wishlist"
-                            title={isFav ? "Saved to Wishlist" : "Save to Wishlist"}
-                        >
-                            <Heart
-                                size={14}
-                                fill={isFav ? "#ffffff" : "none"}
-                                stroke="#ffffff"
-                            />
-                        </button>
+                        {resolvedDevLogo ? (
+                            <div
+                                className="nl-dev-logo-badge"
+                                title={project.developer || "Developer"}
+                            >
+                                <img
+                                    src={resolvedDevLogo}
+                                    alt={project.developer || "Developer logo"}
+                                    style={{ transform: `scale(${logoScale})` }}
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            </div>
+                        ) : project.developer ? (
+                            <div
+                                className="nl-dev-logo-badge nl-dev-logo-badge--text"
+                                title={project.developer}
+                            >
+                                <span style={{ transform: `scale(${logoScale})`, display: "inline-block" }}>
+                                    {project.developer
+                                        .split(/\s+/)
+                                        .filter(Boolean)
+                                        .slice(0, 2)
+                                        .map((w) => w[0]?.toUpperCase())
+                                        .join("")}
+                                </span>
+                            </div>
+                        ) : null}
                     </div>
                 </div>
 
@@ -139,11 +162,6 @@ export function NewLaunchProjectCard({
 
                 {/* Bottom Overlay Content */}
                 <div className="new-launch-project-card__bottom">
-                    <div className="nl-card-price-row">
-                        <span className="nl-card-price">{project.price}</span>
-                    </div>
-
-                    <div className="nl-card-type">{project.propertyType || project.type}</div>
                     <h3 className="nl-card-title">
                         {disableLink ? (
                             <span>{project.title || project.name}</span>
@@ -153,6 +171,12 @@ export function NewLaunchProjectCard({
                             </Link>
                         )}
                     </h3>
+
+                    <div className="nl-card-price-row">
+                        <span className="nl-card-price">{project.price}</span>
+                    </div>
+
+                    <div className="nl-card-type">{project.propertyType || project.type}</div>
 
                     <div className="nl-card-meta-row">
                         <div className="nl-card-specs">
@@ -328,23 +352,34 @@ export const newLaunchProjects = [
 
 export default function NewLaunchProjects({ previewData }) {
     const [fetchedProjects, setFetchedProjects] = useState(null);
+    const [developers, setDevelopers] = useState([]);
 
     useEffect(() => {
         let isCancelled = false;
-        newLaunchService
-            .list()
-            .then((data) => {
-                if (!isCancelled && Array.isArray(data) && data.length > 0) {
+        Promise.all([
+            newLaunchService.list().catch(() => null),
+            developerService.list().catch(() => []),
+        ]).then(([data, devList]) => {
+            if (!isCancelled) {
+                if (Array.isArray(data) && data.length > 0) {
                     setFetchedProjects(data);
                 }
-            })
-            .catch(() => {
-                // Keep static fallback
-            });
+                if (Array.isArray(devList)) {
+                    setDevelopers(devList);
+                }
+            }
+        });
         return () => {
             isCancelled = true;
         };
     }, []);
+
+    const developerLogoMap = developers.reduce((acc, d) => {
+        const key = (d?.name || "").trim().toLowerCase();
+        const logo = d?.logo || d?.logoUrl || d?.image || "";
+        if (key && logo) acc[key] = logo;
+        return acc;
+    }, {});
 
     // Prioritize live MySQL database records as single source of truth!
     const activeProjects =
@@ -373,33 +408,43 @@ export default function NewLaunchProjects({ previewData }) {
         setActiveIndex((prev) => (prev + 1) % totalProjects);
     }, [totalProjects]);
 
-    // Automatic Project Slideshow (slides every 3.5s unless paused)
+    // 2-second photo slideshow per container; after all photos in the active container
+    // finish, advance to the next container and start from its first photo.
     useEffect(() => {
-        if (isPaused) return;
-
-        const timer = setInterval(() => {
-            setActiveIndex((prev) => (prev + 1) % totalProjects);
-        }, 3500);
-
-        return () => clearInterval(timer);
-    }, [isPaused, totalProjects]);
-
-    // Sub-image crossfade rotation within current active project
-    useEffect(() => {
-        if (isPaused) return;
+        if (isPaused || totalProjects <= 0) return;
 
         const currentProject = activeProjects[activeIndex];
-        if (!currentProject || !currentProject.images || currentProject.images.length <= 1) return;
+        if (!currentProject) return;
 
-        const imgTimer = setInterval(() => {
-            setImgIndices((prev) => ({
-                ...prev,
-                [currentProject.id]: ((prev[currentProject.id] || 0) + 1) % currentProject.images.length,
-            }));
-        }, 2400);
+        const imgs =
+            Array.isArray(currentProject.images) && currentProject.images.length > 0
+                ? currentProject.images
+                : (Array.isArray(currentProject.gallery) && currentProject.gallery.length > 0
+                    ? currentProject.gallery
+                    : [currentProject.image].filter(Boolean));
+        const totalImgs = Math.max(1, imgs.length);
+        const currentImgIdx = imgIndices[currentProject.id] || 0;
 
-        return () => clearInterval(imgTimer);
-    }, [activeIndex, isPaused]);
+        const timer = setTimeout(() => {
+            if (currentImgIdx + 1 < totalImgs) {
+                setImgIndices((prev) => ({
+                    ...prev,
+                    [currentProject.id]: currentImgIdx + 1,
+                }));
+            } else {
+                const nextIndex = (activeIndex + 1) % totalProjects;
+                const nextProject = activeProjects[nextIndex];
+                setImgIndices((prev) => ({
+                    ...prev,
+                    [currentProject.id]: 0,
+                    ...(nextProject ? { [nextProject.id]: 0 } : {}),
+                }));
+                setActiveIndex(nextIndex);
+            }
+        }, 2000);
+
+        return () => clearTimeout(timer);
+    }, [activeIndex, activeProjects, imgIndices, isPaused, totalProjects]);
 
     // Keyboard Arrow Left/Right controls
     useEffect(() => {
@@ -499,18 +544,22 @@ export default function NewLaunchProjects({ previewData }) {
                         className="new-launch-slideshow-track"
                         style={{ transform: `translateX(-${activeIndex * 100}%)` }}
                     >
-                        {activeProjects.map((project, pIdx) => (
-                            <NewLaunchProjectCard
-                                key={project.id}
-                                project={project}
-                                pIdx={pIdx}
-                                imgIdx={imgIndices[project.id] || 0}
-                                isFav={favoriteItems[project.id] ?? (project.id === 1)}
-                                onToggleFavorite={toggleFavorite}
-                                onPrev={handlePrev}
-                                onNext={handleNext}
-                            />
-                        ))}
+                        {activeProjects.map((project, pIdx) => {
+                            const devKey = (project.developer || "").trim().toLowerCase();
+                            const devLogo = developerLogoMap[devKey] || "";
+                            return (
+                                <NewLaunchProjectCard
+                                    key={project.id}
+                                    project={project}
+                                    pIdx={pIdx}
+                                    imgIdx={imgIndices[project.id] || 0}
+                                    developerLogo={devLogo}
+                                    developerLogoSize={project.developerLogoSize}
+                                    onPrev={handlePrev}
+                                    onNext={handleNext}
+                                />
+                            );
+                        })}
                     </div>
                 </div>
 
