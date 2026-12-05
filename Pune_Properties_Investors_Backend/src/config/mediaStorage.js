@@ -51,7 +51,7 @@ export async function storeResponsiveMedia(buffer, version) {
 }
 
 export const MAX_IMAGE_BYTES = (Number(process.env.MAX_IMAGE_MB) || 15) * 1024 * 1024;
-export const MAX_VIDEO_BYTES = (Number(process.env.MAX_VIDEO_MB) || 250) * 1024 * 1024;
+export const MAX_VIDEO_BYTES = (Number(process.env.MAX_VIDEO_MB) || 1024) * 1024 * 1024;
 export const MAX_PDF_BYTES = (Number(process.env.MAX_PDF_MB) || 25) * 1024 * 1024;
 
 function copyMissingFilesRecursive(srcDir, destDir) {
