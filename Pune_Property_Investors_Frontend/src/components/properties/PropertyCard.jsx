@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { Star, Crown, ArrowUpRight } from "lucide-react";
+import { Star, Crown, ArrowUpRight, Sparkles } from "lucide-react";
 import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import "./PropertyCard.css";
 
@@ -123,9 +123,9 @@ function PropertyCard({ property, disableLink = false }) {
                     }
                 />
 
-                {/* Featured Tag (Magenta Pill) */}
+                {/* Featured Tag (Golden Pill) */}
                 <span className="property-card__badge">
-                    {badgeText}
+                    <Sparkles size={11} /> {badgeText}
                 </span>
 
                 {/* Star Favorite Button */}
