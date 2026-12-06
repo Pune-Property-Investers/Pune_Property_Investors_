@@ -18,8 +18,10 @@ app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
 // 3. Configurable Request Timeout (prevents hung connections from causing proxy 503s)
 const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 25000);
+const UPLOAD_TIMEOUT_MS = Number(process.env.UPLOAD_TIMEOUT_MS || 120000);
 app.use((req, res, next) => {
-    res.setTimeout(API_TIMEOUT_MS, () => {
+    const timeoutMs = req.path.startsWith("/api/uploads") ? UPLOAD_TIMEOUT_MS : API_TIMEOUT_MS;
+    res.setTimeout(timeoutMs, () => {
         if (!res.headersSent) {
             return renderError(res, "Request timed out", 504);
         }
