@@ -105,12 +105,7 @@ function PropertyListingCard({ property, disableLink = false }) {
     const priceDisplay = formatPriceDisplay(property);
 
     const possessionRaw = property.possession || property.status || "Under Construction";
-    const isReady = /ready/i.test(possessionRaw);
-    const possessionLabel = isReady
-        ? "Ready to Move"
-        : /\b202\d\b/i.test(possessionRaw) || /construction/i.test(possessionRaw)
-        ? "Under Construction"
-        : possessionRaw || "Under Construction";
+    const possessionLabel = String(possessionRaw).trim() || "Under Construction";
 
     const reraDisplay =
         (property.reraId && property.reraId !== "RERA Approved" ? property.reraId : null) ||
