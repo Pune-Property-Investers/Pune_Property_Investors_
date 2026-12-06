@@ -40,6 +40,7 @@ const EMPTY_PROPERTY = {
     verified: true,
     status: "Published",
     image: "",
+    cardImages: [""],
     images: [],
     floorPlans: [],
     amenities: ["Parking", "Lift", "Security"],
@@ -116,7 +117,7 @@ export default function PropertiesManager() {
 
     const openCreateModal = () => {
         setEditingId(null);
-        setForm({ ...EMPTY_PROPERTY });
+        setForm({ ...EMPTY_PROPERTY, cardImages: [""] });
         setAmenityInput("");
         setGalleryInput("");
         setModalOpen(true);
@@ -124,13 +125,20 @@ export default function PropertiesManager() {
 
     const openEditModal = (item) => {
         setEditingId(item.id);
+        const existingCardImages =
+            Array.isArray(item.cardImages) && item.cardImages.length > 0
+                ? item.cardImages
+                : item.image
+                ? [item.image]
+                : [""];
         setForm({
             ...EMPTY_PROPERTY,
             ...item,
             bhk: Array.isArray(item.bhk) ? item.bhk.join(", ") : String(item.bhk ?? ""),
             area: String(item.area ?? ""),
             developerLogoSize: Number(item.developerLogoSize) || 100,
-            images: Array.isArray(item.images) ? item.images : item.image ? [item.image] : [],
+            cardImages: existingCardImages,
+            images: Array.isArray(item.images) ? item.images : [],
             floorPlans: Array.isArray(item.floorPlans) ? item.floorPlans : [],
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
             status: item.status || "Published",
@@ -173,6 +181,31 @@ export default function PropertiesManager() {
             "amenities",
             form.amenities.filter((_, i) => i !== idx)
         );
+    };
+
+    const addCardImageSlot = () => {
+        handleField("cardImages", [...(form.cardImages || [""]), ""]);
+    };
+
+    const updateCardImageSlot = (idx, val) => {
+        const current = Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""];
+        const next = current.map((img, i) => (i === idx ? val : img));
+        setForm((p) => ({
+            ...p,
+            cardImages: next,
+            image: next[0] || "",
+        }));
+    };
+
+    const removeCardImageSlot = (idx) => {
+        const current = Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""];
+        if (current.length <= 1) return;
+        const next = current.filter((_, i) => i !== idx);
+        setForm((p) => ({
+            ...p,
+            cardImages: next,
+            image: next[0] || "",
+        }));
     };
 
     const addGallerySlot = () => {
@@ -235,19 +268,20 @@ export default function PropertiesManager() {
         try {
             const bhkText = String(form.bhk ?? "").trim();
             const parsedBhkNum = parseInt(bhkText, 10);
+            const cleanCardImages = (form.cardImages || []).map((u) => String(u || "").trim()).filter(Boolean);
             const cleanImages = (form.images || []).map((u) => String(u || "").trim()).filter(Boolean);
-            const coverImg = String(form.image || "").trim() || cleanImages[0] || "";
-            const combinedImages = Array.from(new Set([coverImg, ...cleanImages].filter(Boolean)));
+            const coverImg = cleanCardImages[0] || String(form.image || "").trim() || "";
             const payload = {
                 ...form,
                 image: coverImg,
+                cardImages: cleanCardImages,
                 bhk: bhkText,
                 bedrooms: Number.isFinite(parsedBhkNum) ? parsedBhkNum : 0,
                 bathrooms: Number(form.bathrooms) || 1,
                 area: String(form.area ?? "").trim(),
                 developerLogoSize: Number(form.developerLogoSize) || 100,
                 price: Number(form.price) || 0,
-                images: combinedImages,
+                images: cleanImages,
             };
             if (editingId) {
                 const updated = await propertyService.update(editingId, payload);
@@ -613,23 +647,52 @@ export default function PropertiesManager() {
                         <div className="admin-field">
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                                 <label className="admin-label" style={{ marginBottom: 0 }}>
-                                    Primary Cover Image
+                                    Primary Cover Images — Outer Card Slideshow ({(form.cardImages || []).filter(Boolean).length})
                                 </label>
                                 <button
                                     type="button"
                                     className="admin-btn admin-btn--outline admin-btn--sm"
-                                    onClick={addGallerySlot}
+                                    onClick={addCardImageSlot}
                                 >
                                     <Plus size={13} /> Add More Photos
                                 </button>
                             </div>
-                            <ImageUploader
-                                label=""
-                                value={form.image}
-                                developerSlug={form.developer}
-                                projectSlug={form.title}
-                                onChange={(val) => handleField("image", val)}
-                            />
+                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                {(Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""]).map((imgUrl, idx) => (
+                                    <div
+                                        key={idx}
+                                        style={{
+                                            padding: 10,
+                                            borderRadius: 10,
+                                            background: "#f8fafc",
+                                            border: "1px solid #e2e8f0",
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                            <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
+                                                {idx === 0 ? "Primary Cover Image #1" : `Card Slideshow Photo #${idx + 1}`}
+                                            </span>
+                                            {(form.cardImages || []).length > 1 && (
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--danger admin-btn--sm"
+                                                    onClick={() => removeCardImageSlot(idx)}
+                                                    title="Remove photo"
+                                                >
+                                                    <Trash2 size={12} /> Remove
+                                                </button>
+                                            )}
+                                        </div>
+                                        <ImageUploader
+                                            label=""
+                                            value={imgUrl}
+                                            developerSlug={form.developer}
+                                            projectSlug={form.title}
+                                            onChange={(val) => updateCardImageSlot(idx, val)}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
                         </div>
 
                         <div className="admin-field">

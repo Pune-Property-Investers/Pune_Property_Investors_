@@ -34,6 +34,16 @@ function formatRow(row) {
         verified: Boolean(row.verified),
         badge: row.badge,
         image: row.image,
+        cardImages: (() => {
+            try {
+                if (typeof row.card_images === "string") {
+                    return row.card_images.startsWith("[") ? JSON.parse(row.card_images) : row.card_images.split(",").map((s) => s.trim()).filter(Boolean);
+                }
+                return Array.isArray(row.card_images) ? row.card_images : (row.image ? [row.image] : []);
+            } catch {
+                return row.image ? [row.image] : [];
+            }
+        })(),
         images: (() => {
             try {
                 if (typeof row.images === "string") {
@@ -74,8 +84,8 @@ export const PropertyModel = {
                 id, slug, title, developer, developer_logo_size, location, locality, city,
                 property_category, property_type, purpose, price, numeric_price,
                 bhk, area, status, possession, is_new_launch, is_featured, is_trending,
-                verified, badge, image, images, video_url, description, amenities
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                verified, badge, image, card_images, images, video_url, description, amenities
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
                 propertyData.slug || id,
@@ -100,6 +110,7 @@ export const PropertyModel = {
                 propertyData.verified ? 1 : 0,
                 propertyData.badge || "",
                 propertyData.image || "",
+                JSON.stringify(propertyData.cardImages || []),
                 JSON.stringify(propertyData.images || []),
                 propertyData.videoUrl || "",
                 propertyData.description || "",
@@ -119,7 +130,7 @@ export const PropertyModel = {
                 title = ?, developer = ?, developer_logo_size = ?, location = ?, locality = ?, city = ?,
                 property_category = ?, property_type = ?, purpose = ?, price = ?, numeric_price = ?,
                 bhk = ?, area = ?, status = ?, possession = ?, is_new_launch = ?, is_featured = ?, is_trending = ?,
-                verified = ?, badge = ?, image = ?, images = ?, video_url = ?, description = ?, amenities = ?
+                verified = ?, badge = ?, image = ?, card_images = ?, images = ?, video_url = ?, description = ?, amenities = ?
             WHERE id = ?`,
             [
                 merged.title,
@@ -143,6 +154,7 @@ export const PropertyModel = {
                 merged.verified ? 1 : 0,
                 merged.badge || "",
                 merged.image || "",
+                JSON.stringify(merged.cardImages || []),
                 JSON.stringify(merged.images || []),
                 merged.videoUrl || "",
                 merged.description || "",

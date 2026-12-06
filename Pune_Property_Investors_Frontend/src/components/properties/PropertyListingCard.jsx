@@ -118,16 +118,21 @@ function PropertyListingCard({ property, disableLink = false }) {
         property.description ||
         `Here are beautifully built ${bhkConfigText} residences in ${locationText} designed for elevated luxury and modern convenience.`;
 
-    // Multi-image carousel list
+    // Multi-image carousel list for outer card (uses separate cardImages when provided)
     const gallery = useMemo(() => {
+        if (Array.isArray(property.cardImages) && property.cardImages.length > 0) {
+            return property.cardImages;
+        }
+        if (property.image) {
+            return Array.isArray(property.images) && property.images.length > 0
+                ? Array.from(new Set([property.image, ...property.images]))
+                : [property.image];
+        }
         if (Array.isArray(property.images) && property.images.length > 0) {
             return property.images;
         }
-        if (property.image) {
-            return [property.image];
-        }
         return [FALLBACK_IMAGE];
-    }, [property.images, property.image]);
+    }, [property.cardImages, property.images, property.image]);
 
     const rawCurrentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
     const currentImg = normalizeListingAssetUrl(rawCurrentImg) || FALLBACK_IMAGE;
