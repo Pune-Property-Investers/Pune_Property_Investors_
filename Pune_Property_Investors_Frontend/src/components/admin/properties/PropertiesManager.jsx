@@ -19,16 +19,17 @@ const EMPTY_PROPERTY = {
     title: "",
     developer: "",
     developerLogo: "",
+    developerLogoSize: 100,
     projectName: "",
     location: "Kharadi, Pune",
     locality: "Kharadi",
     city: "Pune",
     propertyType: "Apartment",
     purpose: "Buy",
-    bhk: 2,
+    bhk: "2",
     bedrooms: 2,
     bathrooms: 2,
-    area: 950,
+    area: "950",
     areaUnit: "sq.ft.",
     price: 8500000,
     priceLabel: "₹85 Lakh",
@@ -126,6 +127,9 @@ export default function PropertiesManager() {
         setForm({
             ...EMPTY_PROPERTY,
             ...item,
+            bhk: Array.isArray(item.bhk) ? item.bhk.join(", ") : String(item.bhk ?? ""),
+            area: String(item.area ?? ""),
+            developerLogoSize: Number(item.developerLogoSize) || 100,
             images: Array.isArray(item.images) ? item.images : item.image ? [item.image] : [],
             floorPlans: Array.isArray(item.floorPlans) ? item.floorPlans : [],
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
@@ -217,12 +221,15 @@ export default function PropertiesManager() {
         }
         setSaving(true);
         try {
+            const bhkText = String(form.bhk ?? "").trim();
+            const parsedBhkNum = parseInt(bhkText, 10);
             const payload = {
                 ...form,
-                bhk: Number(form.bhk) || 0,
-                bedrooms: Number(form.bedrooms) || Number(form.bhk) || 0,
+                bhk: bhkText,
+                bedrooms: Number.isFinite(parsedBhkNum) ? parsedBhkNum : 0,
                 bathrooms: Number(form.bathrooms) || 1,
-                area: Number(form.area) || 0,
+                area: String(form.area ?? "").trim(),
+                developerLogoSize: Number(form.developerLogoSize) || 100,
                 price: Number(form.price) || 0,
                 images: form.images.length > 0 ? form.images : form.image ? [form.image] : [],
             };
@@ -443,7 +450,7 @@ export default function PropertiesManager() {
                                 />
                             </div>
 
-                            <div className="admin-field admin-field--full">
+                            <div className="admin-field">
                                 <label className="admin-label">Developer (Top-Right Logo Badge)</label>
                                 <select
                                     className="admin-select"
@@ -457,6 +464,28 @@ export default function PropertiesManager() {
                                         </option>
                                     ))}
                                 </select>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">
+                                    Developer Logo Size ({Number(form.developerLogoSize) || 100}%)
+                                </label>
+                                <div style={{ display: "flex", alignItems: "center", gap: 10, height: 38 }}>
+                                    <input
+                                        type="range"
+                                        min={50}
+                                        max={250}
+                                        step={5}
+                                        value={Number(form.developerLogoSize) || 100}
+                                        onChange={(e) =>
+                                            handleField("developerLogoSize", Number(e.target.value) || 100)
+                                        }
+                                        style={{ flex: 1, cursor: "pointer" }}
+                                    />
+                                    <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", minWidth: 42, textAlign: "right" }}>
+                                        {Number(form.developerLogoSize) || 100}%
+                                    </span>
+                                </div>
                             </div>
 
                             <div className="admin-field">
@@ -500,12 +529,13 @@ export default function PropertiesManager() {
                             </div>
 
                             <div className="admin-field">
-                                <label className="admin-label">BHK (e.g. 2, 3)</label>
+                                <label className="admin-label">BHK (e.g. 2, 3 &amp; 4)</label>
                                 <input
-                                    type="number"
+                                    type="text"
                                     className="admin-input"
                                     value={form.bhk}
                                     onChange={(e) => handleField("bhk", e.target.value)}
+                                    placeholder="e.g. 2, 3 & 4"
                                 />
                             </div>
 
@@ -532,11 +562,11 @@ export default function PropertiesManager() {
                             <div className="admin-field">
                                 <label className="admin-label">Area (sq.ft.)</label>
                                 <input
-                                    type="number"
+                                    type="text"
                                     className="admin-input"
                                     value={form.area}
                                     onChange={(e) => handleField("area", e.target.value)}
-                                    placeholder="e.g. 750"
+                                    placeholder="e.g. 750 - 1,250"
                                 />
                             </div>
 
