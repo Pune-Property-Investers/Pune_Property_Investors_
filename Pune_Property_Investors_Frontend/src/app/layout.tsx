@@ -97,9 +97,7 @@ export default function RootLayout({
                     rel="preload"
                     as="image"
                     type="image/webp"
-                    href={`${basePath}/images/hero-mobile-poster-480.webp`}
-                    imageSrcSet={`${basePath}/images/hero-mobile-poster-480.webp 480w, ${basePath}/images/hero-mobile-poster.webp 768w`}
-                    imageSizes="100vw"
+                    href={`${basePath}/images/hero-mobile-poster.webp`}
                     media="(max-width: 768px)"
                     fetchPriority="high"
                 />
@@ -108,8 +106,6 @@ export default function RootLayout({
                     as="image"
                     type="image/webp"
                     href={`${basePath}/images/hero-poster-1280.webp`}
-                    imageSrcSet={`${basePath}/images/hero-poster-768.webp 768w, ${basePath}/images/hero-poster-1280.webp 1280w, ${basePath}/images/hero-poster-1920.webp 1920w`}
-                    imageSizes="100vw"
                     media="(min-width: 769px)"
                     fetchPriority="high"
                 />
