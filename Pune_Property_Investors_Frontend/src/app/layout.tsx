@@ -87,6 +87,32 @@ export default function RootLayout({
             suppressHydrationWarning
         >
             <head>
+                <link rel="preconnect" href="https://play.gumlet.io" crossOrigin="anonymous" />
+                <link rel="dns-prefetch" href="https://play.gumlet.io" />
+                <link rel="preconnect" href="https://video.gumlet.io" crossOrigin="anonymous" />
+                <link rel="dns-prefetch" href="https://video.gumlet.io" />
+                <link rel="preconnect" href="https://api.ppiinfra.com" crossOrigin="anonymous" />
+                <link rel="dns-prefetch" href="https://api.ppiinfra.com" />
+                <link
+                    rel="preload"
+                    as="image"
+                    type="image/webp"
+                    href={`${basePath}/images/hero-mobile-poster-480.webp`}
+                    imageSrcSet={`${basePath}/images/hero-mobile-poster-480.webp 480w, ${basePath}/images/hero-mobile-poster.webp 768w`}
+                    imageSizes="100vw"
+                    media="(max-width: 768px)"
+                    fetchPriority="high"
+                />
+                <link
+                    rel="preload"
+                    as="image"
+                    type="image/webp"
+                    href={`${basePath}/images/hero-poster-1280.webp`}
+                    imageSrcSet={`${basePath}/images/hero-poster-768.webp 768w, ${basePath}/images/hero-poster-1280.webp 1280w, ${basePath}/images/hero-poster-1920.webp 1920w`}
+                    imageSizes="100vw"
+                    media="(min-width: 769px)"
+                    fetchPriority="high"
+                />
                 <link
                     rel="preload"
                     href={`${basePath}/fonts/playfair-display-latin.woff2`}

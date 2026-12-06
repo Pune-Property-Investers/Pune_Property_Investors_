@@ -64,6 +64,11 @@
     z-index: 1;
 }
 
+.hero-oyo-video--mobile,
+.hero-oyo-poster--mobile {
+    display: none;
+}
+
 /* Luminous clear overlay allowing the video to shine brightly and clearly */
 .hero-oyo-overlay {
     position: absolute;
@@ -804,7 +809,12 @@
         min-height: 100%;
     }
 
-    .hero-oyo-video--mobile {
+    .hero-oyo-poster--desktop {
+        display: none;
+    }
+
+    .hero-oyo-poster--mobile {
+        display: block;
         inset: 0;
         top: 0;
         left: 0;
@@ -815,6 +825,19 @@
         min-height: 100%;
         object-fit: cover;
         object-position: center;
+    }
+
+    .hero-oyo-video--mobile {
+        display: block;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: max(100vw, 56.25vh);
+        height: max(100vh, 177.78vw);
+        min-width: 100%;
+        min-height: 100%;
+        filter: none;
+        will-change: transform;
     }
 
     .hero-oyo-overlay {
