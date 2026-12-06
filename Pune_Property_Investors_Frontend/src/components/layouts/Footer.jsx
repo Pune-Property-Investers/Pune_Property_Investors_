@@ -25,7 +25,7 @@ const quickLinks = [
     { label: "About Us", path: "/about" },
     { label: "Buy Properties", path: "/buy" },
     { label: "New Projects", path: "/projects" },
-    { label: "Blog", path: "/blog" },
+    { label: "Insights", path: "/insights" },
     { label: "Contact Us", path: "/contact" },
     { label: "Admin", path: "/admin" },
 ];

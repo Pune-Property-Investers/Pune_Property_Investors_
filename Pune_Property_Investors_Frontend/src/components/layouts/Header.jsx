@@ -71,11 +71,11 @@ const navigationItems = [
         href: "/about",
     },
     {
-        label: "Blog",
-        href: "/blog",
+        label: "Insights",
+        href: "/insights",
     },
     {
-        label: "Career",
+        label: "Careers",
         href: "/career",
     },
 ];
@@ -267,7 +267,7 @@ function Header({
                 normalizedPath.startsWith("/plots") ||
                 normalizedPath.startsWith("/new-launches") ||
                 normalizedPath.startsWith("/about") ||
-                normalizedPath.startsWith("/blog") ||
+                normalizedPath.startsWith("/insights") ||
                 normalizedPath.startsWith("/career")));
     const [menuOpen, setMenuOpen] = useState(false);
     const [openDropdown, setOpenDropdown] = useState(null);
@@ -543,6 +543,13 @@ function Header({
                                         </div>
                                     );
                                 })}
+
+                                <Link
+                                    href="/contact"
+                                    className="header-cta-link"
+                                >
+                                    <span>Enquire Now</span>
+                                </Link>
 
                                 {/* Search Icon Only (Desktop Right Corner: shown on scroll or non-home pages) */}
                                 {(!isHome || isScrolled) && (
