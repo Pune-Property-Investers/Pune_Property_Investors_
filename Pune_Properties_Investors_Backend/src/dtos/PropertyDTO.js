@@ -60,6 +60,10 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         if (data.developer !== undefined || data.projectName !== undefined) {
             patch.developer = (data.developer || data.projectName || "").trim();
         }
+        if (data.developerLogoSize !== undefined) {
+            const parsed = Number(data.developerLogoSize);
+            if (Number.isFinite(parsed)) patch.developerLogoSize = Math.min(250, Math.max(50, Math.round(parsed)));
+        }
         if (data.location !== undefined) patch.location = data.location.trim();
         if (data.locality !== undefined) patch.locality = data.locality.trim();
         if (data.city !== undefined) patch.city = data.city.trim();
@@ -99,6 +103,9 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         title: data.title?.trim(),
         slug: data.slug || `${String(data.title || "property").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now()}`,
         developer: (data.developer || data.projectName || "Independent Developer").trim(),
+        developerLogoSize: Number.isFinite(Number(data.developerLogoSize))
+            ? Math.min(250, Math.max(50, Math.round(Number(data.developerLogoSize))))
+            : 100,
         location: data.location?.trim(),
         locality: data.locality?.trim() || data.location?.split(",")[0]?.trim(),
         city: data.city?.trim() || "Pune",

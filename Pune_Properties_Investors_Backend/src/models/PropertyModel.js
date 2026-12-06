@@ -11,6 +11,7 @@ function formatRow(row) {
         slug: row.slug,
         title: row.title,
         developer: row.developer,
+        developerLogoSize: Number(row.developer_logo_size) || 100,
         projectName: row.developer,
         location: row.location,
         locality: row.locality,
@@ -70,16 +71,17 @@ export const PropertyModel = {
         const id = String(Date.now());
         await query(
             `INSERT INTO properties (
-                id, slug, title, developer, location, locality, city,
+                id, slug, title, developer, developer_logo_size, location, locality, city,
                 property_category, property_type, purpose, price, numeric_price,
                 bhk, area, status, possession, is_new_launch, is_featured, is_trending,
                 verified, badge, image, images, video_url, description, amenities
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
                 propertyData.slug || id,
                 propertyData.title,
                 propertyData.developer || "",
+                Number(propertyData.developerLogoSize) || 100,
                 propertyData.location || "",
                 propertyData.locality || "",
                 propertyData.city || "Pune",
@@ -114,7 +116,7 @@ export const PropertyModel = {
         const merged = { ...existing, ...updateData };
         await query(
             `UPDATE properties SET
-                title = ?, developer = ?, location = ?, locality = ?, city = ?,
+                title = ?, developer = ?, developer_logo_size = ?, location = ?, locality = ?, city = ?,
                 property_category = ?, property_type = ?, purpose = ?, price = ?, numeric_price = ?,
                 bhk = ?, area = ?, status = ?, possession = ?, is_new_launch = ?, is_featured = ?, is_trending = ?,
                 verified = ?, badge = ?, image = ?, images = ?, video_url = ?, description = ?, amenities = ?
@@ -122,6 +124,7 @@ export const PropertyModel = {
             [
                 merged.title,
                 merged.developer || "",
+                Number(merged.developerLogoSize) || 100,
                 merged.location || "",
                 merged.locality || "",
                 merged.city || "Pune",

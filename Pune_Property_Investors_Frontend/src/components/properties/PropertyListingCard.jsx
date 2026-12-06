@@ -69,6 +69,8 @@ function PropertyListingCard({ property, disableLink = false }) {
         developerName || title
     );
     const rawLogo = resolvedLogo ? normalizeListingAssetUrl(resolvedLogo) : null;
+    const rawLogoSize = Number(property.developerLogoSize ?? property.logoSize ?? 100);
+    const logoScale = (Number.isFinite(rawLogoSize) ? Math.min(250, Math.max(50, rawLogoSize)) : 100) / 100;
 
     const locationText = property.location || property.locality || "Pune";
 
@@ -76,8 +78,13 @@ function PropertyListingCard({ property, disableLink = false }) {
         property.configuration ||
         property.subtitle ||
         (() => {
-            const count = Number(property.bedrooms ?? property.bhk ?? 0);
-            const type = property.propertyType || "Apartment";
+            const rawBhk = Array.isArray(property.bhk)
+                ? property.bhk.filter(Boolean).join(", ")
+                : property.bhk;
+            if (typeof rawBhk === "string" && rawBhk.trim()) {
+                return /bhk/i.test(rawBhk) ? rawBhk.trim() : `${rawBhk.trim()} BHK`;
+            }
+            const count = Number(rawBhk ?? property.bedrooms ?? 0);
             if (count > 0) return `${count} BHK`;
             return "2, 3, 4 BHK";
         })();
@@ -98,12 +105,7 @@ function PropertyListingCard({ property, disableLink = false }) {
     const priceDisplay = formatPriceDisplay(property);
 
     const possessionRaw = property.possession || property.status || "Under Construction";
-    const isReady = /ready/i.test(possessionRaw);
-    const possessionLabel = isReady
-        ? "Ready to Move"
-        : /\b202\d\b/i.test(possessionRaw) || /construction/i.test(possessionRaw)
-        ? "Under Construction"
-        : possessionRaw || "Under Construction";
+    const possessionLabel = String(possessionRaw).trim() || "Under Construction";
 
     const reraDisplay =
         (property.reraId && property.reraId !== "RERA Approved" ? property.reraId : null) ||
@@ -193,6 +195,7 @@ function PropertyListingCard({ property, disableLink = false }) {
                                     src={rawLogo}
                                     alt={developerName || "Builder Logo"}
                                     className="explore-overlay-card__builder-logo"
+                                    style={{ transform: `scale(${logoScale})` }}
                                     onError={() => setLogoErr(true)}
                                 />
                             </div>
