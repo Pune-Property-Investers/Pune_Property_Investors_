@@ -52,11 +52,11 @@ const offices = [
         city: "Wakad, Pune",
         label: "Branch Office",
         addressLines: [
-            "Signature Commercial, Datta Mandir Road,",
-            "Near Bhumkar Chowk, Wakad,",
-            "Pune, Maharashtra - 411057",
+            "614, 6th Floor, City Avenue,",
+            "Near Phoenix Mall of the Millennium,",
+            "Wakad, Pune, Maharashtra - 411057",
         ],
-        mapUrl: "https://www.google.com/maps/search/?api=1&query=Signature+Commercial+Datta+Mandir+Road+Wakad+Pune+411057",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=614+6th+Floor+City+Avenue+Near+Phoenix+Mall+of+the+Millennium+Wakad+Pune+411057",
     },
     {
         city: "Narhe, Pune",
@@ -72,10 +72,11 @@ const offices = [
         city: "Dighi, Pune",
         label: "Branch Office",
         addressLines: [
-            "Rajnandini Tower, Parande Nagar,",
-            "Dighi, Pune, Maharashtra - 411015",
+            "3rd Floor, Rajnandini Tower,",
+            "Alandi Road, Dighi,",
+            "Pimpri Chinchwad - 411015",
         ],
-        mapUrl: "https://www.google.com/maps/search/?api=1&query=Rajnandini+Tower+Parande+Nagar+Dighi+Pune+411015",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=3rd+Floor+Rajnandini+Tower+Alandi+Road+Dighi+Pimpri+Chinchwad+411015",
     },
 ];
 
