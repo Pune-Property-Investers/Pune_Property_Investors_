@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
     Clapperboard,
-    Play,
     ChevronLeft,
     ChevronRight,
     X,
@@ -16,6 +15,18 @@ import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
 import { extractYouTubeId } from "../../lib/youtube";
 import "./PropertyReels.css";
+
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeReelVideoUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
 
 // 3 Exact Featured Reels matching user reference screenshot
 const REFERENCE_REELS = [
@@ -339,17 +350,36 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 aria-label={`Watch reel: ${reel.title}`}
                             >
                                 <div className="property-reel-item__inner">
-                                    {/* Lightweight poster; the player mounts only after the visitor opens a reel. */}
-                                    <img
-                                        src={reel.thumbnail}
-                                        alt={reel.title}
-                                        loading="lazy"
-                                        decoding="async"
-                                        width="720"
-                                        height="1280"
-                                        className="property-reel-item__img"
-                                        draggable={false}
-                                    />
+                                    {(() => {
+                                        const rawVideoUrl = reel.youtubeUrl || reel.videoUrl || "";
+                                        const ytId = extractYouTubeId(rawVideoUrl);
+                                        if (ytId) {
+                                            return (
+                                                <iframe
+                                                    src={`https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&playsinline=1&rel=0&modestbranding=1`}
+                                                    title={reel.title}
+                                                    className="property-reel-item__iframe"
+                                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                    loading="lazy"
+                                                />
+                                            );
+                                        }
+                                        const videoSrc = normalizeReelVideoUrl(rawVideoUrl);
+                                        if (videoSrc) {
+                                            return (
+                                                <video
+                                                    src={videoSrc}
+                                                    autoPlay
+                                                    muted
+                                                    loop
+                                                    playsInline
+                                                    preload="metadata"
+                                                    className="property-reel-item__video"
+                                                />
+                                            );
+                                        }
+                                        return null;
+                                    })()}
 
                                     {/* Soft Gradient Overlay */}
                                     <div className="property-reel-item__gradient" />
@@ -357,11 +387,6 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                     {/* Top-Right Duration Badge (e.g. 1:34) */}
                                     <div className="property-reel-item__duration">
                                         <span>{reel.duration || "1:30"}</span>
-                                    </div>
-
-                                    {/* Center Circular Play Button */}
-                                    <div className="property-reel-item__play-btn" aria-hidden="true">
-                                        <Play size={11} fill="currentColor" className="property-reel-play-icon" />
                                     </div>
 
                                     {/* Bottom Project Name Pill */}
@@ -431,7 +456,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 }
                                 return (
                                     <video
-                                        src={selectedReel.youtubeUrl}
+                                        src={normalizeReelVideoUrl(selectedReel.youtubeUrl || selectedReel.videoUrl)}
                                         controls
                                         autoPlay
                                         playsInline

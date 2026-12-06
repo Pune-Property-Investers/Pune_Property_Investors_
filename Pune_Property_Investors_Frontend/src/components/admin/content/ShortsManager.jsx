@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Film, ArrowLeft } from "lucide-react";
-import { contentService } from "../../../services/content.service";
+import { propertyShortService } from "../../../services/propertyShort.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
 import ConfirmModal from "../common/ConfirmModal";
@@ -15,11 +15,23 @@ const EMPTY_SHORT = {
     title: "",
     developer: "",
     location: "Pune",
+    duration: "1:30",
     youtubeUrl: "",
     thumbnail: "",
     description: "",
     visible: true,
 };
+
+function normalizeShortRow(item) {
+    return {
+        ...item,
+        youtubeUrl: item.youtubeUrl || item.videoUrl || "",
+        videoUrl: item.youtubeUrl || item.videoUrl || "",
+        thumbnail: item.thumbnail || item.thumbnailUrl || "",
+        duration: item.duration || "1:30",
+        visible: item.isVisible !== undefined ? Boolean(item.isVisible) : item.visible !== false,
+    };
+}
 
 export default function ShortsManager() {
     const { showToast } = useToast();
@@ -33,8 +45,8 @@ export default function ShortsManager() {
     async function load() {
         setLoading(true);
         try {
-            const list = await contentService.listShorts();
-            setShorts(Array.isArray(list) ? list : []);
+            const list = await propertyShortService.list({ isVisible: "all" });
+            setShorts(Array.isArray(list) ? list.map(normalizeShortRow) : []);
         } catch (err) {
             showToast(err.message || "Failed to load shorts", "error");
         } finally {
@@ -46,18 +58,7 @@ export default function ShortsManager() {
         load();
     }, []);
 
-    const persistList = async (nextList, message = "Shorts feed updated") => {
-        const normalized = nextList.map((item, idx) => ({ ...item, order: idx + 1 }));
-        setShorts(normalized);
-        try {
-            await contentService.saveShorts(normalized);
-            showToast(message, "success");
-        } catch (err) {
-            showToast(err.message || "Failed to save shorts", "error");
-        }
-    };
-
-    const handleMove = (id, dir) => {
+    const handleMove = async (id, dir) => {
         const idx = shorts.findIndex((s) => String(s.id) === String(id));
         if (idx === -1) return;
         const targetIdx = dir === "up" ? idx - 1 : idx + 1;
@@ -66,14 +67,34 @@ export default function ShortsManager() {
         const tmp = copy[idx];
         copy[idx] = copy[targetIdx];
         copy[targetIdx] = tmp;
-        persistList(copy, "Reordered video shorts");
+        const reordered = copy.map((item, i) => ({ ...item, displayOrder: i + 1 }));
+        setShorts(reordered);
+        try {
+            await Promise.all([
+                propertyShortService.update(reordered[idx].id, { displayOrder: reordered[idx].displayOrder }),
+                propertyShortService.update(reordered[targetIdx].id, { displayOrder: reordered[targetIdx].displayOrder }),
+            ]);
+            showToast("Reordered video shorts", "success");
+        } catch (err) {
+            showToast(err.message || "Failed to reorder shorts", "error");
+            load();
+        }
     };
 
-    const handleToggleVisibility = (id) => {
-        const copy = shorts.map((s) =>
-            String(s.id) === String(id) ? { ...s, visible: s.visible === false ? true : false } : s
+    const handleToggleVisibility = async (id) => {
+        const target = shorts.find((s) => String(s.id) === String(id));
+        if (!target) return;
+        const nextVisible = target.visible === false;
+        setShorts((prev) =>
+            prev.map((s) => (String(s.id) === String(id) ? { ...s, visible: nextVisible, isVisible: nextVisible } : s))
         );
-        persistList(copy, "Visibility updated");
+        try {
+            await propertyShortService.update(id, { isVisible: nextVisible });
+            showToast("Visibility updated", "success");
+        } catch (err) {
+            showToast(err.message || "Failed to update visibility", "error");
+            load();
+        }
     };
 
     const handleSaveEditor = async (e) => {
@@ -84,15 +105,33 @@ export default function ShortsManager() {
         }
         setSaving(true);
         try {
-            let nextList;
+            const payload = {
+                title: editing.title.trim(),
+                displayTitle: editing.title.trim(),
+                developer: (editing.developer || "").trim(),
+                location: (editing.location || "Pune").trim(),
+                duration: (editing.duration || "1:30").trim(),
+                youtubeUrl: (editing.youtubeUrl || editing.videoUrl || "").trim(),
+                thumbnailUrl: (editing.thumbnail || "").trim(),
+                description: (editing.description || "").trim(),
+                isVisible: editing.visible !== false,
+                displayOrder: editing.displayOrder ?? shorts.length + 1,
+            };
+
             if (editing.id) {
-                nextList = shorts.map((s) => (String(s.id) === String(editing.id) ? editing : s));
+                const updated = await propertyShortService.update(editing.id, payload);
+                const normalized = normalizeShortRow(updated);
+                setShorts((prev) => prev.map((s) => (String(s.id) === String(editing.id) ? normalized : s)));
+                showToast("Short updated", "success");
             } else {
-                const nextId = shorts.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
-                nextList = [{ ...editing, id: nextId }, ...shorts];
+                const created = await propertyShortService.create(payload);
+                const normalized = normalizeShortRow(created);
+                setShorts((prev) => [normalized, ...prev]);
+                showToast("Short added to Property Reels", "success");
             }
-            await persistList(nextList, editing.id ? "Short updated" : "Short added");
             setEditing(null);
+        } catch (err) {
+            showToast(err.message || "Failed to save short", "error");
         } finally {
             setSaving(false);
         }
@@ -100,9 +139,14 @@ export default function ShortsManager() {
 
     const handleDelete = async () => {
         if (!deleteTarget) return;
-        const nextList = shorts.filter((s) => String(s.id) !== String(deleteTarget.id));
-        await persistList(nextList, "Short removed");
-        setDeleteTarget(null);
+        try {
+            await propertyShortService.remove(deleteTarget.id);
+            setShorts((prev) => prev.filter((s) => String(s.id) !== String(deleteTarget.id)));
+            showToast("Short removed", "success");
+            setDeleteTarget(null);
+        } catch (err) {
+            showToast(err.message || "Failed to delete short", "error");
+        }
     };
 
     if (editing) {
@@ -150,6 +194,15 @@ export default function ShortsManager() {
                                         className="admin-input"
                                         value={editing.location || ""}
                                         onChange={(e) => setEditing((p) => ({ ...p, location: e.target.value }))}
+                                    />
+                                </div>
+                                <div className="admin-field">
+                                    <label className="admin-label">Duration</label>
+                                    <input
+                                        className="admin-input"
+                                        value={editing.duration || ""}
+                                        onChange={(e) => setEditing((p) => ({ ...p, duration: e.target.value }))}
+                                        placeholder="e.g. 1:15"
                                     />
                                 </div>
                             </div>

@@ -42,9 +42,11 @@ export const PropertyShortModel = {
         let sql = "SELECT * FROM property_shorts WHERE 1=1";
         const params = [];
 
-        if (filters.isVisible !== undefined) {
+        if (filters.isVisible === "all" || filters.includeHidden === "true") {
+            // Include both visible and hidden shorts (used by Admin ShortsManager)
+        } else if (filters.isVisible !== undefined) {
             sql += " AND is_visible = ?";
-            params.push(filters.isVisible ? 1 : 0);
+            params.push(filters.isVisible === "false" || filters.isVisible === false || filters.isVisible === "0" ? 0 : 1);
         } else {
             sql += " AND is_visible = 1";
         }
@@ -59,7 +61,7 @@ export const PropertyShortModel = {
             params.push(`%${filters.location}%`);
         }
 
-        sql += " ORDER BY updated_at DESC, created_at DESC, id DESC";
+        sql += " ORDER BY display_order ASC, updated_at DESC, created_at DESC, id DESC";
 
         const rows = await query(sql, params);
         return (rows || []).map(mapRowToReel);
