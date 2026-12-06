@@ -36,7 +36,7 @@ const ICON_MAP = {
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const GUMLET_VIDEO_URL =
-    "https://play.gumlet.io/embed/6aec1cf3981592d058d2775e?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
+    "https://play.gumlet.io/embed/6b14148a38c3adece815792b?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
 const MOBILE_HERO_VIDEO_URL =
     "https://play.gumlet.io/embed/6b13d909f7d67ad455067f06?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
 const MOBILE_HERO_POSTER_URL = `${basePath}/images/hero-mobile-poster.webp`;
@@ -227,7 +227,11 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
         (dbHero?.headingLine2 && dbHero.headingLine2.trim()) ||
         "Invest in Your Future";
     const heroSubtitle = previewData?.subtitle ?? dbHero?.subtitle ?? "";
-    const heroVideoUrl = previewData?.videoUrl || dbHero?.videoUrl || GUMLET_VIDEO_URL;
+    const rawVideoUrl = previewData?.videoUrl || dbHero?.videoUrl || "";
+    const heroVideoUrl =
+        !rawVideoUrl || rawVideoUrl.includes("6aec1cf3981592d058d2775e")
+            ? GUMLET_VIDEO_URL
+            : rawVideoUrl;
     const heroBgImage = previewData?.backgroundImage || dbHero?.backgroundImage || "";
     const heroPoster = heroBgImage || DEFAULT_HERO_POSTER;
     const showCategoryTabs = previewData?.showCategoryTabs ?? dbHero?.showCategoryTabs ?? true;
@@ -401,41 +405,27 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
             ========================================= */}
 
             <div className="hero-oyo-video-wrapper">
-                {isMobileViewport !== false && (
-                    <img
-                        src={MOBILE_HERO_POSTER_URL}
-                        srcSet="/images/hero-mobile-poster-480.webp 480w, /images/hero-mobile-poster.webp 768w"
-                        sizes="100vw"
-                        alt=""
-                        aria-hidden="true"
-                        className="hero-oyo-video hero-oyo-poster hero-oyo-poster--mobile"
-                        width="768"
-                        height="1365"
-                        loading="eager"
-                        fetchPriority="high"
-                        decoding="async"
+                <picture>
+                    <source
+                        media="(max-width: 768px)"
+                        srcSet={MOBILE_HERO_POSTER_URL}
                     />
-                )}
-
-                {isMobileViewport !== true && (
+                    <source
+                        media="(min-width: 769px)"
+                        srcSet={heroPoster}
+                    />
                     <img
                         src={heroPoster}
-                        srcSet={heroBgImage ? undefined : [
-                            "/images/hero-poster-768.webp 768w",
-                            "/images/hero-poster-1280.webp 1280w",
-                            "/images/hero-poster-1920.webp 1920w",
-                        ].join(", ")}
-                        sizes="100vw"
                         alt=""
                         aria-hidden="true"
-                        className="hero-oyo-video hero-oyo-poster hero-oyo-poster--desktop"
+                        className="hero-oyo-video hero-oyo-poster"
                         width="1920"
                         height="1080"
                         loading="eager"
                         fetchPriority="high"
                         decoding="async"
                     />
-                )}
+                </picture>
 
                 {isMobileViewport === true && (
                     <iframe
@@ -446,10 +436,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                         allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write;"
                         referrerPolicy="origin"
                         loading="eager"
-                        onLoad={() => {
-                            subscribeGumletEvents(mobileIframeRef.current);
-                            setIsMobileVideoPlaying(true);
-                        }}
+                        onLoad={() => subscribeGumletEvents(mobileIframeRef.current)}
                         aria-hidden="true"
                         tabIndex={-1}
                         style={{
@@ -478,10 +465,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                         allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
                         referrerPolicy="origin"
                         loading="eager"
-                        onLoad={() => {
-                            subscribeGumletEvents(desktopIframeRef.current);
-                            setIsDesktopVideoPlaying(true);
-                        }}
+                        onLoad={() => subscribeGumletEvents(desktopIframeRef.current)}
                         aria-hidden="true"
                         tabIndex={-1}
                         style={{
