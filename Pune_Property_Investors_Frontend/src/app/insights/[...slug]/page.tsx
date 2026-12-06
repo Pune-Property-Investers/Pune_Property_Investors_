@@ -27,12 +27,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         .replace(/\b\w/g, (c) => c.toUpperCase());
 
     return {
-        title: `${readableTitle || "Real Estate Guide"} | Pune Property Investors Blog`,
+        title: `${readableTitle || "Real Estate Guide"} | Pune Property Investors Insights`,
         description: "Read real estate tips, property investment guides, and Pune neighborhood updates.",
     };
 }
 
-export default async function BlogPostPage({ params }: PageProps) {
+export default async function InsightsArticlePage({ params }: PageProps) {
     const { slug } = await params;
     const readableTitle = (slug || [])
         .map((s) => s.replace(/-/g, " "))
@@ -41,9 +41,8 @@ export default async function BlogPostPage({ params }: PageProps) {
 
     return (
         <PlaceholderPage
-            title={readableTitle || "Pune Real Estate Blog"}
+            title={readableTitle || "Pune Real Estate Insights"}
             description="Market insights, neighborhood guides, and home buying tips from Pune real estate experts."
         />
     );
 }
-

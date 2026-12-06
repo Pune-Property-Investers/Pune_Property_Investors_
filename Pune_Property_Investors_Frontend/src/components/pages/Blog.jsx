@@ -419,15 +419,6 @@ export default function Blog() {
         );
     };
 
-    // Auto-advance slideshow with pause on hover
-    useEffect(() => {
-        if (isPaused) return;
-        const timer = setInterval(() => {
-            nextSlide();
-        }, 5500);
-        return () => clearInterval(timer);
-    }, [isPaused, currentSlideIndex]);
-
     // Active reading section state
     const [activeSectionId, setActiveSectionId] = useState(
         currentArticle.sections[0].id
@@ -439,6 +430,18 @@ export default function Blog() {
     const [emailInput, setEmailInput] = useState("");
     const [subscribed, setSubscribed] = useState(false);
     const [showLearnMoreModal, setShowLearnMoreModal] = useState(false);
+
+    // Auto-advance slideshow continuously (pauses while modal is open or user prefers reduced motion)
+    useEffect(() => {
+        if (isPaused || showLearnMoreModal) return;
+        if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+        const timer = setInterval(() => {
+            setCurrentSlideIndex((prev) => (prev + 1) % TRENDING_VLOG_SLIDES.length);
+        }, 3500);
+        return () => clearInterval(timer);
+    }, [isPaused, showLearnMoreModal, currentSlideIndex]);
 
     // Track intersection of article sections to highlight active Table of Contents item
     useEffect(() => {
@@ -498,7 +501,7 @@ export default function Blog() {
 
     // Share article handler
     const handleShare = (platform) => {
-        const url = typeof window !== "undefined" ? window.location.href : "https://punepropertyinvestors.com/blog";
+        const url = typeof window !== "undefined" ? window.location.href : "https://punepropertyinvestors.com/insights";
         const title = encodeURIComponent(currentArticle.title);
 
         switch (platform) {
@@ -526,24 +529,19 @@ export default function Blog() {
 
     return (
         <div className="dream-blog-page">
-            <Header transparentAtTop={true} />
+            <Header />
 
             <main className="dream-blog-main">
                 {/* ============================================================== */}
                 {/* 1. SLIDESHOW OF TRENDING VLOGS (Curved All Around)             */}
                 {/* ============================================================== */}
-                <section
-                    className="dream-hero-section"
-                    onMouseEnter={() => setIsPaused(true)}
-                    onMouseLeave={() => setIsPaused(false)}
-                >
+                <section className="dream-hero-section">
                     <div className="dream-hero-media">
                         {TRENDING_VLOG_SLIDES.map((slide, idx) => (
                             <div
                                 key={slide.id}
-                                className={`dream-hero-slide ${
-                                    idx === currentSlideIndex ? "active" : ""
-                                }`}
+                                className={`dream-hero-slide ${idx === currentSlideIndex ? "active" : ""
+                                    }`}
                             >
                                 <img
                                     src={slide.heroImage}
@@ -559,6 +557,8 @@ export default function Blog() {
                             type="button"
                             className="dream-slide-nav-btn dream-slide-nav-btn--prev"
                             onClick={prevSlide}
+                            onMouseEnter={() => setIsPaused(true)}
+                            onMouseLeave={() => setIsPaused(false)}
                             aria-label="Previous trending vlog"
                         >
                             <ChevronLeft size={22} />
@@ -567,6 +567,8 @@ export default function Blog() {
                             type="button"
                             className="dream-slide-nav-btn dream-slide-nav-btn--next"
                             onClick={nextSlide}
+                            onMouseEnter={() => setIsPaused(true)}
+                            onMouseLeave={() => setIsPaused(false)}
                             aria-label="Next trending vlog"
                         >
                             <ChevronRight size={22} />
@@ -611,9 +613,8 @@ export default function Blog() {
                                         <button
                                             key={idx}
                                             type="button"
-                                            className={`dream-slide-dot ${
-                                                idx === currentSlideIndex ? "active" : ""
-                                            }`}
+                                            className={`dream-slide-dot ${idx === currentSlideIndex ? "active" : ""
+                                                }`}
                                             onClick={() => setCurrentSlideIndex(idx)}
                                             aria-label={`Go to slide ${idx + 1}`}
                                         />

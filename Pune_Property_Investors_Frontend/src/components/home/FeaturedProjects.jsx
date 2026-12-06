@@ -14,6 +14,7 @@ export default function FeaturedProjects({ previewData, customProjects }) {
     const [isVisible, setIsVisible] = useState(false);
     const [activeSlideIndex, setActiveSlideIndex] = useState(0);
     const [isGrabbing, setIsGrabbing] = useState(false);
+    const [isPaused, setIsPaused] = useState(false);
     const [fetchedProjects, setFetchedProjects] = useState(null);
 
     useEffect(() => {
@@ -187,6 +188,19 @@ export default function FeaturedProjects({ previewData, customProjects }) {
         return () => observer.disconnect();
     }, []);
 
+    useEffect(() => {
+        if (isPaused || isGrabbing) return;
+        if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+        const timer = setInterval(() => {
+            if (!isMouseDownRef.current) {
+                scrollCarousel("next");
+            }
+        }, 4000);
+        return () => clearInterval(timer);
+    }, [isPaused, isGrabbing]);
+
     return (
         <section
             ref={sectionRef}
@@ -281,7 +295,13 @@ export default function FeaturedProjects({ previewData, customProjects }) {
                         </div>
 
                         {/* Desktop & Mobile Slider Track with Interactive Controls */}
-                        <div className="featured-projects__slider-wrap">
+                        <div
+                            className="featured-projects__slider-wrap"
+                            onMouseEnter={() => setIsPaused(true)}
+                            onMouseLeave={() => setIsPaused(false)}
+                            onTouchStart={() => setIsPaused(true)}
+                            onTouchEnd={() => setIsPaused(false)}
+                        >
                             <button
                                 type="button"
                                 className="featured-projects__side-arrow featured-projects__side-arrow--prev"
