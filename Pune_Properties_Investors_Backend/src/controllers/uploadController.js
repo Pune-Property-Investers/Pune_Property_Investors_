@@ -72,17 +72,26 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
     const version = crypto.randomBytes(12).toString("hex");
     const id = `${Date.now()}-${version.slice(0, 8)}`;
     const baseName = sanitizeFilenameBase(meta.name || fileObj.originalname);
-    let variantMarker = "";
-    if (validation.mediaType === "image" && finalBuffer !== fileObj.buffer) {
-        await archiveImageOriginal(fileObj.buffer, version, validation.ext);
-        const variants = await storeResponsiveMedia(fileObj.buffer, version);
-        if (variants.length > 0) variantMarker = `--w${width}`;
-    }
+    const shouldGenerateResponsive = validation.mediaType === "image" && finalBuffer !== fileObj.buffer && Boolean(width);
+    const variantMarker = shouldGenerateResponsive ? `--w${width}` : "";
     const storedFileName = `${baseName}${variantMarker}--v${version}${finalExt}`;
     const relativePath = `${folderPath}/${storedFileName}`;
     const fullDiskPath = path.join(MEDIA_STORAGE_DIR, relativePath);
 
     await fs.promises.writeFile(fullDiskPath, finalBuffer, { flag: "wx" });
+
+    if (shouldGenerateResponsive) {
+        const originalBuffer = fileObj.buffer;
+        const originalExt = validation.ext;
+        setImmediate(() => {
+            Promise.allSettled([
+                archiveImageOriginal(originalBuffer, version, originalExt),
+                storeResponsiveMedia(originalBuffer, version),
+            ]).catch(() => {
+                // Non-fatal background responsive/archive generation
+            });
+        });
+    }
 
     const url = buildPublicMediaUrl(req, relativePath);
     const bytes = finalBuffer.length;

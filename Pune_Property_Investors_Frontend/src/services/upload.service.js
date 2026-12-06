@@ -1,7 +1,7 @@
 import { apiRequest, buildApiUrl, getAuthToken, clearApiCache } from "./api";
 
-const CHUNK_THRESHOLD_BYTES = 4 * 1024 * 1024; // 4 MB
-const CHUNK_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+const CHUNK_THRESHOLD_BYTES = 1.5 * 1024 * 1024; // 1.5 MB
+const CHUNK_SIZE_BYTES = 1024 * 1024; // 1 MB
 
 function sendFormDataWithProgress(url, formData, onProgress) {
     return new Promise((resolve, reject) => {
@@ -52,7 +52,7 @@ async function uploadInChunks(file, options = {}, onProgress) {
         formData.append("chunkIndex", String(idx));
         formData.append("totalChunks", String(totalChunks));
         formData.append("fileName", file.name);
-        formData.append("mimeType", file.type || "video/mp4");
+        formData.append("mimeType", file.type || "application/octet-stream");
         if (options.name) formData.append("name", options.name);
         if (options.folderPath) formData.append("folderPath", options.folderPath);
         if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
@@ -125,22 +125,33 @@ export const uploadService = {
 
     async uploadFileWithProgress(file, options = {}, onProgress) {
         if (!file) throw new Error("No file selected");
-        const isVideo = file.type?.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
 
-        if (isVideo && file.size > CHUNK_THRESHOLD_BYTES) {
+        if (file.size > CHUNK_THRESHOLD_BYTES) {
             return uploadInChunks(file, options, onProgress);
         }
 
-        const formData = new FormData();
-        formData.append("file", file);
-        if (options.type) formData.append("type", options.type);
-        if (options.name) formData.append("name", options.name);
-        if (options.folderPath) formData.append("folderPath", options.folderPath);
-        if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
-        if (options.projectId) formData.append("projectId", String(options.projectId));
-        if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
+        const buildSingleFormData = () => {
+            const formData = new FormData();
+            formData.append("file", file);
+            if (options.type) formData.append("type", options.type);
+            if (options.name) formData.append("name", options.name);
+            if (options.folderPath) formData.append("folderPath", options.folderPath);
+            if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
+            if (options.projectId) formData.append("projectId", String(options.projectId));
+            if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
+            return formData;
+        };
 
-        const result = await sendFormDataWithProgress(buildApiUrl("/uploads"), formData, onProgress);
+        let result;
+        try {
+            result = await sendFormDataWithProgress(buildApiUrl("/uploads"), buildSingleFormData(), onProgress);
+        } catch (err) {
+            if (/network error/i.test(err?.message || "")) {
+                result = await sendFormDataWithProgress(buildApiUrl("/uploads"), buildSingleFormData(), onProgress);
+            } else {
+                throw err;
+            }
+        }
         clearApiCache("/uploads");
         return result;
     },
