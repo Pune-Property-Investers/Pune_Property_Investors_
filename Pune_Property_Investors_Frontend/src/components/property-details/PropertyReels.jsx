@@ -10,7 +10,6 @@ import {
     MessageCircle,
     Sparkles,
 } from "lucide-react";
-import { usePublishedCms } from "../../services/liveContent";
 import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
 import { extractYouTubeId } from "../../lib/youtube";
@@ -74,7 +73,6 @@ const FALLBACK_THUMBNAILS = [
 const FALLBACK_DURATIONS = ["1:15", "1:28", "1:45", "1:30", "1:50", "1:22", "1:39"];
 
 export default function PropertyReels({ property = null, previewData = null }) {
-    const published = usePublishedCms("homepage");
     const [fetchedReels, setFetchedReels] = useState([]);
     const [selectedReel, setSelectedReel] = useState(null);
 
@@ -115,36 +113,9 @@ export default function PropertyReels({ property = null, previewData = null }) {
         return parts[0] || "Pune";
     }, [property]);
 
-    // Build the scrollable shorts cards list from backend only
+    // Build the scrollable reels list exclusively from property_shorts table
     const displayReels = useMemo(() => {
-        let list = fetchedReels.length > 0 ? [...fetchedReels] : [];
-
-        if (list.length === 0 && Array.isArray(published?.shorts)) {
-            const cmsShorts = published.shorts.filter((s) => s.visible !== false);
-            cmsShorts.forEach((short, idx) => {
-                const ytId = extractYouTubeId(short.youtubeUrl);
-                if (!ytId) return;
-
-                if (list.some((r) => extractYouTubeId(r.youtubeUrl) === ytId && r.title === short.title)) {
-                    return;
-                }
-
-                const cleanTitle = short.title || "Luxury Property Tour";
-                const displayTitle = cleanTitle.length > 15 ? `${cleanTitle.slice(0, 13)}...` : cleanTitle;
-                const ytThumb = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
-
-                list.push({
-                    id: short.id || `short-${idx}`,
-                    title: cleanTitle,
-                    displayTitle,
-                    duration: short.duration || "1:30",
-                    location: short.location || `${short.developer || "Prime"}, Pune`,
-                    developer: short.developer || "Pune Property Investors",
-                    youtubeUrl: short.youtubeUrl,
-                    thumbnail: short.thumbnail || ytThumb,
-                });
-            });
-        }
+        const list = fetchedReels.length > 0 ? [...fetchedReels] : [];
 
         // If specific property has title or video, integrate it seamlessly at position 0
         if (property?.title && list.length > 0) {
@@ -160,7 +131,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
         }
 
         return list;
-    }, [fetchedReels, property, locality, published?.shorts]);
+    }, [fetchedReels, property, locality]);
 
     // Check scroll boundaries for arrows & calculate active reel index for slide indicators
     const checkScroll = useCallback(() => {

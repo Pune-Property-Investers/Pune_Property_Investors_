@@ -92,7 +92,8 @@ export const SIDEBAR_GROUPS = [
         items: [
             { label: "Homepage & About", href: "/admin/homepage", icon: LayoutTemplate },
             { label: "Blogs & Magazine", href: "/admin/articles", icon: FileText },
-            { label: "Shorts / Videos", href: "/admin/shorts", icon: Film },
+            { label: "PPI Reels", href: "/admin/property-reels", icon: Film },
+            { label: "PPI Shorts", href: "/admin/shorts", icon: Film },
             { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
             { label: "Advertisements", href: "/admin/advertisements", icon: Megaphone },
             { label: "Festival Popup", href: "/admin/festival-popup", icon: Sparkles },
