@@ -236,15 +236,18 @@ export default function PropertiesManager() {
             const bhkText = String(form.bhk ?? "").trim();
             const parsedBhkNum = parseInt(bhkText, 10);
             const cleanImages = (form.images || []).map((u) => String(u || "").trim()).filter(Boolean);
+            const coverImg = String(form.image || "").trim() || cleanImages[0] || "";
+            const combinedImages = Array.from(new Set([coverImg, ...cleanImages].filter(Boolean)));
             const payload = {
                 ...form,
+                image: coverImg,
                 bhk: bhkText,
                 bedrooms: Number.isFinite(parsedBhkNum) ? parsedBhkNum : 0,
                 bathrooms: Number(form.bathrooms) || 1,
                 area: String(form.area ?? "").trim(),
                 developerLogoSize: Number(form.developerLogoSize) || 100,
                 price: Number(form.price) || 0,
-                images: cleanImages.length > 0 ? cleanImages : form.image ? [form.image] : [],
+                images: combinedImages,
             };
             if (editingId) {
                 const updated = await propertyService.update(editingId, payload);
@@ -607,13 +610,27 @@ export default function PropertiesManager() {
                             </div>
                         </div>
 
-                        <ImageUploader
-                            label="Primary Cover Image"
-                            value={form.image}
-                            developerSlug={form.developer}
-                            projectSlug={form.title}
-                            onChange={(val) => handleField("image", val)}
-                        />
+                        <div className="admin-field">
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                <label className="admin-label" style={{ marginBottom: 0 }}>
+                                    Primary Cover Image
+                                </label>
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={addGallerySlot}
+                                >
+                                    <Plus size={13} /> Add More Photos
+                                </button>
+                            </div>
+                            <ImageUploader
+                                label=""
+                                value={form.image}
+                                developerSlug={form.developer}
+                                projectSlug={form.title}
+                                onChange={(val) => handleField("image", val)}
+                            />
+                        </div>
 
                         <div className="admin-field">
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>

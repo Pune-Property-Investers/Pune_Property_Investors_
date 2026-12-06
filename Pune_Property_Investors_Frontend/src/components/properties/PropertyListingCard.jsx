@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { ShieldCheck, Share2, ChevronDown, Check } from "lucide-react";
 import { responsiveMedia } from "../../lib/responsiveMedia";
@@ -72,7 +72,8 @@ function PropertyListingCard({ property, disableLink = false }) {
     const rawLogoSize = Number(property.developerLogoSize ?? property.logoSize ?? 100);
     const logoScale = (Number.isFinite(rawLogoSize) ? Math.min(250, Math.max(50, rawLogoSize)) : 100) / 100;
 
-    const locationText = property.location || property.locality || "Pune";
+    const rawLocation = property.location || property.locality || "Pune";
+    const locationText = String(rawLocation).replace(/\s*₹.*$/, "").trim() || "Pune";
 
     const bhkConfigText =
         property.configuration ||
@@ -128,9 +129,16 @@ function PropertyListingCard({ property, disableLink = false }) {
         return [FALLBACK_IMAGE];
     }, [property.images, property.image]);
 
-    const totalSlides = Math.max(gallery.length, 4);
     const rawCurrentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
     const currentImg = normalizeListingAssetUrl(rawCurrentImg) || FALLBACK_IMAGE;
+
+    useEffect(() => {
+        if (gallery.length <= 1) return;
+        const timer = setInterval(() => {
+            setActiveIdx((prev) => (prev + 1) % gallery.length);
+        }, 2000);
+        return () => clearInterval(timer);
+    }, [gallery.length]);
 
     const handleShare = (e) => {
         e.preventDefault();
@@ -150,12 +158,6 @@ function PropertyListingCard({ property, disableLink = false }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2200);
         }
-    };
-
-    const handleNextSlide = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setActiveIdx((prev) => (prev + 1) % totalSlides);
     };
 
     const cardInner = (
@@ -211,20 +213,6 @@ function PropertyListingCard({ property, disableLink = false }) {
                             {copied ? <Check size={16} color="#10b981" /> : <Share2 size={16} />}
                         </button>
                     </div>
-                </div>
-
-                {/* Centered Floating Carousel Pagination Indicator (e.g. ● ○ ○ 3/4) */}
-                <div
-                    className="explore-overlay-card__carousel-pill"
-                    onClick={handleNextSlide}
-                    title="Next image view"
-                >
-                    <span className={`explore-overlay-card__dot ${activeIdx % 3 === 0 ? "is-active" : ""}`} />
-                    <span className={`explore-overlay-card__dot ${activeIdx % 3 === 1 ? "is-active" : ""}`} />
-                    <span className={`explore-overlay-card__dot ${activeIdx % 3 === 2 ? "is-active" : ""}`} />
-                    <span className="explore-overlay-card__page-count">
-                        {(activeIdx % totalSlides) + 1}/{totalSlides}
-                    </span>
                 </div>
 
                 {/* Bottom Overlay Content Box */}
