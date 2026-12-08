@@ -74,7 +74,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
     const rawLocation = searchParams?.get("location");
-    const initialLocation = rawLocation || (rawSearch ? rawSearch : "all");
+    const initialLocation = rawLocation || "all";
     const initialBhk = searchParams?.get("bhk") || "all";
     const initialType = searchParams?.get("type") || defaultPropertyType || "all";
     const initialProject = searchParams?.get("project") || rawSearch || "";
@@ -355,25 +355,37 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
         const query = searchQuery.trim().toLowerCase().replace(/charholi/g, "charoli");
 
         if (query) {
-            properties = properties.filter((property) => {
-                const searchableText = [
-                    property.title,
-                    property.name,
-                    property.projectName,
-                    property.developer,
-                    property.brandName,
-                    property.location,
-                    property.locality,
-                    property.city,
-                    property.propertyType,
-                ]
-                    .filter(Boolean)
-                    .join(" ")
-                    .toLowerCase()
-                    .replace(/charholi/g, "charoli");
-
-                return searchableText.includes(query);
+            const exactMatches = properties.filter((property) => {
+                const titleVal = String(property.title || "").trim().toLowerCase();
+                const nameVal = String(property.name || "").trim().toLowerCase();
+                const slugVal = String(property.slug || "").trim().toLowerCase();
+                return titleVal === query || nameVal === query || slugVal === query;
             });
+
+            if (exactMatches.length > 0) {
+                properties = exactMatches;
+            } else {
+                const tokens = query.split(/\s+/).filter(Boolean);
+                properties = properties.filter((property) => {
+                    const searchableText = [
+                        property.title,
+                        property.name,
+                        property.projectName,
+                        property.developer,
+                        property.brandName,
+                        property.location,
+                        property.locality,
+                        property.city,
+                        property.propertyType,
+                    ]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toLowerCase()
+                        .replace(/charholi/g, "charoli");
+
+                    return searchableText.includes(query) || tokens.every((t) => searchableText.includes(t));
+                });
+            }
         }
 
         // Sorting.
