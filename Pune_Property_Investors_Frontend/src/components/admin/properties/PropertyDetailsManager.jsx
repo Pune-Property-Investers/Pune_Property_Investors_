@@ -17,6 +17,7 @@ import {
 import { propertyService } from "../../../services/property.service";
 import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
+import { resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
@@ -79,6 +80,8 @@ export default function PropertyDetailsManager() {
     const [form, setForm] = useState({
         title: "",
         developer: "",
+        developerLogo: "",
+        developerLogoSize: 100,
         projectName: "",
         propertyType: "Apartment",
         configuration: "",
@@ -165,10 +168,22 @@ export default function PropertyDetailsManager() {
         setEditingId(item.id);
         setActiveSectionTab(initialTab);
         setActiveBhkFilter("All");
+        const devName = item.developer || item.projectName || "";
+        const matchedDev = developers.find(
+            (d) => (d.name || "").trim().toLowerCase() === devName.trim().toLowerCase()
+        );
+        const resolvedDevLogo =
+            item.developerLogo ||
+            matchedDev?.logo ||
+            matchedDev?.logoUrl ||
+            resolveDeveloperLogoUrl("", devName) ||
+            "";
         setForm({
             ...item,
             title: item.title || "",
-            developer: item.developer || item.projectName || "",
+            developer: devName,
+            developerLogo: resolvedDevLogo,
+            developerLogoSize: Number(item.developerLogoSize) || 100,
             projectName: item.projectName || item.developer || "",
             propertyType: item.propertyType || "Apartment",
             configuration: item.configuration || "",
@@ -203,6 +218,23 @@ export default function PropertyDetailsManager() {
 
     const handleField = (key, value) => {
         setForm((prev) => ({ ...prev, [key]: value }));
+    };
+
+    const handleDeveloperChange = (devName) => {
+        const matched = developers.find(
+            (d) => (d.name || "").trim().toLowerCase() === devName.trim().toLowerCase()
+        );
+        const resolvedLogo =
+            matched?.logo ||
+            matched?.logoUrl ||
+            resolveDeveloperLogoUrl("", devName) ||
+            "";
+        setForm((prev) => ({
+            ...prev,
+            developer: devName,
+            projectName: devName || prev.projectName,
+            developerLogo: resolvedLogo,
+        }));
     };
 
     const addGalleryImage = () => {
@@ -293,6 +325,8 @@ export default function PropertyDetailsManager() {
         try {
             const payload = {
                 ...form,
+                developerLogo: form.developerLogo || "",
+                developerLogoSize: Number(form.developerLogoSize) || 100,
                 price: Number(form.price) || 0,
                 area: Number(form.area) || 0,
                 bedrooms: Number(form.bedrooms) || 0,
@@ -477,7 +511,7 @@ export default function PropertyDetailsManager() {
                                     <select
                                         className="admin-select"
                                         value={form.developer}
-                                        onChange={(e) => handleField("developer", e.target.value)}
+                                        onChange={(e) => handleDeveloperChange(e.target.value)}
                                     >
                                         <option value="">-- Select Developer --</option>
                                         {developers.map((d) => (
@@ -486,6 +520,55 @@ export default function PropertyDetailsManager() {
                                             </option>
                                         ))}
                                     </select>
+                                </div>
+                                <div className="admin-field">
+                                    <label className="admin-label">
+                                        Developer Logo Size ({Number(form.developerLogoSize) || 100}%)
+                                    </label>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 10, height: 38 }}>
+                                        {form.developerLogo && (
+                                            <div
+                                                style={{
+                                                    width: 34,
+                                                    height: 34,
+                                                    borderRadius: "50%",
+                                                    background: "#ffffff",
+                                                    border: "1px solid #cbd5e1",
+                                                    overflow: "hidden",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    padding: 3,
+                                                    flexShrink: 0,
+                                                }}
+                                            >
+                                                <img
+                                                    src={resolveAssetUrl(form.developerLogo)}
+                                                    alt={form.developer || "Developer Logo"}
+                                                    style={{
+                                                        width: "100%",
+                                                        height: "100%",
+                                                        objectFit: "contain",
+                                                        transform: `scale(${(Number(form.developerLogoSize) || 100) / 100})`,
+                                                    }}
+                                                />
+                                            </div>
+                                        )}
+                                        <input
+                                            type="range"
+                                            min={50}
+                                            max={250}
+                                            step={5}
+                                            value={Number(form.developerLogoSize) || 100}
+                                            onChange={(e) =>
+                                                handleField("developerLogoSize", Number(e.target.value) || 100)
+                                            }
+                                            style={{ flex: 1, cursor: "pointer" }}
+                                        />
+                                        <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#475569", minWidth: 42, textAlign: "right" }}>
+                                            {Number(form.developerLogoSize) || 100}%
+                                        </span>
+                                    </div>
                                 </div>
                                 <div className="admin-field">
                                     <label className="admin-label">RERA Number</label>
