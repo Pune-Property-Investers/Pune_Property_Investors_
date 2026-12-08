@@ -553,7 +553,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
     const logoScale = (Number.isFinite(rawLogoSize) ? Math.min(250, Math.max(50, rawLogoSize)) : 100) / 100;
     const builderInitials = builderProfile.initials;
 
-    const displayPropertyName = property.projectName || property.name || title;
+    const displayPropertyName = property.title || property.name || title;
 
     const bhkPriceItems = (() => {
         const plans = getFloorPlansData(property) || [];
