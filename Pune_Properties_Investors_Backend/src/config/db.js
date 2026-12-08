@@ -7,6 +7,17 @@ let schemaInitialized = false;
 let connectPromise = null;
 
 const SLOW_QUERY_THRESHOLD_MS = Number(process.env.SLOW_QUERY_MS || 500);
+const CONNECTION_ERROR_CODES = new Set([
+    "PROTOCOL_CONNECTION_LOST",
+    "PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR",
+    "ECONNREFUSED",
+    "ECONNRESET",
+    "EPIPE",
+    "ETIMEDOUT"
+]);
+
+const isConnectionError = (error) => CONNECTION_ERROR_CODES.has(error?.code);
+const isReadOnlyQuery = (sql) => /^\s*(SELECT|SHOW|DESCRIBE|EXPLAIN)\b/i.test(sql);
 
 const sanitizeDbError = (error) => {
     const message = error?.message || "Unknown MySQL error";
@@ -118,7 +129,7 @@ export const connectDB = async () => {
                 pool = mysql.createPool(mergedConfig);
                 pool.on("error", (err) => {
                     console.error("⚠️ MySQL Pool error:", err.code || err.message);
-                    if (err.code === "PROTOCOL_CONNECTION_LOST" || err.code === "ECONNRESET") {
+                    if (isConnectionError(err)) {
                         isConnected = false;
                     }
                 });
@@ -165,9 +176,12 @@ export const connectDB = async () => {
  * Executes a parameterized SQL query safely with slow-query monitoring
  */
 export const query = async (sql, params = []) => {
-    if ((!pool || !isConnected) && connectPromise) {
+    if (!pool || !isConnected) {
         try {
-            await connectPromise;
+            // Recover from transient MySQL failures without requiring a
+            // container restart. Concurrent attempts are coalesced by
+            // connectDB through connectPromise.
+            await connectDB();
         } catch (_) {
             // Let the guard below throw standard error
         }
@@ -176,18 +190,32 @@ export const query = async (sql, params = []) => {
         throw new Error("MySQL database is not connected");
     }
     const start = Date.now();
-    try {
-        const [results] = await pool.execute(sql, params);
-        const duration = Date.now() - start;
-        if (duration > SLOW_QUERY_THRESHOLD_MS) {
-            console.warn(`🐢 Slow query (${duration}ms): ${sql.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+    let attempt = 0;
+
+    while (attempt < 2) {
+        try {
+            const [results] = await pool.execute(sql, params);
+            const duration = Date.now() - start;
+            if (duration > SLOW_QUERY_THRESHOLD_MS) {
+                console.warn(`🐢 Slow query (${duration}ms): ${sql.replace(/\s+/g, " ").trim().slice(0, 120)}`);
+            }
+            return results;
+        } catch (error) {
+            if (isConnectionError(error)) {
+                isConnected = false;
+            }
+
+            // Retrying reads is safe and keeps a brief database/network drop
+            // from appearing as an empty search result. Mutations are never
+            // retried because the database may already have applied them.
+            if (attempt === 0 && isConnectionError(error) && isReadOnlyQuery(sql)) {
+                attempt += 1;
+                await connectDB();
+                continue;
+            }
+
+            throw error;
         }
-        return results;
-    } catch (error) {
-        if (error.code === "PROTOCOL_CONNECTION_LOST" || error.code === "ECONNREFUSED" || error.code === "ETIMEDOUT") {
-            isConnected = false;
-        }
-        throw error;
     }
 };
 
