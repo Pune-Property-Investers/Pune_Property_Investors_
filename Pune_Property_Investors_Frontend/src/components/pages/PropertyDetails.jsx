@@ -517,7 +517,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
     const builderLogoSrc = builderProfile.logoSrc;
     const builderInitials = builderProfile.initials;
 
-    const displayPropertyName = property.projectName || property.name || title;
+    const displayPropertyName = property.title || property.name || title;
 
     const bhkPriceItems = (() => {
         const plans = getFloorPlansData(property) || [];
