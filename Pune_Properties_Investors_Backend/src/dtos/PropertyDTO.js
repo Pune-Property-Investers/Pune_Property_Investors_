@@ -91,9 +91,22 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         if (data.image !== undefined) patch.image = data.image;
         if (data.cardImages !== undefined) patch.cardImages = Array.isArray(data.cardImages) ? data.cardImages : [];
         if (data.images !== undefined) patch.images = Array.isArray(data.images) ? data.images : [];
+        if (data.floorPlans !== undefined) patch.floorPlans = Array.isArray(data.floorPlans) ? data.floorPlans : [];
         if (data.videoUrl !== undefined) patch.videoUrl = data.videoUrl;
         if (data.amenities !== undefined) patch.amenities = Array.isArray(data.amenities) ? data.amenities : [];
         if (data.description !== undefined) patch.description = String(data.description).trim();
+        if (data.configuration !== undefined) patch.configuration = String(data.configuration).trim();
+        if (data.availableFlats !== undefined) patch.availableFlats = String(data.availableFlats).trim();
+        if (data.landArea !== undefined) patch.landArea = String(data.landArea).trim();
+        if (data.towersCount !== undefined) patch.towersCount = String(data.towersCount).trim();
+        if (data.towers !== undefined) patch.towers = String(data.towers).trim();
+        if (data.floorsCount !== undefined) patch.floorsCount = String(data.floorsCount).trim();
+        if (data.reraId !== undefined) patch.reraId = String(data.reraId).trim();
+        if (data.developerLogo !== undefined) patch.developerLogo = String(data.developerLogo).trim();
+        if (data.priceLabel !== undefined) patch.priceLabel = String(data.priceLabel).trim();
+        if (data.bedrooms !== undefined) patch.bedrooms = Number(data.bedrooms) || 0;
+        if (data.bathrooms !== undefined) patch.bathrooms = Number(data.bathrooms) || 1;
+        if (data.furnishing !== undefined) patch.furnishing = String(data.furnishing).trim();
         return patch;
     }
 
@@ -127,9 +140,22 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         image: data.image || "",
         cardImages: Array.isArray(data.cardImages) ? data.cardImages : (data.image ? [data.image] : []),
         images: Array.isArray(data.images) ? data.images : [],
+        floorPlans: Array.isArray(data.floorPlans) ? data.floorPlans : [],
         videoUrl: data.videoUrl || "",
         amenities: Array.isArray(data.amenities) ? data.amenities : [],
-        description: data.description?.trim() || ""
+        description: data.description?.trim() || "",
+        configuration: data.configuration ? String(data.configuration).trim() : "",
+        availableFlats: data.availableFlats ? String(data.availableFlats).trim() : "",
+        landArea: data.landArea ? String(data.landArea).trim() : "",
+        towersCount: data.towersCount ? String(data.towersCount).trim() : "",
+        towers: data.towers ? String(data.towers).trim() : "",
+        floorsCount: data.floorsCount ? String(data.floorsCount).trim() : "",
+        reraId: data.reraId ? String(data.reraId).trim() : "",
+        developerLogo: data.developerLogo ? String(data.developerLogo).trim() : "",
+        priceLabel: data.priceLabel ? String(data.priceLabel).trim() : "",
+        bedrooms: Number(data.bedrooms) || 0,
+        bathrooms: Number(data.bathrooms) || 1,
+        furnishing: data.furnishing ? String(data.furnishing).trim() : ""
     };
 };
 

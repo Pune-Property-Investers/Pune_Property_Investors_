@@ -868,6 +868,8 @@ async function initializeSchema() {
             "ALTER TABLE new_launch_projects ADD COLUMN developer_logo_size INT DEFAULT 125",
             "ALTER TABLE properties ADD COLUMN developer_logo_size INT DEFAULT 100",
             "ALTER TABLE properties ADD COLUMN card_images JSON NULL",
+            "ALTER TABLE properties ADD COLUMN floor_plans JSON NULL",
+            "ALTER TABLE properties ADD COLUMN details_meta JSON NULL",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",

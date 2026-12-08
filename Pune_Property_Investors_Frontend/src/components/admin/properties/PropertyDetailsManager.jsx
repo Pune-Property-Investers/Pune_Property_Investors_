@@ -32,7 +32,20 @@ const DETAIL_TABS = [
     { key: "amenities", label: "4. Amenities", icon: Sparkles },
 ];
 
-const BHK_CATEGORIES = ["1 BHK", "2 BHK", "3 BHK", "4 BHK", "Commercial"];
+const RESIDENTIAL_BHK_OPTIONS = [
+    "2 BHK",
+    "2.5 BHK",
+    "3 BHK",
+    "3.5 BHK",
+    "4 BHK",
+    "4.5 BHK",
+    "5 BHK",
+    "5.5 BHK",
+    "6 BHK",
+    "6.5 BHK",
+];
+
+const BHK_CATEGORIES = [...RESIDENTIAL_BHK_OPTIONS, "Commercial"];
 
 const COMMON_AMENITIES = [
     "Swimming Pool",
@@ -99,6 +112,7 @@ export default function PropertyDetailsManager() {
         bathrooms: 2,
         furnishing: "Semi-Furnished",
         landArea: "",
+        towersCount: "",
         floorsCount: "",
         facing: "",
         featured: false,
@@ -201,6 +215,7 @@ export default function PropertyDetailsManager() {
             bathrooms: Number(item.bathrooms) || 2,
             furnishing: item.furnishing || "Semi-Furnished",
             landArea: item.landArea || "",
+            towersCount: item.towersCount || item.towers || "",
             floorsCount: item.floorsCount || "",
             facing: item.facing || "",
             featured: Boolean(item.featured),
@@ -325,6 +340,7 @@ export default function PropertyDetailsManager() {
         try {
             const payload = {
                 ...form,
+                towers: form.towersCount || form.towers || "",
                 developerLogo: form.developerLogo || "",
                 developerLogoSize: Number(form.developerLogoSize) || 100,
                 price: Number(form.price) || 0,
@@ -799,6 +815,15 @@ export default function PropertyDetailsManager() {
                                     />
                                 </div>
                                 <div className="admin-field">
+                                    <label className="admin-label">Towers (e.g. 6 Towers)</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.towersCount}
+                                        onChange={(e) => handleField("towersCount", e.target.value)}
+                                        placeholder="e.g. 6 Towers"
+                                    />
+                                </div>
+                                <div className="admin-field">
                                     <label className="admin-label">Floors / Structure (e.g. G + 18)</label>
                                     <input
                                         className="admin-input"
@@ -886,7 +911,7 @@ export default function PropertyDetailsManager() {
                                 </div>
 
                                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                                    {["1 BHK", "2 BHK", "3 BHK", "4 BHK"].map((bhk) => (
+                                    {RESIDENTIAL_BHK_OPTIONS.map((bhk) => (
                                         <button
                                             key={bhk}
                                             type="button"
