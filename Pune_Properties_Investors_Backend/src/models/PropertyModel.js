@@ -175,7 +175,7 @@ export const PropertyModel = {
                 JSON.stringify(Array.isArray(propertyData.amenities) ? propertyData.amenities : [])
             ]
         );
-        cache.del("properties:all");
+        cache.invalidate("properties:");
         return this.findBySlugOrId(id);
     },
 
@@ -236,13 +236,13 @@ export const PropertyModel = {
                 throw err;
             }
         }
-        cache.del("properties:all");
+        cache.invalidate("properties:");
         return this.findBySlugOrId(existing.id);
     },
 
     async delete(id) {
         const result = await query("DELETE FROM properties WHERE id = ?", [id]);
-        cache.del("properties:all");
+        cache.invalidate("properties:");
         return Boolean(result && result.affectedRows > 0);
     }
 };
