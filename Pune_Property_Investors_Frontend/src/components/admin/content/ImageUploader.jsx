@@ -89,6 +89,9 @@ export default function ImageUploader({
                     borderRadius: 10,
                     padding: 12,
                     background: "#f8fafc",
+                    minWidth: 0,
+                    maxWidth: "100%",
+                    overflow: "hidden",
                 }}
             >
                 {value ? (

@@ -482,12 +482,12 @@ export default function PropertiesManager() {
                 <div
                     style={{
                         display: "grid",
-                        gridTemplateColumns: showPreviewPane ? "1.1fr 0.9fr" : "1fr",
+                        gridTemplateColumns: showPreviewPane ? "minmax(0, 1.1fr) minmax(360px, 0.9fr)" : "1fr",
                         gap: 20,
                         alignItems: "start",
                     }}
                 >
-                    <form onSubmit={handleSave}>
+                    <form onSubmit={handleSave} style={{ minWidth: 0 }}>
                         <div className="admin-form-grid">
                             <div className="admin-field admin-field--full">
                                 <label className="admin-label">Property Title *</label>
