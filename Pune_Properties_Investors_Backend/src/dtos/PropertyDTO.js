@@ -90,6 +90,9 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         if (data.badge !== undefined) patch.badge = data.badge;
         if (data.image !== undefined) patch.image = data.image;
         if (data.cardImages !== undefined) patch.cardImages = Array.isArray(data.cardImages) ? data.cardImages : [];
+        if (data.cardImageAdjustments !== undefined) {
+            patch.cardImageAdjustments = Array.isArray(data.cardImageAdjustments) ? data.cardImageAdjustments : [];
+        }
         if (data.images !== undefined) patch.images = Array.isArray(data.images) ? data.images : [];
         if (data.floorPlans !== undefined) patch.floorPlans = Array.isArray(data.floorPlans) ? data.floorPlans : [];
         if (data.videoUrl !== undefined) patch.videoUrl = data.videoUrl;
@@ -139,6 +142,7 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         badge: data.badge || "",
         image: data.image || "",
         cardImages: Array.isArray(data.cardImages) ? data.cardImages : (data.image ? [data.image] : []),
+        cardImageAdjustments: Array.isArray(data.cardImageAdjustments) ? data.cardImageAdjustments : [],
         images: Array.isArray(data.images) ? data.images : [],
         floorPlans: Array.isArray(data.floorPlans) ? data.floorPlans : [],
         videoUrl: data.videoUrl || "",

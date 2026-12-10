@@ -136,6 +136,12 @@ function PropertyListingCard({ property, disableLink = false }) {
 
     const rawCurrentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
     const currentImg = normalizeListingAssetUrl(rawCurrentImg) || FALLBACK_IMAGE;
+    const activeAdjustment = Array.isArray(property.cardImageAdjustments)
+        ? property.cardImageAdjustments[activeIdx % gallery.length]
+        : null;
+    const imgZoom = (Number(activeAdjustment?.zoom) || 100) / 100;
+    const imgPosX = activeAdjustment?.posX !== undefined ? Number(activeAdjustment.posX) : 50;
+    const imgPosY = activeAdjustment?.posY !== undefined ? Number(activeAdjustment.posY) : 50;
 
     useEffect(() => {
         if (gallery.length <= 1) return;
@@ -173,6 +179,11 @@ function PropertyListingCard({ property, disableLink = false }) {
                 {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
                 alt={`${title} in ${locationText}`}
                 className="explore-overlay-card__img"
+                style={{
+                    objectPosition: `${imgPosX}% ${imgPosY}%`,
+                    transform: imgZoom !== 1 ? `scale(${imgZoom})` : undefined,
+                    transformOrigin: `${imgPosX}% ${imgPosY}%`,
+                }}
                 loading="lazy"
                 decoding="async"
                 draggable={false}

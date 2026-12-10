@@ -112,6 +112,7 @@ function buildDetailsMeta(src = {}) {
         bathrooms: src.bathrooms !== undefined ? Number(src.bathrooms) : undefined,
         furnishing: src.furnishing || "",
         projectName: src.projectName || src.developer || "",
+        cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
     };
 }
 
