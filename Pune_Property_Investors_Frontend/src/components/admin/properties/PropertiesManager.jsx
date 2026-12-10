@@ -722,15 +722,15 @@ export default function PropertiesManager() {
                                 </button>
                             </div>
                             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                                {(Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""]).map((imgUrl, idx) => {
-                                    const adj = {
-                                        zoom: 100,
-                                        posX: 50,
-                                        posY: 50,
-                                        ...(Array.isArray(form.cardImageAdjustments) ? form.cardImageAdjustments[idx] : {}),
-                                    };
-                                    const isModified = adj.zoom !== 100 || adj.posX !== 50 || adj.posY !== 50;
-                                    return (
+                                            {(Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""]).map((imgUrl, idx) => {
+                                                const adj = {
+                                                    zoom: 100,
+                                                    posX: 50,
+                                                    posY: 50,
+                                                    ...(Array.isArray(form.cardImageAdjustments) ? form.cardImageAdjustments[idx] : {}),
+                                                };
+                                                const isModified = adj.zoom !== 100 || adj.posX !== 50 || adj.posY !== 50;
+                                                return (
                                         <div
                                             key={idx}
                                             style={{
@@ -835,83 +835,83 @@ export default function PropertiesManager() {
                                                 </div>
                                             </div>
                                         </div>
-                                    );
+                                        );
                                 })}
-                            </div>
+                                    </div>
                         </div>
 
-                        <div className="admin-field">
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                                <label className="admin-label" style={{ marginBottom: 0 }}>
-                                    Gallery Images ({form.images.filter(Boolean).length})
-                                </label>
-                                <button
-                                    type="button"
-                                    className="admin-btn admin-btn--outline admin-btn--sm"
-                                    onClick={addGallerySlot}
-                                >
-                                    <Plus size={13} /> Add More Image
-                                </button>
-                            </div>
-                            <div style={{ display: "flex", gap: 8, marginBottom: form.images.length > 0 ? 10 : 0 }}>
-                                <input
-                                    className="admin-input"
-                                    value={galleryInput}
-                                    onChange={(e) => setGalleryInput(e.target.value)}
-                                    placeholder="Or paste image URL and click Add"
-                                />
-                                <button type="button" className="admin-btn admin-btn--outline" onClick={addGalleryImage}>
-                                    Add
-                                </button>
-                            </div>
-                            {form.images.length > 0 && (
-                                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 8 }}>
-                                    {form.images.map((imgUrl, idx) => (
-                                        <div
-                                            key={idx}
-                                            style={{
-                                                padding: 10,
-                                                borderRadius: 10,
-                                                background: "#f8fafc",
-                                                border: "1px solid #e2e8f0",
-                                            }}
-                                        >
-                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                                                <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
-                                                    Gallery Image #{idx + 1}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    className="admin-btn admin-btn--danger admin-btn--sm"
-                                                    onClick={() => removeGalleryImage(idx)}
-                                                    title="Remove image"
-                                                >
-                                                    <Trash2 size={12} /> Remove
-                                                </button>
-                                            </div>
-                                            <ImageUploader
-                                                label=""
-                                                value={imgUrl}
-                                                developerSlug={form.developer}
-                                                projectSlug={form.title}
-                                                onChange={(val) => updateGallerySlot(idx, val)}
-                                            />
-                                        </div>
-                                    ))}
+                            <div className="admin-field">
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                    <label className="admin-label" style={{ marginBottom: 0 }}>
+                                        Gallery Images ({form.images.filter(Boolean).length})
+                                    </label>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                        onClick={addGallerySlot}
+                                    >
+                                        <Plus size={13} /> Add More Image
+                                    </button>
                                 </div>
-                            )}
-                        </div>
+                                <div style={{ display: "flex", gap: 8, marginBottom: form.images.length > 0 ? 10 : 0 }}>
+                                    <input
+                                        className="admin-input"
+                                        value={galleryInput}
+                                        onChange={(e) => setGalleryInput(e.target.value)}
+                                        placeholder="Or paste image URL and click Add"
+                                    />
+                                    <button type="button" className="admin-btn admin-btn--outline" onClick={addGalleryImage}>
+                                        Add
+                                    </button>
+                                </div>
+                                {form.images.length > 0 && (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 8 }}>
+                                        {form.images.map((imgUrl, idx) => (
+                                            <div
+                                                key={idx}
+                                                style={{
+                                                    padding: 10,
+                                                    borderRadius: 10,
+                                                    background: "#f8fafc",
+                                                    border: "1px solid #e2e8f0",
+                                                }}
+                                            >
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                                    <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
+                                                        Gallery Image #{idx + 1}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn admin-btn--danger admin-btn--sm"
+                                                        onClick={() => removeGalleryImage(idx)}
+                                                        title="Remove image"
+                                                    >
+                                                        <Trash2 size={12} /> Remove
+                                                    </button>
+                                                </div>
+                                                <ImageUploader
+                                                    label=""
+                                                    value={imgUrl}
+                                                    developerSlug={form.developer}
+                                                    projectSlug={form.title}
+                                                    onChange={(val) => updateGallerySlot(idx, val)}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
 
-                        <div className="admin-field">
-                            <label className="admin-label">Card Snippet (Bottom Description)</label>
-                            <textarea
-                                className="admin-textarea"
-                                rows={2}
-                                value={form.description}
-                                onChange={(e) => handleField("description", e.target.value)}
-                                placeholder="e.g. Pre-launch opportunity within Godrej Rivergreens 100+ acre township in East Pune."
-                            />
-                        </div>
+                            <div className="admin-field">
+                                <label className="admin-label">Card Snippet (Bottom Description)</label>
+                                <textarea
+                                    className="admin-textarea"
+                                    rows={2}
+                                    value={form.description}
+                                    onChange={(e) => handleField("description", e.target.value)}
+                                    placeholder="e.g. Pre-launch opportunity within Godrej Rivergreens 100+ acre township in East Pune."
+                                />
+                            </div>
                     </form>
 
                     {showPreviewPane && (
