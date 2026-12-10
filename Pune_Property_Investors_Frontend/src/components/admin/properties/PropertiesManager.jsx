@@ -546,12 +546,12 @@ export default function PropertiesManager() {
                 <div
                     style={{
                         display: "grid",
-                        gridTemplateColumns: showPreviewPane ? "1.1fr 0.9fr" : "1fr",
-                        gap: 20,
+                        gridTemplateColumns: showPreviewPane ? "minmax(0, 1fr) 420px" : "1fr",
+                        gap: 24,
                         alignItems: "start",
                     }}
                 >
-                    <form onSubmit={handleSave}>
+                    <form onSubmit={handleSave} style={{ minWidth: 0, width: "100%", overflow: "hidden" }}>
                         <div className="admin-form-grid">
                             <div className="admin-field admin-field--full">
                                 <label className="admin-label">Property Title *</label>
@@ -708,7 +708,7 @@ export default function PropertiesManager() {
                             </div>
                         </div>
 
-                        <div className="admin-field">
+                        <div className="admin-field" style={{ minWidth: 0, maxWidth: "100%" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                                 <label className="admin-label" style={{ marginBottom: 0 }}>
                                     Primary Cover Images — Outer Card Slideshow ({(form.cardImages || []).filter(Boolean).length})
@@ -738,6 +738,8 @@ export default function PropertiesManager() {
                                                 borderRadius: 10,
                                                 background: "#f8fafc",
                                                 border: "1px solid #e2e8f0",
+                                                minWidth: 0,
+                                                maxWidth: "100%",
                                             }}
                                         >
                                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
@@ -915,7 +917,7 @@ export default function PropertiesManager() {
                     </form>
 
                     {showPreviewPane && (
-                        <div style={{ position: "sticky", top: 12 }}>
+                        <div style={{ position: "sticky", top: 12, width: "100%", minWidth: 0 }}>
                             <div
                                 style={{
                                     fontSize: "0.76rem",
@@ -929,7 +931,7 @@ export default function PropertiesManager() {
                             >
                                 Actual Card Live Preview
                             </div>
-                            <div style={{ maxWidth: 420, margin: "0 auto" }}>
+                            <div style={{ width: "100%", maxWidth: 420, margin: "0 auto" }}>
                                 <PropertyListingCard
                                     property={(() => {
                                         const paired = (form.cardImages || [])
