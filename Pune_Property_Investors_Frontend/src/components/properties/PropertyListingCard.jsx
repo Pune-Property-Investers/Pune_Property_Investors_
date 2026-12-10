@@ -139,7 +139,7 @@ function PropertyListingCard({ property, disableLink = false }) {
     const activeAdjustment = Array.isArray(property.cardImageAdjustments)
         ? property.cardImageAdjustments[activeIdx % gallery.length]
         : null;
-    const imgZoom = (Number(activeAdjustment?.zoom) || 100) / 100;
+    const imgZoom = Math.max(100, Number(activeAdjustment?.zoom) || 100) / 100;
     const imgPosX = activeAdjustment?.posX !== undefined ? Number(activeAdjustment.posX) : 50;
     const imgPosY = activeAdjustment?.posY !== undefined ? Number(activeAdjustment.posY) : 50;
 
