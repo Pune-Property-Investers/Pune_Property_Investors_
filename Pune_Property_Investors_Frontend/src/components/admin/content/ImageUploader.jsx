@@ -253,6 +253,6 @@ export default function ImageUploader({
                 </div>
             </AdminModal>
         </div>
-    );
+            );
 }
 

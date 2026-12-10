@@ -147,7 +147,7 @@ function PropertyListingCard({ property, disableLink = false }) {
         if (gallery.length <= 1) return;
         const timer = setInterval(() => {
             setActiveIdx((prev) => (prev + 1) % gallery.length);
-        }, 2000);
+        }, 3000);
         return () => clearInterval(timer);
     }, [gallery.length]);
 
