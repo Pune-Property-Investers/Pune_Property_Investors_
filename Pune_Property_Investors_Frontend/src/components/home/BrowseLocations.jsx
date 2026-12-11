@@ -39,31 +39,49 @@ export function LocalityCard({
             : ["https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85"];
     }, [location.imageUrls, location.image]);
 
-    const [slideIdx, setSlideIdx] = useState(0);
+    const [{ current: slideIdx, prev: prevSlideIdx }, setSlideState] = useState({
+        current: 0,
+        prev: null,
+    });
     useEffect(() => {
-        setSlideIdx(0);
+        setSlideState({ current: 0, prev: null });
     }, [slides.length, location.id]);
 
     useEffect(() => {
         if (slides.length <= 1) return;
         const timer = setInterval(() => {
-            setSlideIdx((prev) => (prev + 1) % slides.length);
-        }, 3200);
+            setSlideState(({ current }) => ({
+                current: (current + 1) % slides.length,
+                prev: current,
+            }));
+        }, 3600);
         return () => clearInterval(timer);
     }, [slides.length]);
 
-    const imgSrc = slides[slideIdx % slides.length] || slides[0];
+    const activeSlideIdx = slideIdx % slides.length;
+    const prevActiveIdx = prevSlideIdx !== null ? prevSlideIdx % slides.length : null;
 
     const cardContent = (
         <>
             {/* Top Media Area with Zone Badge & Bottom Text Overlay */}
             <div className="locality-card__media">
-                <img
-                    className="locality-card__image"
-                    src={imgSrc}
-                    alt={`Properties in ${location.name}, Pune`}
-                    loading="lazy"
-                />
+                <div className="locality-card__slides">
+                    {slides.map((src, idx) => {
+                        const isActive = idx === activeSlideIdx;
+                        const isPrev = idx === prevActiveIdx && !isActive;
+                        return (
+                            <img
+                                key={`${src}-${idx}`}
+                                className={`locality-card__image ${isActive ? "is-active" : ""} ${isPrev ? "is-prev" : ""}`}
+                                src={src}
+                                alt={idx === 0 ? `Properties in ${location.name}, Pune` : ""}
+                                aria-hidden={idx !== 0}
+                                loading="eager"
+                                decoding="async"
+                            />
+                        );
+                    })}
+                </div>
 
                 <div className="locality-card__overlay" />
 
