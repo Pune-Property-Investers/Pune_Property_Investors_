@@ -92,7 +92,7 @@ export default function ImageUploader({
                 }}
             >
                 {value ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10, minWidth: 0, maxWidth: "100%" }}>
                         <img
                             src={resolveAssetUrl(value)}
                             alt="Preview"
@@ -209,50 +209,50 @@ export default function ImageUploader({
                                 .includes(q);
                         })
                         .map((item) => (
-                        <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => {
-                                onChange?.(item.url);
-                                setLibraryOpen(false);
-                            }}
-                            style={{
-                                border: "1px solid #e2e8f0",
-                                borderRadius: 8,
-                                padding: 6,
-                                background: "#fff",
-                                cursor: "pointer",
-                                textAlign: "left",
-                            }}
-                        >
-                            <img
-                                src={resolveAssetUrl(item.url)}
-                                alt={item.name}
-                                style={{
-                                    width: "100%",
-                                    height: 90,
-                                    objectFit: "cover",
-                                    borderRadius: 6,
-                                    marginBottom: 6,
+                            <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => {
+                                    onChange?.(item.url);
+                                    setLibraryOpen(false);
                                 }}
-                            />
-                            <div
                                 style={{
-                                    fontSize: 11.5,
-                                    fontWeight: 600,
-                                    color: "#0f172a",
-                                    whiteSpace: "nowrap",
-                                    overflow: "hidden",
-                                    textOverflow: "ellipsis",
+                                    border: "1px solid #e2e8f0",
+                                    borderRadius: 8,
+                                    padding: 6,
+                                    background: "#fff",
+                                    cursor: "pointer",
+                                    textAlign: "left",
                                 }}
                             >
-                                {item.name}
-                            </div>
-                        </button>
-                    ))}
+                                <img
+                                    src={resolveAssetUrl(item.url)}
+                                    alt={item.name}
+                                    style={{
+                                        width: "100%",
+                                        height: 90,
+                                        objectFit: "cover",
+                                        borderRadius: 6,
+                                        marginBottom: 6,
+                                    }}
+                                />
+                                <div
+                                    style={{
+                                        fontSize: 11.5,
+                                        fontWeight: 600,
+                                        color: "#0f172a",
+                                        whiteSpace: "nowrap",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                    }}
+                                >
+                                    {item.name}
+                                </div>
+                            </button>
+                        ))}
                 </div>
             </AdminModal>
         </div>
-    );
+            );
 }
 

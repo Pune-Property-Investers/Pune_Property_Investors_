@@ -39,7 +39,21 @@ import SimilarProperties from "../property-details/SimilarProperties";
 import BuilderProperties, { resolvePropertyBuilder } from "../property-details/BuilderProperties";
 import PropertyEnquiry from "../property-details/PropertyEnquiry";
 import { extractYouTubeVideoId } from "../../lib/youtube";
+import { developerService } from "../../services/developer.service";
+import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import "./PropertyDetails.css";
+
+const DETAIL_API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeDetailAssetUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${DETAIL_API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
 
 const WHATSAPP_NUMBER = "917019707070";
 const ADVISOR_PHONE = "+917398174444";
@@ -512,9 +526,31 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
     const carpetAreaText = cleanAreaStr(property.carpetArea) || cleanAreaStr(property.area) || "1,120 sq.ft";
 
     const possessionText = property.possession || "Dec 2028";
+    const [developersList, setDevelopersList] = useState([]);
+    useEffect(() => {
+        let mounted = true;
+        developerService.list().then((list) => {
+            if (mounted && Array.isArray(list)) setDevelopersList(list);
+        }).catch(() => {});
+        return () => { mounted = false; };
+    }, []);
+
     const builderProfile = resolvePropertyBuilder(property);
-    const developerName = builderProfile.name;
-    const builderLogoSrc = builderProfile.logoSrc;
+    const developerName = property.developer || builderProfile.name;
+    const matchedDbDev = developersList.find(
+        (d) => (d?.name || "").trim().toLowerCase() === String(developerName || "").trim().toLowerCase()
+    );
+    const rawLogoCandidate =
+        property.developerLogo ||
+        property.logo ||
+        matchedDbDev?.logo ||
+        matchedDbDev?.logoUrl ||
+        resolveDeveloperLogoUrl("", developerName) ||
+        builderProfile.logoSrc ||
+        "";
+    const builderLogoSrc = normalizeDetailAssetUrl(rawLogoCandidate);
+    const rawLogoSize = Number(property.developerLogoSize ?? property.logoSize ?? 100);
+    const logoScale = (Number.isFinite(rawLogoSize) ? Math.min(250, Math.max(50, rawLogoSize)) : 100) / 100;
     const builderInitials = builderProfile.initials;
 
     const displayPropertyName = property.title || property.name || title;
@@ -736,6 +772,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                             src={builderLogoSrc}
                                             alt={builderProfile?.name || developerName}
                                             className="vtp-card-builder-logo-img"
+                                            style={{ transform: `scale(${logoScale})` }}
                                             onError={(e) => {
                                                 e.currentTarget.style.display = "none";
                                                 if (e.currentTarget.nextSibling) {

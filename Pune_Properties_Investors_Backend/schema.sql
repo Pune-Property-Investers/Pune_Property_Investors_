@@ -53,7 +53,7 @@
         `is_featured` BOOLEAN DEFAULT FALSE,
         `is_trending` BOOLEAN DEFAULT FALSE,
         `verified` BOOLEAN DEFAULT TRUE,
-        `badge` VARCHAR(100),
+        `badge` VARCHAR(100),                                                                                                                                                                                                                       
         `image` TEXT NOT NULL,
         `images` JSON,
         `video_url` TEXT,

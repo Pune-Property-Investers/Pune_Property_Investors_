@@ -41,6 +41,7 @@ const EMPTY_PROPERTY = {
     status: "Published",
     image: "",
     cardImages: [""],
+    cardImageAdjustments: [{ zoom: 100, posX: 50, posY: 50 }],
     images: [],
     floorPlans: [],
     amenities: ["Parking", "Lift", "Security"],
@@ -117,7 +118,11 @@ export default function PropertiesManager() {
 
     const openCreateModal = () => {
         setEditingId(null);
-        setForm({ ...EMPTY_PROPERTY, cardImages: [""] });
+        setForm({
+            ...EMPTY_PROPERTY,
+            cardImages: [""],
+            cardImageAdjustments: [{ zoom: 100, posX: 50, posY: 50 }],
+        });
         setAmenityInput("");
         setGalleryInput("");
         setModalOpen(true);
@@ -129,8 +134,16 @@ export default function PropertiesManager() {
             Array.isArray(item.cardImages) && item.cardImages.length > 0
                 ? item.cardImages
                 : item.image
-                ? [item.image]
-                : [""];
+                    ? [item.image]
+                    : [""];
+        const existingAdjustments = existingCardImages.map((_, idx) => {
+            const adj = Array.isArray(item.cardImageAdjustments) ? item.cardImageAdjustments[idx] : null;
+            return {
+                zoom: Math.min(200, Math.max(50, Number(adj?.zoom) || 100)),
+                posX: adj?.posX !== undefined ? Number(adj.posX) : 50,
+                posY: adj?.posY !== undefined ? Number(adj.posY) : 50,
+            };
+        });
         setForm({
             ...EMPTY_PROPERTY,
             ...item,
@@ -138,6 +151,7 @@ export default function PropertiesManager() {
             area: String(item.area ?? ""),
             developerLogoSize: Number(item.developerLogoSize) || 100,
             cardImages: existingCardImages,
+            cardImageAdjustments: existingAdjustments,
             images: Array.isArray(item.images) ? item.images : [],
             floorPlans: Array.isArray(item.floorPlans) ? item.floorPlans : [],
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
@@ -184,7 +198,14 @@ export default function PropertiesManager() {
     };
 
     const addCardImageSlot = () => {
-        handleField("cardImages", [...(form.cardImages || [""]), ""]);
+        setForm((p) => ({
+            ...p,
+            cardImages: [...(p.cardImages || [""]), ""],
+            cardImageAdjustments: [
+                ...(p.cardImageAdjustments || [{ zoom: 100, posX: 50, posY: 50 }]),
+                { zoom: 100, posX: 50, posY: 50 },
+            ],
+        }));
     };
 
     const updateCardImageSlot = (idx, val) => {
@@ -197,13 +218,43 @@ export default function PropertiesManager() {
         }));
     };
 
+    const updateCardImageAdjustment = (idx, key, val) => {
+        setForm((p) => {
+            const currentImgs = Array.isArray(p.cardImages) && p.cardImages.length > 0 ? p.cardImages : [""];
+            const currentAdj = currentImgs.map((_, i) => ({
+                zoom: 100,
+                posX: 50,
+                posY: 50,
+                ...(Array.isArray(p.cardImageAdjustments) ? p.cardImageAdjustments[i] : {}),
+            }));
+            currentAdj[idx] = { ...currentAdj[idx], [key]: val };
+            return { ...p, cardImageAdjustments: currentAdj };
+        });
+    };
+
+    const resetCardImageAdjustment = (idx) => {
+        setForm((p) => {
+            const currentImgs = Array.isArray(p.cardImages) && p.cardImages.length > 0 ? p.cardImages : [""];
+            const currentAdj = currentImgs.map((_, i) => ({
+                zoom: 100,
+                posX: 50,
+                posY: 50,
+                ...(Array.isArray(p.cardImageAdjustments) ? p.cardImageAdjustments[i] : {}),
+            }));
+            currentAdj[idx] = { zoom: 100, posX: 50, posY: 50 };
+            return { ...p, cardImageAdjustments: currentAdj };
+        });
+    };
+
     const removeCardImageSlot = (idx) => {
         const current = Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""];
         if (current.length <= 1) return;
         const next = current.filter((_, i) => i !== idx);
+        const nextAdj = (form.cardImageAdjustments || []).filter((_, i) => i !== idx);
         setForm((p) => ({
             ...p,
             cardImages: next,
+            cardImageAdjustments: nextAdj,
             image: next[0] || "",
         }));
     };
@@ -268,13 +319,26 @@ export default function PropertiesManager() {
         try {
             const bhkText = String(form.bhk ?? "").trim();
             const parsedBhkNum = parseInt(bhkText, 10);
-            const cleanCardImages = (form.cardImages || []).map((u) => String(u || "").trim()).filter(Boolean);
+            const pairedCardImages = (form.cardImages || [])
+                .map((u, idx) => ({
+                    url: String(u || "").trim(),
+                    adj: {
+                        zoom: 100,
+                        posX: 50,
+                        posY: 50,
+                        ...(Array.isArray(form.cardImageAdjustments) ? form.cardImageAdjustments[idx] : {}),
+                    },
+                }))
+                .filter((entry) => Boolean(entry.url));
+            const cleanCardImages = pairedCardImages.map((e) => e.url);
+            const cleanCardAdjustments = pairedCardImages.map((e) => e.adj);
             const cleanImages = (form.images || []).map((u) => String(u || "").trim()).filter(Boolean);
             const coverImg = cleanCardImages[0] || String(form.image || "").trim() || "";
             const payload = {
                 ...form,
                 image: coverImg,
                 cardImages: cleanCardImages,
+                cardImageAdjustments: cleanCardAdjustments,
                 bhk: bhkText,
                 bedrooms: Number.isFinite(parsedBhkNum) ? parsedBhkNum : 0,
                 bathrooms: Number(form.bathrooms) || 1,
@@ -482,12 +546,12 @@ export default function PropertiesManager() {
                 <div
                     style={{
                         display: "grid",
-                        gridTemplateColumns: showPreviewPane ? "1.1fr 0.9fr" : "1fr",
-                        gap: 20,
+                        gridTemplateColumns: showPreviewPane ? "minmax(0, 1fr) 420px" : "1fr",
+                        gap: 24,
                         alignItems: "start",
                     }}
                 >
-                    <form onSubmit={handleSave}>
+                    <form onSubmit={handleSave} style={{ minWidth: 0, width: "100%", overflow: "hidden" }}>
                         <div className="admin-form-grid">
                             <div className="admin-field admin-field--full">
                                 <label className="admin-label">Property Title *</label>
@@ -644,7 +708,7 @@ export default function PropertiesManager() {
                             </div>
                         </div>
 
-                        <div className="admin-field">
+                        <div className="admin-field" style={{ minWidth: 0, maxWidth: "100%" }}>
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                                 <label className="admin-label" style={{ marginBottom: 0 }}>
                                     Primary Cover Images — Outer Card Slideshow ({(form.cardImages || []).filter(Boolean).length})
@@ -658,40 +722,127 @@ export default function PropertiesManager() {
                                 </button>
                             </div>
                             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                                {(Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""]).map((imgUrl, idx) => (
-                                    <div
-                                        key={idx}
-                                        style={{
-                                            padding: 10,
-                                            borderRadius: 10,
-                                            background: "#f8fafc",
-                                            border: "1px solid #e2e8f0",
-                                        }}
-                                    >
-                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                                            <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
-                                                {idx === 0 ? "Primary Cover Image #1" : `Card Slideshow Photo #${idx + 1}`}
-                                            </span>
-                                            {(form.cardImages || []).length > 1 && (
-                                                <button
-                                                    type="button"
-                                                    className="admin-btn admin-btn--danger admin-btn--sm"
-                                                    onClick={() => removeCardImageSlot(idx)}
-                                                    title="Remove photo"
-                                                >
-                                                    <Trash2 size={12} /> Remove
-                                                </button>
-                                            )}
+                                {(Array.isArray(form.cardImages) && form.cardImages.length > 0 ? form.cardImages : [""]).map((imgUrl, idx) => {
+                                    const adj = {
+                                        zoom: 100,
+                                        posX: 50,
+                                        posY: 50,
+                                        ...(Array.isArray(form.cardImageAdjustments) ? form.cardImageAdjustments[idx] : {}),
+                                    };
+                                    const isModified = adj.zoom !== 100 || adj.posX !== 50 || adj.posY !== 50;
+                                    return (
+                                        <div
+                                            key={idx}
+                                            style={{
+                                                padding: 10,
+                                                borderRadius: 10,
+                                                background: "#f8fafc",
+                                                border: "1px solid #e2e8f0",
+                                                minWidth: 0,
+                                                maxWidth: "100%",
+                                            }}
+                                        >
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                                <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
+                                                    {idx === 0 ? "Primary Cover Image #1" : `Card Slideshow Photo #${idx + 1}`}
+                                                </span>
+                                                {(form.cardImages || []).length > 1 && (
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn admin-btn--danger admin-btn--sm"
+                                                        onClick={() => removeCardImageSlot(idx)}
+                                                        title="Remove photo"
+                                                    >
+                                                        <Trash2 size={12} /> Remove
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <ImageUploader
+                                                label=""
+                                                value={imgUrl}
+                                                developerSlug={form.developer}
+                                                projectSlug={form.title}
+                                                onChange={(val) => updateCardImageSlot(idx, val)}
+                                            />
+                                            <div
+                                                style={{
+                                                    marginTop: 8,
+                                                    padding: "8px 10px",
+                                                    borderRadius: 8,
+                                                    background: "#ffffff",
+                                                    border: "1px solid #e2e8f0",
+                                                    display: "flex",
+                                                    flexDirection: "column",
+                                                    gap: 6,
+                                                }}
+                                            >
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569" }}>
+                                                        Image Adjuster (Photo #{idx + 1})
+                                                    </span>
+                                                    {isModified && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => resetCardImageAdjustment(idx)}
+                                                            style={{
+                                                                border: "none",
+                                                                background: "transparent",
+                                                                color: "#b45309",
+                                                                fontSize: "0.7rem",
+                                                                fontWeight: 700,
+                                                                cursor: "pointer",
+                                                            }}
+                                                        >
+                                                            Reset
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                                                    <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
+                                                        <span>Zoom: {Math.min(200, Math.max(50, Number(adj.zoom) || 100))}%</span>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                                            <span style={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1, color: "#475569", userSelect: "none" }} title="Zoom Out (−)">−</span>
+                                                            <input
+                                                                type="range"
+                                                                min={50}
+                                                                max={200}
+                                                                step={5}
+                                                                value={Math.min(200, Math.max(50, Number(adj.zoom) || 100))}
+                                                                onChange={(e) => updateCardImageAdjustment(idx, "zoom", Math.min(200, Math.max(50, Number(e.target.value) || 100)))}
+                                                                style={{ flex: 1, width: "100%", cursor: "pointer" }}
+                                                            />
+                                                            <span style={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1, color: "#475569", userSelect: "none" }} title="Zoom In (+)">+</span>
+                                                        </div>
+                                                    </label>
+                                                    <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
+                                                        <span>Left/Right: {adj.posX}%</span>
+                                                        <input
+                                                            type="range"
+                                                            min={0}
+                                                            max={100}
+                                                            step={5}
+                                                            value={adj.posX}
+                                                            onChange={(e) => updateCardImageAdjustment(idx, "posX", Number(e.target.value))}
+                                                            style={{ width: "100%", cursor: "pointer" }}
+                                                        />
+                                                    </label>
+                                                    <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
+                                                        <span>Up/Down: {adj.posY}%</span>
+                                                        <input
+                                                            type="range"
+                                                            min={0}
+                                                            max={100}
+                                                            step={5}
+                                                            value={adj.posY}
+                                                            onChange={(e) => updateCardImageAdjustment(idx, "posY", Number(e.target.value))}
+                                                            style={{ width: "100%", cursor: "pointer" }}
+                                                        />
+                                                    </label>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <ImageUploader
-                                            label=""
-                                            value={imgUrl}
-                                            developerSlug={form.developer}
-                                            projectSlug={form.title}
-                                            onChange={(val) => updateCardImageSlot(idx, val)}
-                                        />
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
 
@@ -770,7 +921,7 @@ export default function PropertiesManager() {
                     </form>
 
                     {showPreviewPane && (
-                        <div style={{ position: "sticky", top: 12 }}>
+                        <div style={{ position: "sticky", top: 12, width: "100%", minWidth: 0 }}>
                             <div
                                 style={{
                                     fontSize: "0.76rem",
@@ -784,14 +935,28 @@ export default function PropertiesManager() {
                             >
                                 Actual Card Live Preview
                             </div>
-                            <div style={{ maxWidth: 420, margin: "0 auto" }}>
+                            <div style={{ width: "100%", maxWidth: 420, margin: "0 auto" }}>
                                 <PropertyListingCard
-                                    property={{
-                                        id: editingId || "preview",
-                                        ...form,
-                                        title: form.title || "Godrej Sky Greens Phase 2",
-                                        location: form.location || "Manjari, Pune",
-                                    }}
+                                    property={(() => {
+                                        const paired = (form.cardImages || [])
+                                            .map((u, idx) => ({
+                                                url: String(u || "").trim(),
+                                                adj: (Array.isArray(form.cardImageAdjustments) && form.cardImageAdjustments[idx]) || {
+                                                    zoom: 100,
+                                                    posX: 50,
+                                                    posY: 50,
+                                                },
+                                            }))
+                                            .filter((p) => Boolean(p.url));
+                                        return {
+                                            id: editingId || "preview",
+                                            ...form,
+                                            cardImages: paired.map((p) => p.url),
+                                            cardImageAdjustments: paired.map((p) => p.adj),
+                                            title: form.title || "Godrej Sky Greens Phase 2",
+                                            location: form.location || "Manjari, Pune",
+                                        };
+                                    })()}
                                     disableLink={true}
                                 />
                             </div>

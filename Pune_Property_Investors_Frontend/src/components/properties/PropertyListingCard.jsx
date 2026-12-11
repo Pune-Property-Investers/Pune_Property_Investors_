@@ -136,12 +136,18 @@ function PropertyListingCard({ property, disableLink = false }) {
 
     const rawCurrentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
     const currentImg = normalizeListingAssetUrl(rawCurrentImg) || FALLBACK_IMAGE;
+    const activeAdjustment = Array.isArray(property.cardImageAdjustments)
+        ? property.cardImageAdjustments[activeIdx % gallery.length]
+        : null;
+    const imgZoom = Math.min(200, Math.max(50, Number(activeAdjustment?.zoom) || 100)) / 100;
+    const imgPosX = activeAdjustment?.posX !== undefined ? Number(activeAdjustment.posX) : 50;
+    const imgPosY = activeAdjustment?.posY !== undefined ? Number(activeAdjustment.posY) : 50;
 
     useEffect(() => {
         if (gallery.length <= 1) return;
         const timer = setInterval(() => {
             setActiveIdx((prev) => (prev + 1) % gallery.length);
-        }, 2000);
+        }, 3000);
         return () => clearInterval(timer);
     }, [gallery.length]);
 
@@ -168,11 +174,36 @@ function PropertyListingCard({ property, disableLink = false }) {
     const cardInner = (
         <>
             {/* Background Full Bleed Property Image */}
+            {imgZoom < 1 && (
+                <img
+                    src={currentImg}
+                    {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
+                    alt=""
+                    aria-hidden="true"
+                    className="explore-overlay-card__img"
+                    style={{
+                        objectFit: "cover",
+                        objectPosition: `${imgPosX}% ${imgPosY}%`,
+                        filter: "blur(18px) brightness(0.75)",
+                        transform: "scale(1.15)",
+                        pointerEvents: "none",
+                    }}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                />
+            )}
             <img
                 src={currentImg}
                 {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
                 alt={`${title} in ${locationText}`}
                 className="explore-overlay-card__img"
+                style={{
+                    objectFit: imgZoom < 1 ? "contain" : "cover",
+                    objectPosition: `${imgPosX}% ${imgPosY}%`,
+                    transform: imgZoom !== 1 ? `scale(${imgZoom})` : undefined,
+                    transformOrigin: `${imgPosX}% ${imgPosY}%`,
+                }}
                 loading="lazy"
                 decoding="async"
                 draggable={false}

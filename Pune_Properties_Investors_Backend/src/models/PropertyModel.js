@@ -1,18 +1,53 @@
 import { query } from "../config/db.js";
 import { cache } from "../utils/cache.js";
 
+let propertyColumnsEnsured = false;
+async function ensurePropertyColumns() {
+    if (propertyColumnsEnsured) return;
+    const statements = [
+        "ALTER TABLE properties ADD COLUMN developer_logo_size INT DEFAULT 100",
+        "ALTER TABLE properties ADD COLUMN card_images LONGTEXT NULL",
+        "ALTER TABLE properties ADD COLUMN floor_plans LONGTEXT NULL",
+        "ALTER TABLE properties ADD COLUMN details_meta LONGTEXT NULL",
+    ];
+    for (const stmt of statements) {
+        try {
+            await query(stmt);
+        } catch {
+            // Column already exists or handled by initSchema
+        }
+    }
+    propertyColumnsEnsured = true;
+}
+
+function parseJsonSafe(val, fallback) {
+    if (!val) return fallback;
+    if (typeof val === "object") return val;
+    if (typeof val === "string") {
+        try {
+            return JSON.parse(val);
+        } catch {
+            return fallback;
+        }
+    }
+    return fallback;
+}
+
 function formatRow(row) {
     if (!row) return null;
     const parsedBhk = typeof row.bhk === "string" ? JSON.parse(row.bhk || "[]") : row.bhk || [];
     const numericPrice = Number(row.numeric_price || row.numericPrice || 0);
     const bedrooms = Array.isArray(parsedBhk) ? Number(parsedBhk[0]) || 0 : Number(parsedBhk) || 0;
+    const meta = parseJsonSafe(row.details_meta, {});
+    const floorPlans = parseJsonSafe(row.floor_plans, []);
     return {
+        ...meta,
         id: String(row.id),
         slug: row.slug,
         title: row.title,
         developer: row.developer,
         developerLogoSize: Number(row.developer_logo_size) || 100,
-        projectName: row.developer,
+        projectName: meta.projectName || row.developer,
         location: row.location,
         locality: row.locality,
         city: row.city,
@@ -20,10 +55,10 @@ function formatRow(row) {
         propertyType: row.property_type || row.propertyType,
         purpose: row.purpose,
         price: numericPrice > 0 ? numericPrice : row.price,
-        priceLabel: row.price,
+        priceLabel: meta.priceLabel || row.price,
         numericPrice,
         bhk: Array.isArray(parsedBhk) && parsedBhk.length === 1 ? parsedBhk[0] : parsedBhk,
-        bedrooms,
+        bedrooms: meta.bedrooms !== undefined ? Number(meta.bedrooms) : bedrooms,
         area: row.area,
         status: row.status,
         possession: row.possession,
@@ -57,7 +92,27 @@ function formatRow(row) {
         videoUrl: row.video_url || row.videoUrl,
         description: row.description,
         amenities: typeof row.amenities === "string" ? JSON.parse(row.amenities || "[]") : row.amenities || [],
+        floorPlans: Array.isArray(floorPlans) ? floorPlans : [],
         createdAt: row.created_at || row.createdAt
+    };
+}
+
+function buildDetailsMeta(src = {}) {
+    return {
+        configuration: src.configuration || "",
+        availableFlats: src.availableFlats || "",
+        landArea: src.landArea || "",
+        towersCount: src.towersCount || src.towers || "",
+        towers: src.towers || src.towersCount || "",
+        floorsCount: src.floorsCount || "",
+        reraId: src.reraId || "",
+        developerLogo: src.developerLogo || "",
+        priceLabel: src.priceLabel || "",
+        bedrooms: src.bedrooms !== undefined ? Number(src.bedrooms) : undefined,
+        bathrooms: src.bathrooms !== undefined ? Number(src.bathrooms) : undefined,
+        furnishing: src.furnishing || "",
+        projectName: src.projectName || src.developer || "",
+        cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
     };
 }
 
@@ -78,18 +133,20 @@ export const PropertyModel = {
     },
 
     async create(propertyData) {
+        await ensurePropertyColumns();
         const id = String(Date.now());
+        const detailsMeta = buildDetailsMeta(propertyData);
         await query(
             `INSERT INTO properties (
                 id, slug, title, developer, developer_logo_size, location, locality, city,
                 property_category, property_type, purpose, price, numeric_price,
                 bhk, area, status, possession, is_new_launch, is_featured, is_trending,
-                verified, badge, image, card_images, images, video_url, description, amenities
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                verified, badge, image, card_images, images, floor_plans, details_meta, video_url, description, amenities
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
                 propertyData.slug || id,
-                propertyData.title,
+                propertyData.title || "Untitled Property",
                 propertyData.developer || "",
                 Number(propertyData.developerLogoSize) || 100,
                 propertyData.location || "",
@@ -98,10 +155,10 @@ export const PropertyModel = {
                 propertyData.propertyCategory || "residential",
                 propertyData.propertyType || "Apartment",
                 propertyData.purpose || "buy",
-                propertyData.price || "",
-                propertyData.numericPrice || 0,
-                JSON.stringify(propertyData.bhk || []),
-                propertyData.area || "",
+                propertyData.price ?? "",
+                Number(propertyData.numericPrice) || 0,
+                JSON.stringify(propertyData.bhk ?? []),
+                propertyData.area ?? "",
                 propertyData.status || "Under Construction",
                 propertyData.possession || "",
                 propertyData.isNewLaunch ? 1 : 0,
@@ -110,63 +167,83 @@ export const PropertyModel = {
                 propertyData.verified ? 1 : 0,
                 propertyData.badge || "",
                 propertyData.image || "",
-                JSON.stringify(propertyData.cardImages || []),
-                JSON.stringify(propertyData.images || []),
+                JSON.stringify(Array.isArray(propertyData.cardImages) ? propertyData.cardImages : []),
+                JSON.stringify(Array.isArray(propertyData.images) ? propertyData.images : []),
+                JSON.stringify(Array.isArray(propertyData.floorPlans) ? propertyData.floorPlans : []),
+                JSON.stringify(detailsMeta),
                 propertyData.videoUrl || "",
                 propertyData.description || "",
-                JSON.stringify(propertyData.amenities || [])
+                JSON.stringify(Array.isArray(propertyData.amenities) ? propertyData.amenities : [])
             ]
         );
+        cache.invalidate("properties:");
         return this.findBySlugOrId(id);
     },
 
     async update(id, updateData) {
+        await ensurePropertyColumns();
         const existing = await this.findBySlugOrId(id);
         if (!existing) return null;
 
         const merged = { ...existing, ...updateData };
-        await query(
-            `UPDATE properties SET
-                title = ?, developer = ?, developer_logo_size = ?, location = ?, locality = ?, city = ?,
-                property_category = ?, property_type = ?, purpose = ?, price = ?, numeric_price = ?,
-                bhk = ?, area = ?, status = ?, possession = ?, is_new_launch = ?, is_featured = ?, is_trending = ?,
-                verified = ?, badge = ?, image = ?, card_images = ?, images = ?, video_url = ?, description = ?, amenities = ?
-            WHERE id = ?`,
-            [
-                merged.title,
-                merged.developer || "",
-                Number(merged.developerLogoSize) || 100,
-                merged.location || "",
-                merged.locality || "",
-                merged.city || "Pune",
-                merged.propertyCategory || "residential",
-                merged.propertyType || "Apartment",
-                merged.purpose || "buy",
-                merged.price || "",
-                merged.numericPrice || 0,
-                JSON.stringify(merged.bhk || []),
-                merged.area || "",
-                merged.status || "Under Construction",
-                merged.possession || "",
-                merged.isNewLaunch ? 1 : 0,
-                merged.isFeatured ? 1 : 0,
-                merged.isTrending ? 1 : 0,
-                merged.verified ? 1 : 0,
-                merged.badge || "",
-                merged.image || "",
-                JSON.stringify(merged.cardImages || []),
-                JSON.stringify(merged.images || []),
-                merged.videoUrl || "",
-                merged.description || "",
-                JSON.stringify(merged.amenities || []),
-                id
-            ]
-        );
-        return this.findBySlugOrId(id);
+        const detailsMeta = buildDetailsMeta(merged);
+        const params = [
+            merged.title || existing.title || "Untitled Property",
+            merged.developer || "",
+            Number(merged.developerLogoSize) || 100,
+            merged.location || "",
+            merged.locality || "",
+            merged.city || "Pune",
+            merged.propertyCategory || "residential",
+            merged.propertyType || "Apartment",
+            merged.purpose || "buy",
+            merged.price ?? "",
+            Number(merged.numericPrice) || 0,
+            JSON.stringify(merged.bhk ?? []),
+            merged.area ?? "",
+            merged.status || "Under Construction",
+            merged.possession || "",
+            merged.isNewLaunch ? 1 : 0,
+            merged.isFeatured ? 1 : 0,
+            merged.isTrending ? 1 : 0,
+            merged.verified ? 1 : 0,
+            merged.badge || "",
+            merged.image || "",
+            JSON.stringify(Array.isArray(merged.cardImages) ? merged.cardImages : []),
+            JSON.stringify(Array.isArray(merged.images) ? merged.images : []),
+            JSON.stringify(Array.isArray(merged.floorPlans) ? merged.floorPlans : []),
+            JSON.stringify(detailsMeta),
+            merged.videoUrl || "",
+            merged.description || "",
+            JSON.stringify(Array.isArray(merged.amenities) ? merged.amenities : []),
+            existing.id
+        ];
+
+        const updateSql = `UPDATE properties SET
+            title = ?, developer = ?, developer_logo_size = ?, location = ?, locality = ?, city = ?,
+            property_category = ?, property_type = ?, purpose = ?, price = ?, numeric_price = ?,
+            bhk = ?, area = ?, status = ?, possession = ?, is_new_launch = ?, is_featured = ?, is_trending = ?,
+            verified = ?, badge = ?, image = ?, card_images = ?, images = ?, floor_plans = ?, details_meta = ?, video_url = ?, description = ?, amenities = ?
+        WHERE id = ?`;
+
+        try {
+            await query(updateSql, params);
+        } catch (err) {
+            if (/Unknown column/i.test(err?.message || "")) {
+                propertyColumnsEnsured = false;
+                await ensurePropertyColumns();
+                await query(updateSql, params);
+            } else {
+                throw err;
+            }
+        }
+        cache.invalidate("properties:");
+        return this.findBySlugOrId(existing.id);
     },
 
     async delete(id) {
         const result = await query("DELETE FROM properties WHERE id = ?", [id]);
+        cache.invalidate("properties:");
         return Boolean(result && result.affectedRows > 0);
     }
 };
