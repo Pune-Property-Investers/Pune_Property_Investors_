@@ -24,7 +24,10 @@ export function getFloorPlansData(property = {}) {
         : null;
 
     const bhkNum = Number(property.bhk) || Number(property.bedrooms) || 2;
-    const baseArea = Number(String(property.area || property.carpetArea || "850").replace(/\D/g, "")) || 850;
+    const rawAreaStr = String(property.area || property.carpetArea || "850").replace(/,/g, "");
+    const firstAreaMatch = rawAreaStr.match(/\d+/);
+    const parsedArea = firstAreaMatch ? Number(firstAreaMatch[0]) : 850;
+    const baseArea = parsedArea >= 100 && parsedArea <= 50000 ? parsedArea : 850;
     const priceNum = property.priceValue || Number(property.numeric_price) || 8500000;
     const category = String(property.category || property.propertyType || "Apartment").toLowerCase();
 

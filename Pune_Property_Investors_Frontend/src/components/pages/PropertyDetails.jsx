@@ -521,20 +521,50 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
     const bhkPriceItems = (() => {
         const plans = getFloorPlansData(property) || [];
-        const seen = new Set();
-        const items = [];
+        const grouped = new Map();
         for (const p of plans) {
             const label = p.bhk || p.bhkCategory || "";
-            if (!label || seen.has(label)) continue;
-            seen.add(label);
-            items.push({
-                label,
-                price: p.price || priceClean,
-                carpetArea: p.carpetArea,
-                image: p.image || "",
-            });
-            if (items.length >= 8) break;
+            if (!label) continue;
+            if (!grouped.has(label)) {
+                if (grouped.size >= 8) continue;
+                grouped.set(label, {
+                    label,
+                    price: p.price || priceClean,
+                    areas: [],
+                    rawCarpetAreas: [],
+                    image: p.image || "",
+                });
+            }
+            const entry = grouped.get(label);
+            if (p.carpetArea !== undefined && p.carpetArea !== null && p.carpetArea !== "") {
+                entry.rawCarpetAreas.push(String(p.carpetArea));
+                const matches = String(p.carpetArea).replace(/,/g, "").match(/\d+(?:\.\d+)?/g);
+                if (matches) {
+                    for (const m of matches) {
+                        const num = Number(m);
+                        if (Number.isFinite(num) && num > 0) {
+                            entry.areas.push(num);
+                        }
+                    }
+                }
+            }
         }
+        const items = Array.from(grouped.values()).map((entry) => {
+            let carpetArea = "";
+            if (entry.areas.length > 0) {
+                const minArea = Math.min(...entry.areas);
+                const maxArea = Math.max(...entry.areas);
+                carpetArea = minArea === maxArea ? `${minArea}` : `${minArea} – ${maxArea}`;
+            } else if (entry.rawCarpetAreas.length > 0) {
+                carpetArea = entry.rawCarpetAreas[0];
+            }
+            return {
+                label: entry.label,
+                price: entry.price,
+                carpetArea,
+                image: entry.image,
+            };
+        });
         if (items.length === 0) {
             items.push({ label: bhkBadge, price: priceClean, carpetArea: null, image: "" });
         }
@@ -692,8 +722,6 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
                                     <div className="vtp-card-badge">
                                         <span>{selectedBhk || bhkBadge}</span>
-                                        <span className="vtp-card-badge__dot">•</span>
-                                        <span className="vtp-card-badge__status">{possessionBadge}</span>
                                     </div>
 
                                     <p className="vtp-card-location">
