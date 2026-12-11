@@ -45,14 +45,12 @@
 .explore-overlay-card__gradient {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(15, 23, 42, 0.45) 0%,
-        rgba(15, 23, 42, 0.1) 25%,
-        rgba(10, 15, 24, 0.55) 55%,
-        rgba(8, 12, 20, 0.92) 80%,
-        rgba(5, 8, 15, 0.98) 100%
-    );
+    background: linear-gradient(180deg,
+            rgba(15, 23, 42, 0.45) 0%,
+            rgba(15, 23, 42, 0.1) 25%,
+            rgba(10, 15, 24, 0.55) 55%,
+            rgba(8, 12, 20, 0.92) 80%,
+            rgba(5, 8, 15, 0.98) 100%);
     pointer-events: none;
 }
 
@@ -116,6 +114,8 @@
 .explore-overlay-card__builder-badge {
     width: 38px;
     height: 38px;
+    flex-shrink: 0;
+    overflow: hidden;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
@@ -266,7 +266,8 @@
     font-weight: 500;
     color: #cbd5e1;
     white-space: nowrap;
-    text-align: right;
+    text-align: left;
+    margin-top: 2px;
 }
 
 /* Possession Row */

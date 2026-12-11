@@ -54,8 +54,8 @@ function PropertyListingCard({ property, disableLink = false }) {
     const propertyUrl = property.slug
         ? `/properties/${property.slug}`
         : property.id
-        ? `/property/${property.id}`
-        : "/buy";
+            ? `/property/${property.id}`
+            : "/buy";
 
     const title =
         property.name ||
@@ -214,68 +214,57 @@ function PropertyListingCard({ property, disableLink = false }) {
                 }}
             />
 
-                {/* Dark Vignette Gradient Overlay */}
-                <div className="explore-overlay-card__gradient" aria-hidden="true" />
+            {/* Dark Vignette Gradient Overlay */}
+            <div className="explore-overlay-card__gradient" aria-hidden="true" />
 
-                {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
-                <div className="explore-overlay-card__top-badges">
-                    <div className="explore-overlay-card__rera-pill">
-                        <ShieldCheck size={14} className="explore-overlay-card__rera-icon" />
-                        <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
-                        <span className="explore-overlay-card__rera-sep">|</span>
-                        <span className="explore-overlay-card__zero-brok">Zero Brokerage</span>
-                    </div>
-
-                    <div className="explore-overlay-card__top-right-group">
-                        {rawLogo && !logoErr && (
-                            <div className="explore-overlay-card__builder-badge" title={developerName || "Builder"}>
-                                <img
-                                    src={rawLogo}
-                                    alt={developerName || "Builder Logo"}
-                                    className="explore-overlay-card__builder-logo"
-                                    style={{ transform: `scale(${logoScale})` }}
-                                    onError={() => setLogoErr(true)}
-                                />
-                            </div>
-                        )}
-
-                        <button
-                            type="button"
-                            className="explore-overlay-card__share-btn"
-                            onClick={handleShare}
-                            aria-label="Share property link"
-                            title={copied ? "Link Copied!" : "Share Property"}
-                        >
-                            {copied ? <Check size={16} color="#10b981" /> : <Share2 size={16} />}
-                        </button>
-                    </div>
+            {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
+            <div className="explore-overlay-card__top-badges">
+                <div className="explore-overlay-card__rera-pill">
+                    <ShieldCheck size={14} className="explore-overlay-card__rera-icon" />
+                    <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
+                    <span className="explore-overlay-card__rera-sep">|</span>
+                    <span className="explore-overlay-card__zero-brok">Zero Brokerage</span>
                 </div>
 
-                {/* Bottom Overlay Content Box */}
-                <div className="explore-overlay-card__content">
-                    {/* Project Title */}
-                    <h3 className="explore-overlay-card__title">{title}</h3>
+                <button
+                    type="button"
+                    className="explore-overlay-card__share-btn"
+                    onClick={handleShare}
+                    aria-label="Share property link"
+                    title={copied ? "Link Copied!" : "Share Property"}
+                >
+                    {copied ? <Check size={16} color="#10b981" /> : <Share2 size={16} />}
+                </button>
+            </div>
 
-                    {/* Subtitle: 2, 3, 4 BHK in Locality, Pune */}
-                    <div className="explore-overlay-card__subtitle">
-                        <span>{bhkConfigText} in {locationText}</span>
-                    </div>
+            {/* Bottom Overlay Content Box */}
+            <div className="explore-overlay-card__content">
+                {/* Project Title */}
+                <h3 className="explore-overlay-card__title">{title}</h3>
 
-                    {/* Price and Area Row */}
-                    <div className="explore-overlay-card__pricing-row">
-                        <div className="explore-overlay-card__price-pill">
-                            <span>Starts from {priceDisplay}</span>
-                        </div>
-                        <div className="explore-overlay-card__area-text">
-                            <span>Area: {areaText}</span>
-                        </div>
+                {/* Subtitle: 2, 3, 4 BHK in Locality, Pune */}
+                <div className="explore-overlay-card__subtitle">
+                    <span>{bhkConfigText} in {locationText}</span>
+                </div>
+
+                {/* Price Row */}
+                <div className="explore-overlay-card__pricing-row">
+                    <div className="explore-overlay-card__price-pill">
+                        <span>Starts from {priceDisplay}</span>
                     </div>
+                </div>
 
                     {/* Possession Row */}
                     <div className="explore-overlay-card__possession-row">
                         <span className="explore-overlay-card__possession-label">Possession:</span>
                         <span className="explore-overlay-card__possession-val">{possessionLabel}</span>
                     </div>
+
+                {/* Area Row */}
+                <div className="explore-overlay-card__area-row">
+                    <span className="explore-overlay-card__area-label">Area:</span>
+                    <span className="explore-overlay-card__area-text">{areaText}</span>
+                </div>
 
                     {/* Description Snippet with Expand Chevron */}
                     <div className="explore-overlay-card__snippet-row">
@@ -287,26 +276,26 @@ function PropertyListingCard({ property, disableLink = false }) {
                         </span>
                     </div>
                 </div>
-        </>
-    );
+            </>
+            );
 
-    return (
-        <article className="explore-overlay-card">
-            {disableLink ? (
-                <div className="explore-overlay-card__link" style={{ cursor: "default" }}>
-                    {cardInner}
-                </div>
-            ) : (
-                <Link
-                    href={propertyUrl}
-                    className="explore-overlay-card__link"
-                    aria-label={`View ${title} in ${locationText}`}
-                >
-                    {cardInner}
-                </Link>
-            )}
-        </article>
-    );
+            return (
+            <article className="explore-overlay-card">
+                {disableLink ? (
+                    <div className="explore-overlay-card__link" style={{ cursor: "default" }}>
+                        {cardInner}
+                    </div>
+                ) : (
+                    <Link
+                        href={propertyUrl}
+                        className="explore-overlay-card__link"
+                        aria-label={`View ${title} in ${locationText}`}
+                    >
+                        {cardInner}
+                    </Link>
+                )}
+            </article>
+            );
 }
 
-export default PropertyListingCard;
+            export default PropertyListingCard;
