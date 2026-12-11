@@ -139,7 +139,7 @@ export default function PropertiesManager() {
         const existingAdjustments = existingCardImages.map((_, idx) => {
             const adj = Array.isArray(item.cardImageAdjustments) ? item.cardImageAdjustments[idx] : null;
             return {
-                zoom: Math.max(100, Number(adj?.zoom) || 100),
+                zoom: Math.min(200, Math.max(50, Number(adj?.zoom) || 100)),
                 posX: adj?.posX !== undefined ? Number(adj.posX) : 50,
                 posY: adj?.posY !== undefined ? Number(adj.posY) : 50,
             };
@@ -799,16 +799,20 @@ export default function PropertiesManager() {
                                                 </div>
                                                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                                                     <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
-                                                        <span>Zoom: {Math.max(100, adj.zoom)}%</span>
-                                                        <input
-                                                            type="range"
-                                                            min={100}
-                                                            max={200}
-                                                            step={5}
-                                                            value={Math.max(100, adj.zoom)}
-                                                            onChange={(e) => updateCardImageAdjustment(idx, "zoom", Math.max(100, Number(e.target.value) || 100))}
-                                                            style={{ width: "100%", cursor: "pointer" }}
-                                                        />
+                                                        <span>Zoom: {Math.min(200, Math.max(50, Number(adj.zoom) || 100))}%</span>
+                                                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                                            <span style={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1, color: "#475569", userSelect: "none" }} title="Zoom Out (−)">−</span>
+                                                            <input
+                                                                type="range"
+                                                                min={50}
+                                                                max={200}
+                                                                step={5}
+                                                                value={Math.min(200, Math.max(50, Number(adj.zoom) || 100))}
+                                                                onChange={(e) => updateCardImageAdjustment(idx, "zoom", Math.min(200, Math.max(50, Number(e.target.value) || 100)))}
+                                                                style={{ flex: 1, width: "100%", cursor: "pointer" }}
+                                                            />
+                                                            <span style={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1, color: "#475569", userSelect: "none" }} title="Zoom In (+)">+</span>
+                                                        </div>
                                                     </label>
                                                     <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
                                                         <span>Left/Right: {adj.posX}%</span>
