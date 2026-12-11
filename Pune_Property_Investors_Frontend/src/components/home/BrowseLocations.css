@@ -304,6 +304,17 @@
     transform: scale(1.06);
 }
 
+@keyframes localityFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(1.03);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
 .locality-card__image {
     position: absolute;
     inset: 0;
@@ -312,8 +323,6 @@
     object-fit: cover;
     display: block;
     opacity: 0;
-    transform: scale(1.04);
-    transition: opacity 1.2s cubic-bezier(0.25, 0.1, 0.25, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity, transform;
     pointer-events: none;
     z-index: 0;
@@ -323,13 +332,16 @@
     opacity: 1;
     transform: scale(1);
     z-index: 1;
-    transition: opacity 0.25s ease 1.15s, transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .locality-card__image.is-active {
     opacity: 1;
     transform: scale(1);
     z-index: 2;
+}
+
+.locality-card__image.is-active.is-transitioning {
+    animation: localityFadeIn 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .locality-card__overlay {

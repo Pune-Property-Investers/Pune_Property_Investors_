@@ -69,10 +69,11 @@ export function LocalityCard({
                     {slides.map((src, idx) => {
                         const isActive = idx === activeSlideIdx;
                         const isPrev = idx === prevActiveIdx && !isActive;
+                        const isTransitioning = isActive && prevActiveIdx !== null;
                         return (
                             <img
                                 key={`${src}-${idx}`}
-                                className={`locality-card__image ${isActive ? "is-active" : ""} ${isPrev ? "is-prev" : ""}`}
+                                className={`locality-card__image ${isActive ? "is-active" : ""} ${isTransitioning ? "is-transitioning" : ""} ${isPrev ? "is-prev" : ""}`}
                                 src={src}
                                 alt={idx === 0 ? `Properties in ${location.name}, Pune` : ""}
                                 aria-hidden={idx !== 0}
