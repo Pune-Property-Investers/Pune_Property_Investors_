@@ -58,6 +58,7 @@ async function uploadInChunks(file, options = {}, onProgress) {
         if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
         if (options.projectId) formData.append("projectId", String(options.projectId));
         if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
+        if (options.portrait) formData.append("portrait", "true");
 
         const res = await sendFormDataWithProgress(url, formData, (chunkPct) => {
             if (typeof onProgress === "function") {
@@ -139,6 +140,7 @@ export const uploadService = {
             if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
             if (options.projectId) formData.append("projectId", String(options.projectId));
             if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
+            if (options.portrait) formData.append("portrait", "true");
             return formData;
         };
 
@@ -146,7 +148,7 @@ export const uploadService = {
         try {
             result = await sendFormDataWithProgress(buildApiUrl("/uploads"), buildSingleFormData(), onProgress);
         } catch (err) {
-            if (/network error/i.test(err?.message || "")) {
+            if (!options.portrait && /network error/i.test(err?.message || "")) {
                 result = await sendFormDataWithProgress(buildApiUrl("/uploads"), buildSingleFormData(), onProgress);
             } else {
                 throw err;

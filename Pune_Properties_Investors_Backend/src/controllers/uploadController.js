@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { query } from "../config/db.js";
+import { convertPortrait, PortraitConversionError } from "../services/portraitConversionService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 import {
     MEDIA_STORAGE_DIR,
@@ -52,8 +53,13 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
     let width = null;
     let height = null;
 
+    if (meta.portrait && (validation.mediaType !== "image" || validation.isAnimatedGif)) {
+        throw new PortraitConversionError("Choose a JPEG, PNG, WebP or AVIF photo for portrait conversion.", 422);
+    }
     if (validation.mediaType === "image") {
-        const optimized = await processAndOptimizeImage(fileObj.buffer, validation);
+        const optimized = meta.portrait
+            ? await convertPortrait(fileObj.buffer, fileObj.originalname, validation.safeMime)
+            : await processAndOptimizeImage(fileObj.buffer, validation);
         finalBuffer = optimized.buffer;
         finalExt = optimized.ext;
         finalMime = optimized.mimeType;
@@ -71,8 +77,10 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
 
     const version = crypto.randomBytes(12).toString("hex");
     const id = `${Date.now()}-${version.slice(0, 8)}`;
-    const baseName = sanitizeFilenameBase(meta.name || fileObj.originalname);
-    const shouldGenerateResponsive = validation.mediaType === "image" && finalBuffer !== fileObj.buffer && Boolean(width);
+    const sourceName = sanitizeFilenameBase(meta.name || fileObj.originalname);
+    const baseName = meta.portrait ? sourceName + "-portrait-4k" : sourceName;
+    const shouldGenerateResponsive = !meta.portrait && validation.mediaType === "image" &&
+        finalBuffer !== fileObj.buffer && Boolean(width);
     const variantMarker = shouldGenerateResponsive ? `--w${width}` : "";
     const storedFileName = `${baseName}${variantMarker}--v${version}${finalExt}`;
     const relativePath = `${folderPath}/${storedFileName}`;
@@ -80,47 +88,47 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
 
     await fs.promises.writeFile(fullDiskPath, finalBuffer, { flag: "wx" });
 
-    if (shouldGenerateResponsive) {
-        const originalBuffer = fileObj.buffer;
-        const originalExt = validation.ext;
-        setImmediate(() => {
-            Promise.allSettled([
-                archiveImageOriginal(originalBuffer, version, originalExt),
-                storeResponsiveMedia(originalBuffer, version),
-            ]).catch(() => {
-                // Non-fatal background responsive/archive generation
-            });
-        });
-    }
-
     const url = buildPublicMediaUrl(req, relativePath);
     const bytes = finalBuffer.length;
     const sizeLabel = formatBytes(bytes);
-    const displayName = (meta.name || "").trim() || `${baseName}${finalExt}`;
+    const displayName = (!meta.portrait && (meta.name || "").trim()) || `${baseName}${finalExt}`;
 
-    await query(
-        `INSERT INTO media (
-            id, name, original_name, url, type, mime_type, size, file_size_bytes,
-            developer_slug, project_id, project_slug, folder_path, storage_path, width, height
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-            id,
-            displayName,
-            fileObj.originalname || displayName,
-            url,
-            validation.mediaType,
-            finalMime,
-            sizeLabel,
-            bytes,
-            developerSlug,
-            meta.projectId ? String(meta.projectId) : null,
-            projectSlug,
-            folderPath,
-            relativePath,
-            width,
-            height,
-        ]
-    );
+    try {
+        await query(
+            `INSERT INTO media (
+                id, name, original_name, url, type, mime_type, size, file_size_bytes,
+                developer_slug, project_id, project_slug, folder_path, storage_path, width, height
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+                id,
+                displayName,
+                fileObj.originalname || displayName,
+                url,
+                validation.mediaType,
+                finalMime,
+                sizeLabel,
+                bytes,
+                developerSlug,
+                meta.projectId ? String(meta.projectId) : null,
+                projectSlug,
+                folderPath,
+                relativePath,
+                width,
+                height,
+            ]
+        );
+    } catch (error) {
+        await fs.promises.unlink(fullDiskPath).catch(() => {});
+        throw error;
+    }
+
+    if (shouldGenerateResponsive || meta.portrait) {
+        setImmediate(() => {
+            const jobs = [archiveImageOriginal(fileObj.buffer, version, validation.ext)];
+            if (shouldGenerateResponsive) jobs.push(storeResponsiveMedia(fileObj.buffer, version));
+            void Promise.allSettled(jobs);
+        });
+    }
 
     const rows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [id]);
     return mapMediaRow(rows?.[0]);
@@ -245,6 +253,7 @@ export const handleUpload = async (req, res, next) => {
             developerSlug: req.body?.developerSlug || req.body?.developer,
             projectId: req.body?.projectId,
             projectSlug: req.body?.projectSlug,
+            portrait: req.body?.portrait === "true",
         };
 
         if (files.length > 0) {
@@ -255,6 +264,10 @@ export const handleUpload = async (req, res, next) => {
             }
             const data = createdList.length === 1 && !Array.isArray(req.files) ? createdList[0] : createdList;
             return renderSuccess(res, data, "Media uploaded successfully", 201);
+        }
+
+        if (meta.portrait) {
+            return renderError(res, "Choose a local photo for portrait conversion.", 400);
         }
 
         // External URL registration fallback
@@ -293,6 +306,9 @@ export const handleUpload = async (req, res, next) => {
         const rows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [id]);
         return renderSuccess(res, mapMediaRow(rows?.[0]), "External media added", 201);
     } catch (err) {
+        if (err instanceof PortraitConversionError) {
+            return renderError(res, err.message, err.statusCode);
+        }
         next(err);
     }
 };
@@ -361,11 +377,15 @@ export const handleChunkUpload = async (req, res, next) => {
                 developerSlug: req.body?.developerSlug,
                 projectId: req.body?.projectId,
                 projectSlug: req.body?.projectSlug,
+                portrait: req.body?.portrait === "true",
             }
         );
 
         return renderSuccess(res, { completed: true, media: saved }, "Chunked upload completed", 201);
     } catch (err) {
+        if (err instanceof PortraitConversionError) {
+            return renderError(res, err.message, err.statusCode);
+        }
         next(err);
     }
 };

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Upload,
+    Download,
     Link as LinkIcon,
     Copy,
     Trash2,
@@ -26,7 +27,7 @@ import { resolveAssetUrl } from "../content/ImageUploader";
 
 const MEDIA_TABS = [
     { key: "all", label: "All Media" },
-    { key: "image", label: "Images (WebP)" },
+    { key: "image", label: "Images" },
     { key: "video", label: "Videos (MP4)" },
     { key: "document", label: "Documents (PDF)" },
 ];
@@ -46,6 +47,8 @@ function formatBytes(bytes = 0) {
 export default function MediaLibrary() {
     const { showToast } = useToast();
     const fileInputRef = useRef(null);
+    const portraitInputRef = useRef(null);
+    const nextUploadId = useRef(0);
     const replaceInputRef = useRef(null);
 
     const [media, setMedia] = useState([]);
@@ -157,17 +160,18 @@ export default function MediaLibrary() {
         });
     }, [media, activeTab, activeFolder, search]);
 
-    const processFiles = async (fileList) => {
+    const processFiles = async (fileList, { portrait = false } = {}) => {
         const files = Array.from(fileList || []);
         if (files.length === 0) return;
 
-        const initialQueue = files.map((f, idx) => ({
-            key: `${f.name}-${idx}-${Date.now()}`,
-            name: f.name,
+        const initialQueue = files.map((file) => ({
+            key: ++nextUploadId.current,
+            name: file.name,
             progress: 0,
             status: "uploading",
+            portrait,
         }));
-        setUploadQueue(initialQueue);
+        setUploadQueue((current) => [...current, ...initialQueue]);
 
         const uploadedItems = [];
         for (let i = 0; i < files.length; i += 1) {
@@ -181,6 +185,7 @@ export default function MediaLibrary() {
                         developerSlug: uploadFolder.developerSlug,
                         projectId: uploadFolder.projectId,
                         projectSlug: uploadFolder.projectSlug,
+                        portrait,
                     },
                     (pct) => {
                         setUploadQueue((prev) =>
@@ -203,15 +208,40 @@ export default function MediaLibrary() {
         if (uploadedItems.length > 0) {
             setMedia((prev) => [...uploadedItems, ...prev]);
             const destLabel = uploadFolder.folderPath || `${uploadFolder.developerSlug}/${uploadFolder.projectSlug}`;
-            showToast(`Uploaded ${uploadedItems.length} file(s) to ${destLabel}`, "success");
+            const action = portrait ? "Converted" : "Uploaded";
+            showToast(`${action} ${uploadedItems.length} file(s) to ${destLabel}`, "success");
             refreshStats();
         }
-        setTimeout(() => setUploadQueue([]), 2500);
+        const completedKeys = new Set(initialQueue.map((item) => item.key));
+        setTimeout(() => setUploadQueue((current) => current.filter((item) => !completedKeys.has(item.key))), 2500);
     };
 
     const handleFileUpload = async (e) => {
         await processFiles(e.target.files);
         e.target.value = "";
+    };
+
+    const handlePortraitUpload = async (event) => {
+        const files = Array.from(event.currentTarget.files || []);
+        event.currentTarget.value = "";
+        await processFiles(files, { portrait: true });
+    };
+
+    const downloadPortrait = async (item) => {
+        try {
+            const response = await fetch(resolveAssetUrl(item.url));
+            if (!response.ok) throw new Error("Download failed");
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = item.name.endsWith(".png") ? item.name : item.name + ".png";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+            showToast("Could not download this portrait. Try again.", "error");
+        }
     };
 
     const handleDrop = async (e) => {
@@ -477,7 +507,7 @@ export default function MediaLibrary() {
                 <div>
                     <h1 className="admin-page-title">Hostinger Media Manager</h1>
                     <p className="admin-page-subtitle">
-                        Upload WebP-optimized images, chunked MP4 videos, and PDF brochures organized by developer & project.
+                        Manage photos, videos and brochures by developer and project. Choose 4K portrait for photos you want to convert.
                     </p>
                 </div>
                 <div className="admin-page-actions">
@@ -502,6 +532,23 @@ export default function MediaLibrary() {
                     >
                         <Upload size={15} /> Upload Media
                     </button>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline"
+                        onClick={() => portraitInputRef.current?.click()}
+                        title="Convert selected photos into 2160 x 3840 PNGs"
+                    >
+                        <ImageIcon size={15} /> Upload as 4K Portrait
+                    </button>
+                    <input
+                        ref={portraitInputRef}
+                        type="file"
+                        multiple
+                        hidden
+                        aria-label="Choose photos for 4K portrait conversion"
+                        accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+                        onChange={handlePortraitUpload}
+                    />
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -614,7 +661,7 @@ export default function MediaLibrary() {
 
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
-                        <span>IMAGES (WEBP)</span>
+                        <span>IMAGES</span>
                         <ImageIcon size={15} color="#0284c7" />
                     </div>
                     <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
@@ -807,7 +854,7 @@ export default function MediaLibrary() {
                             <div key={q.key} style={{ fontSize: "0.78rem", color: "#0f172a" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                                     <span>{q.name}</span>
-                                    <span>{q.status === "error" ? "Failed" : `${q.progress}%`}</span>
+                                    <span>{q.status === "error" && "Failed"}{q.status === "done" && (q.portrait ? "4K PNG ready" : "100%")}{q.status === "uploading" && (q.portrait && q.progress >= 99 ? "Converting..." : `${q.progress}%`)}</span>
                                 </div>
                                 <div style={{ height: 5, borderRadius: 999, background: "#e2e8f0", overflow: "hidden" }}>
                                     <div
@@ -1193,6 +1240,11 @@ export default function MediaLibrary() {
                                         <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => handleCopyUrl(item.url)} title="Copy HTTPS URL">
                                             <Copy size={12} /> Copy
                                         </button>
+                                        {item.mimeType === "image/png" && item.width === 2160 && item.height === 3840 && (
+                                            <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => downloadPortrait(item)}>
+                                                <Download size={12} /> Download PNG
+                                            </button>
+                                        )}
                                         <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => openRenameModal(item)} title="Rename / Move">
                                             <Pencil size={12} />
                                         </button>

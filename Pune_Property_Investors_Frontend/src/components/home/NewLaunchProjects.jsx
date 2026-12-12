@@ -30,6 +30,18 @@ function normalizeNewLaunchUrl(rawUrl) {
     return trimmed;
 }
 
+function renderPriceWithSuffix(rawPrice) {
+    if (!rawPrice || typeof rawPrice !== "string") return rawPrice;
+    const match = rawPrice.match(/^(.*?)(\bonwards?\b.*)$/i);
+    if (!match) return rawPrice;
+    return (
+        <>
+            {match[1]}
+            <span className="nl-card-price-suffix">{match[2]}</span>
+        </>
+    );
+}
+
 export function NewLaunchProjectCard({
     project,
     pIdx = 0,
@@ -173,7 +185,7 @@ export function NewLaunchProjectCard({
                     </h3>
 
                     <div className="nl-card-price-row">
-                        <span className="nl-card-price">{project.price}</span>
+                        <span className="nl-card-price">{renderPriceWithSuffix(project.price)}</span>
                     </div>
 
                     <div className="nl-card-type">{project.propertyType || project.type}</div>

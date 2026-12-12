@@ -11,6 +11,8 @@ function ScrollToTopButton() {
     const isPropertyDetailPage =
         normalizedPath.startsWith("/property/") ||
         /^\/properties\/.+/.test(normalizedPath);
+    const isHomePage = normalizedPath === "" || normalizedPath === "/";
+    const showCallButton = isPropertyDetailPage || isHomePage;
 
     const [isVisible, setIsVisible] = useState(false);
 
@@ -28,12 +30,20 @@ function ScrollToTopButton() {
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+    const callBtnClass = [
+        "floating-call-btn",
+        isVisible ? "is-visible is-shifted" : "",
+        !isPropertyDetailPage && isHomePage ? "floating-call-btn--home-mobile" : "",
+    ]
+        .filter(Boolean)
+        .join(" ");
+
     return (
         <>
-            {isPropertyDetailPage && (
+            {showCallButton && (
                 <a
                     href="tel:+917398174444"
-                    className={`floating-call-btn${isVisible ? " is-shifted" : ""}`}
+                    className={callBtnClass}
                     aria-label="Call Pune Property Investors"
                     title="Call +91 73981 74444"
                 >

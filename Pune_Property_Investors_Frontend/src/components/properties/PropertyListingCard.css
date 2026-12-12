@@ -114,23 +114,24 @@
 .explore-overlay-card__rera-pill {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    max-width: calc(100% - 82px);
     background: rgba(30, 41, 59, 0.78);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.16);
     color: #ffffff;
     border-radius: 9999px;
-    padding: 5px 11px;
-    font-size: 10px;
+    padding: 4px 8px;
+    font-size: 8.5px;
     font-weight: 600;
-    letter-spacing: 0.25px;
+    letter-spacing: 0.15px;
     line-height: 1.2;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .explore-overlay-card__rera-icon {
-    color: #e2e8f0;
+    color: #D4AF37;
     flex-shrink: 0;
 }
 
@@ -141,12 +142,55 @@
 .explore-overlay-card__rera-sep {
     color: rgba(255, 255, 255, 0.4);
     font-weight: 300;
-    margin: 0 1px;
+    margin: 0;
+}
+
+@keyframes zeroBrokVerticalScroll {
+
+    0%,
+    27% {
+        transform: translateY(0%);
+    }
+
+    33%,
+    60% {
+        transform: translateY(-25%);
+    }
+
+    66%,
+    93% {
+        transform: translateY(-50%);
+    }
+
+    99%,
+    100% {
+        transform: translateY(-75%);
+    }
+}
+
+.explore-overlay-card__zero-brok-box {
+    display: inline-flex;
+    align-items: flex-start;
+    height: 13px;
+    overflow: hidden;
+}
+
+.explore-overlay-card__zero-brok-track {
+    display: flex;
+    flex-direction: column;
+    animation: zeroBrokVerticalScroll 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform;
 }
 
 .explore-overlay-card__zero-brok {
+    display: flex;
+    align-items: center;
+    flex: 0 0 13px;
+    height: 13px;
+    line-height: 13px;
     color: #ffffff;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .explore-overlay-card__top-right-group {
@@ -395,8 +439,8 @@
     }
 
     .explore-overlay-card__rera-pill {
-        font-size: 10.5px;
-        padding: 5px 11px;
+        font-size: 8px;
+        padding: 3px 7px;
     }
 
     .explore-overlay-card__share-btn,

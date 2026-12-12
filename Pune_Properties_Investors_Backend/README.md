@@ -80,3 +80,9 @@ Pune_Properties_Investors_Backend/
 - **Zero Business Logic Coupling**: `PropertyService` does not know whether data lives in MongoDB, PostgreSQL, MySQL, or an in-memory cache.
 - **Seamless Database Migration**: Switching between databases requires changing only the Repository layer; controllers, DTOs, and services remain untouched.
 - **Testability**: Repositories can be mocked easily in unit tests.
+
+## 4K portrait uploads
+
+In **Admin > Media**, select the destination folder and choose **Upload as 4K Portrait**. Each selected JPEG, PNG, WebP or AVIF photo starts conversion automatically. The result appears in the selected Media Library folder as a 2160 x 3840 PNG with a preview and **Download PNG** button. Standard uploads use the existing WebP pipeline.
+
+Run the Portrait Studio Python service on port 5050 for local development. In production, set the PPI backend's server-side `PORTRAIT_CONVERTER_URL` to the reachable Portrait Studio service origin. The backend uses the admin-authenticated upload routes and makes the conversion request server-to-server. Keep the converter service private and place any OpenAI API key on that service. If AI extension is enabled, the deployment must support requests lasting up to 255 seconds. Portrait photos use the existing image limit and have a maximum of 25 MB.

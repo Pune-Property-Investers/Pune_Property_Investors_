@@ -254,10 +254,17 @@ function PropertyListingCard({ property, disableLink = false }) {
             {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
             <div className="explore-overlay-card__top-badges">
                 <div className="explore-overlay-card__rera-pill">
-                    <ShieldCheck size={14} className="explore-overlay-card__rera-icon" />
+                    <ShieldCheck size={11} className="explore-overlay-card__rera-icon" />
                     <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
                     <span className="explore-overlay-card__rera-sep">|</span>
-                    <span className="explore-overlay-card__zero-brok">Zero Brokerage</span>
+                    <span className="explore-overlay-card__zero-brok-box">
+                        <span className="explore-overlay-card__zero-brok-track">
+                            <span className="explore-overlay-card__zero-brok">0% Brokerage</span>
+                            <span className="explore-overlay-card__zero-brok" aria-hidden="true">Best Deal Assurance</span>
+                            <span className="explore-overlay-card__zero-brok" aria-hidden="true">Complete Transparency</span>
+                            <span className="explore-overlay-card__zero-brok" aria-hidden="true">0% Brokerage</span>
+                        </span>
+                    </span>
                 </div>
 
                 <div className="explore-overlay-card__top-right-group">
@@ -310,7 +317,7 @@ function PropertyListingCard({ property, disableLink = false }) {
 
                 {/* Area Row */}
                 <div className="explore-overlay-card__area-row">
-                    <span className="explore-overlay-card__area-label">Area:</span>
+                    <span className="explore-overlay-card__area-label">Carpet Area:</span>
                     <span className="explore-overlay-card__area-text">{areaText}</span>
                 </div>
 
