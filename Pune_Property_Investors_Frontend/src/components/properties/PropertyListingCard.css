@@ -79,8 +79,8 @@
     border: 1px solid rgba(255, 255, 255, 0.16);
     color: #ffffff;
     border-radius: 9999px;
-    padding: 6px 14px;
-    font-size: 11.5px;
+    padding: 7px 15px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.3px;
     line-height: 1.2;
@@ -93,7 +93,10 @@
 }
 
 .explore-overlay-card__rera-text {
-    color: #f1f5f9;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.35px;
 }
 
 .explore-overlay-card__rera-sep {
@@ -248,17 +251,15 @@
 .explore-overlay-card__price-pill {
     display: inline-flex;
     align-items: center;
-    background: rgba(51, 65, 85, 0.82);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: #d4a373;
+    border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 8px;
     padding: 7px 15px;
     font-size: 13.5px;
     font-weight: 700;
-    color: #ffffff;
+    color: #1c1917;
     white-space: nowrap;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
 }
 
 .explore-overlay-card__area-text {

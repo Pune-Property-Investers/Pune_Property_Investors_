@@ -193,8 +193,24 @@ export const uploadService = {
         return res;
     },
 
-    async removeMedia(id) {
-        const res = await apiRequest(`/uploads/${id}`, { method: "DELETE" });
+    async listTrashedMedia() {
+        return apiRequest("/uploads?trashed=true", { cache: "no-store" });
+    },
+
+    async removeMedia(id, permanent = false) {
+        const res = await apiRequest(`/uploads/${id}${permanent ? "?permanent=true" : ""}`, { method: "DELETE" });
+        clearApiCache("/uploads");
+        return res;
+    },
+
+    async restoreMedia(id) {
+        const res = await apiRequest(`/uploads/${id}/restore`, { method: "POST" });
+        clearApiCache("/uploads");
+        return res;
+    },
+
+    async emptyTrash() {
+        const res = await apiRequest("/uploads/trash/empty", { method: "DELETE" });
         clearApiCache("/uploads");
         return res;
     },

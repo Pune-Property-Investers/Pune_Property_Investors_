@@ -11,6 +11,8 @@ import {
     handleChunkUpload,
     updateMedia,
     deleteMedia,
+    restoreMedia,
+    emptyTrash,
 } from "../controllers/uploadController.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 import { MAX_VIDEO_BYTES } from "../config/mediaStorage.js";
@@ -52,6 +54,8 @@ router.post("/", verifyToken, requireAdmin, acceptSingleOrMulti, handleUpload);
 router.post("/chunk", verifyToken, requireAdmin, upload.single("chunk"), handleChunkUpload);
 router.post("/external", verifyToken, requireAdmin, handleUpload);
 router.patch("/:id", verifyToken, requireAdmin, acceptSingleOrMulti, updateMedia);
+router.delete("/trash/empty", verifyToken, requireAdmin, emptyTrash);
+router.post("/:id/restore", verifyToken, requireAdmin, restoreMedia);
 router.delete("/:id", verifyToken, requireAdmin, deleteMedia);
 
 export default router;

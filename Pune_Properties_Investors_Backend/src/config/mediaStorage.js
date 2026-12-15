@@ -31,6 +31,7 @@ function resolvePersistentStorageDir() {
 export const MEDIA_STORAGE_DIR = resolvePersistentStorageDir();
 
 export const CHUNKS_TEMP_DIR = path.join(MEDIA_STORAGE_DIR, ".chunks");
+export const MEDIA_TRASH_DIR = path.join(MEDIA_STORAGE_DIR, ".trash");
 const MEDIA_ORIGINALS_DIR = path.resolve(
     (process.env.MEDIA_ORIGINALS_DIR || "").trim() ||
     path.join(path.dirname(MEDIA_STORAGE_DIR), `${path.basename(MEDIA_STORAGE_DIR)}-originals`)
@@ -113,6 +114,7 @@ function recoverLegacyHostingerUploads() {
 export function ensureMediaDirectories() {
     fs.mkdirSync(MEDIA_STORAGE_DIR, { recursive: true });
     fs.mkdirSync(CHUNKS_TEMP_DIR, { recursive: true });
+    fs.mkdirSync(MEDIA_TRASH_DIR, { recursive: true });
     recoverLegacyHostingerUploads();
 }
 
@@ -332,6 +334,80 @@ export function safeUnlinkStoredFile(storagePath) {
         const resolved = path.resolve(MEDIA_STORAGE_DIR, storagePath);
         if (resolved.startsWith(MEDIA_STORAGE_DIR) && fs.existsSync(resolved)) {
             fs.unlinkSync(resolved);
+        }
+    } catch {
+        // Ignore cleanup errors
+    }
+}
+
+function moveFileSafe(srcPath, destPath) {
+    fs.mkdirSync(path.dirname(destPath), { recursive: true });
+    try {
+        fs.renameSync(srcPath, destPath);
+    } catch (err) {
+        if (err && err.code === "EXDEV") {
+            fs.copyFileSync(srcPath, destPath);
+            fs.unlinkSync(srcPath);
+        } else {
+            throw err;
+        }
+    }
+}
+
+export function moveStoredFileToTrash(storagePath, mediaId) {
+    if (!storagePath || !mediaId) return false;
+    try {
+        const src = path.resolve(MEDIA_STORAGE_DIR, storagePath);
+        if (!src.startsWith(MEDIA_STORAGE_DIR + path.sep) || !fs.existsSync(src)) {
+            return false;
+        }
+        const safeId = sanitizeSegment(String(mediaId), "item");
+        const dest = path.resolve(MEDIA_TRASH_DIR, safeId, path.basename(src));
+        if (!dest.startsWith(MEDIA_TRASH_DIR + path.sep)) return false;
+        moveFileSafe(src, dest);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function restoreStoredFileFromTrash(storagePath, mediaId) {
+    if (!storagePath || !mediaId) return false;
+    try {
+        const safeId = sanitizeSegment(String(mediaId), "item");
+        const src = path.resolve(MEDIA_TRASH_DIR, safeId, path.basename(storagePath));
+        const dest = path.resolve(MEDIA_STORAGE_DIR, storagePath);
+        if (!src.startsWith(MEDIA_TRASH_DIR + path.sep) || !dest.startsWith(MEDIA_STORAGE_DIR + path.sep)) {
+            return false;
+        }
+        if (fs.existsSync(dest)) {
+            return true;
+        }
+        if (!fs.existsSync(src)) {
+            return false;
+        }
+        moveFileSafe(src, dest);
+        const trashItemDir = path.dirname(src);
+        try {
+            if (fs.existsSync(trashItemDir) && fs.readdirSync(trashItemDir).length === 0) {
+                fs.rmdirSync(trashItemDir);
+            }
+        } catch {
+            // Ignore cleanup
+        }
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function deleteTrashedFile(mediaId) {
+    if (!mediaId) return;
+    try {
+        const safeId = sanitizeSegment(String(mediaId), "item");
+        const trashItemDir = path.resolve(MEDIA_TRASH_DIR, safeId);
+        if (trashItemDir.startsWith(MEDIA_TRASH_DIR + path.sep) && fs.existsSync(trashItemDir)) {
+            fs.rmSync(trashItemDir, { recursive: true, force: true });
         }
     } catch {
         // Ignore cleanup errors

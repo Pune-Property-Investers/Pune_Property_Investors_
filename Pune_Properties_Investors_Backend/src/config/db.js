@@ -902,6 +902,7 @@ async function initializeSchema() {
                 storage_path TEXT NULL,
                 width INT NULL,
                 height INT NULL,
+                deleted_at TIMESTAMP NULL DEFAULT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -919,9 +920,11 @@ async function initializeSchema() {
             "ALTER TABLE media ADD COLUMN width INT NULL",
             "ALTER TABLE media ADD COLUMN height INT NULL",
             "ALTER TABLE media ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+            "ALTER TABLE media ADD COLUMN deleted_at TIMESTAMP NULL DEFAULT NULL",
             "CREATE INDEX idx_media_type ON media (type)",
             "CREATE INDEX idx_media_folder ON media (developer_slug, project_slug)",
-            "CREATE INDEX idx_media_project ON media (project_id)"
+            "CREATE INDEX idx_media_project ON media (project_id)",
+            "CREATE INDEX idx_media_deleted ON media (deleted_at)"
         ];
         for (const stmt of mediaMigrations) {
             try {

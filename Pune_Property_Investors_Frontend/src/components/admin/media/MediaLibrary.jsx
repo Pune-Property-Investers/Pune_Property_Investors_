@@ -16,6 +16,7 @@ import {
     Eye,
     Search,
     FolderPlus,
+    RotateCcw,
 } from "lucide-react";
 import { uploadService } from "../../../services/upload.service";
 import { useToast } from "../../../context/ToastContext";
@@ -87,6 +88,12 @@ export default function MediaLibrary() {
     const [replacingId, setReplacingId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleteFolderTarget, setDeleteFolderTarget] = useState(null);
+    const [trashModalOpen, setTrashModalOpen] = useState(false);
+    const [trashedMedia, setTrashedMedia] = useState([]);
+    const [loadingTrash, setLoadingTrash] = useState(false);
+    const [restoringId, setRestoringId] = useState(null);
+    const [permanentDeleteTarget, setPermanentDeleteTarget] = useState(null);
+    const [emptyTrashConfirmOpen, setEmptyTrashConfirmOpen] = useState(false);
     const [customQuotaGb, setCustomQuotaGb] = useState(() => {
         if (typeof window === "undefined") return "";
         return window.localStorage.getItem("ppi_hostinger_quota_gb") || "";
@@ -425,11 +432,73 @@ export default function MediaLibrary() {
         try {
             await uploadService.removeMedia(deleteTarget.id);
             setMedia((prev) => prev.filter((m) => m.id !== deleteTarget.id));
-            showToast("Media removed from Hostinger storage & database", "success");
+            showToast("Media moved to Recovery Trash — you can restore it anytime", "success");
             setDeleteTarget(null);
             refreshStats();
         } catch (err) {
             showToast(err.message || "Delete failed", "error");
+        }
+    };
+
+    const loadTrash = async () => {
+        setLoadingTrash(true);
+        try {
+            const list = await uploadService.listTrashedMedia();
+            setTrashedMedia(Array.isArray(list) ? list : []);
+        } catch (err) {
+            showToast(err.message || "Failed to load deleted files", "error");
+        } finally {
+            setLoadingTrash(false);
+        }
+    };
+
+    const openTrashModal = () => {
+        setTrashModalOpen(true);
+        loadTrash();
+    };
+
+    const handleRestoreMedia = async (item) => {
+        if (!item?.id) return;
+        setRestoringId(item.id);
+        try {
+            const restored = await uploadService.restoreMedia(item.id);
+            setTrashedMedia((prev) => prev.filter((m) => m.id !== item.id));
+            if (restored) {
+                setMedia((prev) => [restored, ...prev.filter((m) => m.id !== restored.id)]);
+            } else {
+                loadAll();
+            }
+            showToast(`Recovered "${item.name}" back to ${item.folderPath || "library"}`, "success");
+            refreshStats();
+        } catch (err) {
+            showToast(err.message || "Failed to recover file", "error");
+        } finally {
+            setRestoringId(null);
+        }
+    };
+
+    const handlePermanentDelete = async () => {
+        if (!permanentDeleteTarget) return;
+        try {
+            await uploadService.removeMedia(permanentDeleteTarget.id, true);
+            setTrashedMedia((prev) => prev.filter((m) => m.id !== permanentDeleteTarget.id));
+            showToast(`"${permanentDeleteTarget.name}" permanently deleted`, "success");
+            setPermanentDeleteTarget(null);
+            refreshStats();
+        } catch (err) {
+            showToast(err.message || "Permanent delete failed", "error");
+        }
+    };
+
+    const handleEmptyTrash = async () => {
+        try {
+            await uploadService.emptyTrash();
+            setTrashedMedia([]);
+            setEmptyTrashConfirmOpen(false);
+            showToast("Recovery Trash emptied permanently", "success");
+            refreshStats();
+        } catch (err) {
+            showToast(err.message || "Failed to empty trash", "error");
         }
     };
 
@@ -449,7 +518,7 @@ export default function MediaLibrary() {
                 setActiveFolder("all");
                 setUploadFolder((p) => ({ ...p, folderPath: "" }));
             }
-            showToast(`Folder "${targetPath}" deleted permanently`, "success");
+            showToast(`Folder "${targetPath}" removed and its files moved to Recovery Trash`, "success");
             setDeleteFolderTarget(null);
             refreshStats();
         } catch (err) {
@@ -459,6 +528,7 @@ export default function MediaLibrary() {
 
     const disk = stats?.disk;
     const mediaSummary = stats?.media;
+    const trashedCount = Number(mediaSummary?.trashedCount || 0);
     const realUsedBytes = disk?.usedDiskBytes ?? mediaSummary?.totalBytes ?? 0;
     const customQuotaBytes = Number(customQuotaGb) > 0 ? Number(customQuotaGb) * 1024 * 1024 * 1024 : null;
     const effectiveTotalBytes = disk?.hasAccountQuota && disk?.totalBytes ? disk.totalBytes : customQuotaBytes;
@@ -481,6 +551,14 @@ export default function MediaLibrary() {
                     </p>
                 </div>
                 <div className="admin-page-actions">
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline"
+                        onClick={openTrashModal}
+                        title="View and recover deleted files"
+                    >
+                        <RotateCcw size={15} /> Recover Deleted{trashedCount > 0 ? ` (${trashedCount})` : ""}
+                    </button>
                     <button
                         type="button"
                         className="admin-btn admin-btn--outline"
@@ -1545,8 +1623,8 @@ export default function MediaLibrary() {
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleDelete}
                 title="Delete Media File"
-                message={`Delete "${deleteTarget?.name}" from Hostinger storage and MySQL?`}
-                confirmText="Delete Permanently"
+                message={`Move "${deleteTarget?.name}" to Recovery Trash? You can recover it anytime from the Recover Deleted button.`}
+                confirmText="Move to Trash"
                 confirmTone="danger"
             />
 
@@ -1555,8 +1633,146 @@ export default function MediaLibrary() {
                 onClose={() => setDeleteFolderTarget(null)}
                 onConfirm={handleDeleteFolder}
                 title="Delete Media Folder"
-                message={`Delete folder "${deleteFolderTarget?.path}" and all ${deleteFolderTarget?.fileCount || 0} file(s) inside it from Hostinger storage and MySQL?`}
-                confirmText="Delete Folder Permanently"
+                message={`Delete folder "${deleteFolderTarget?.path}"? Its ${deleteFolderTarget?.fileCount || 0} file(s) will be moved to Recovery Trash so you can still recover them.`}
+                confirmText="Delete Folder"
+                confirmTone="danger"
+            />
+
+            <AdminModal
+                open={trashModalOpen}
+                onClose={() => setTrashModalOpen(false)}
+                title={`Recover Deleted Media (${trashedMedia.length})`}
+                size="lg"
+                footer={
+                    <>
+                        {trashedMedia.length > 0 && (
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--danger"
+                                onClick={() => setEmptyTrashConfirmOpen(true)}
+                            >
+                                <Trash2 size={14} /> Empty Trash
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline"
+                            onClick={() => setTrashModalOpen(false)}
+                        >
+                            Close
+                        </button>
+                    </>
+                }
+            >
+                {loadingTrash ? (
+                    <div style={{ padding: "28px 0", textAlign: "center", color: "#64748b", fontSize: "0.9rem" }}>
+                        Loading deleted files...
+                    </div>
+                ) : trashedMedia.length === 0 ? (
+                    <EmptyState
+                        icon={<RotateCcw size={26} />}
+                        title="No deleted files to recover"
+                        description="Files you delete from Media Management appear here so you can restore them anytime."
+                    />
+                ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {trashedMedia.map((item) => (
+                            <div
+                                key={item.id}
+                                style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    gap: 12,
+                                    padding: 10,
+                                    borderRadius: 10,
+                                    border: "1px solid #e2e8f0",
+                                    background: "#f8fafc",
+                                    flexWrap: "wrap",
+                                }}
+                            >
+                                <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
+                                    <div
+                                        style={{
+                                            width: 48,
+                                            height: 48,
+                                            borderRadius: 8,
+                                            background: "#e2e8f0",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            flexShrink: 0,
+                                            color: "#475569",
+                                        }}
+                                    >
+                                        {item.type === "video" ? (
+                                            <Film size={20} />
+                                        ) : item.type === "document" ? (
+                                            <FileText size={20} />
+                                        ) : (
+                                            <ImageIcon size={20} />
+                                        )}
+                                    </div>
+                                    <div style={{ minWidth: 0, flex: 1 }}>
+                                        <div
+                                            style={{
+                                                fontWeight: 600,
+                                                fontSize: "0.86rem",
+                                                color: "#0f172a",
+                                                overflow: "hidden",
+                                                textOverflow: "ellipsis",
+                                                whiteSpace: "nowrap",
+                                            }}
+                                        >
+                                            {item.name}
+                                        </div>
+                                        <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: 2 }}>
+                                            Folder: <strong>{item.folderPath || "general/common"}</strong> • {item.size || formatBytes(item.fileSizeBytes)}
+                                            {item.deletedAt ? ` • Deleted ${new Date(item.deletedAt).toLocaleString()}` : ""}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--gold admin-btn--sm"
+                                        disabled={restoringId === item.id}
+                                        onClick={() => handleRestoreMedia(item)}
+                                    >
+                                        <RotateCcw size={13} /> {restoringId === item.id ? "Recovering..." : "Recover"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--danger admin-btn--sm"
+                                        onClick={() => setPermanentDeleteTarget(item)}
+                                        title="Delete permanently"
+                                    >
+                                        <Trash2 size={13} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </AdminModal>
+
+            <ConfirmModal
+                open={Boolean(permanentDeleteTarget)}
+                onClose={() => setPermanentDeleteTarget(null)}
+                onConfirm={handlePermanentDelete}
+                title="Delete Forever"
+                message={`Permanently delete "${permanentDeleteTarget?.name}" from Hostinger storage and MySQL? This cannot be undone.`}
+                confirmText="Delete Forever"
+                confirmTone="danger"
+            />
+
+            <ConfirmModal
+                open={emptyTrashConfirmOpen}
+                onClose={() => setEmptyTrashConfirmOpen(false)}
+                onConfirm={handleEmptyTrash}
+                title="Empty Recovery Trash"
+                message={`Permanently delete all ${trashedMedia.length} file(s) in Recovery Trash? This cannot be undone.`}
+                confirmText="Empty Trash"
                 confirmTone="danger"
             />
         </div>
