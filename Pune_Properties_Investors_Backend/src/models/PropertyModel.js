@@ -40,9 +40,24 @@ function parseJsonSafe(val, fallback) {
     return fallback;
 }
 
+function parseStringOrJsonArray(val, fallback = []) {
+    if (Array.isArray(val)) return val;
+    if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (!trimmed) return fallback;
+        try {
+            const parsed = JSON.parse(trimmed);
+            return Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+            return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+    }
+    return val ?? fallback;
+}
+
 function formatRow(row) {
     if (!row) return null;
-    const parsedBhk = typeof row.bhk === "string" ? JSON.parse(row.bhk || "[]") : row.bhk || [];
+    const parsedBhk = parseStringOrJsonArray(row.bhk, []);
     const numericPrice = Number(row.numeric_price || row.numericPrice || 0);
     const bedrooms = Array.isArray(parsedBhk) ? Number(parsedBhk[0]) || 0 : Number(parsedBhk) || 0;
     const meta = parseJsonSafe(row.details_meta, {});
@@ -104,7 +119,7 @@ function formatRow(row) {
         })(),
         videoUrl: row.video_url || row.videoUrl,
         description: row.description,
-        amenities: typeof row.amenities === "string" ? JSON.parse(row.amenities || "[]") : row.amenities || [],
+        amenities: parseStringOrJsonArray(row.amenities, []),
         floorPlans: Array.isArray(floorPlans) ? floorPlans : [],
         createdAt: row.created_at || row.createdAt
     };
