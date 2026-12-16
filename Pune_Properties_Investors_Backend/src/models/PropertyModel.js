@@ -9,6 +9,8 @@ async function ensurePropertyColumns() {
         "ALTER TABLE properties ADD COLUMN card_images LONGTEXT NULL",
         "ALTER TABLE properties ADD COLUMN floor_plans LONGTEXT NULL",
         "ALTER TABLE properties ADD COLUMN details_meta LONGTEXT NULL",
+        "ALTER TABLE properties ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
+        "ALTER TABLE properties ADD COLUMN display_order INT DEFAULT 0",
     ];
     for (const stmt of statements) {
         try {
@@ -66,6 +68,8 @@ function formatRow(row) {
         isFeatured: Boolean(row.is_featured || row.isFeatured),
         featured: Boolean(row.is_featured || row.isFeatured),
         isTrending: Boolean(row.is_trending || row.isTrending),
+        isVisible: row.is_visible === undefined || row.is_visible === null ? true : Boolean(Number(row.is_visible)),
+        displayOrder: Number(row.display_order) || 0,
         verified: Boolean(row.verified),
         badge: row.badge,
         image: row.image,
@@ -118,8 +122,11 @@ function buildDetailsMeta(src = {}) {
 
 export const PropertyModel = {
     async findAll() {
+        await ensurePropertyColumns();
         return cache.getOrSet("properties:all", 60_000, async () => {
-            const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
+            const rows = await query(
+                "SELECT * FROM properties ORDER BY CASE WHEN display_order > 0 THEN 0 ELSE 1 END ASC, display_order ASC, created_at DESC"
+            );
             return Array.isArray(rows) ? rows.map(formatRow) : [];
         });
     },
@@ -141,8 +148,9 @@ export const PropertyModel = {
                 id, slug, title, developer, developer_logo_size, location, locality, city,
                 property_category, property_type, purpose, price, numeric_price,
                 bhk, area, status, possession, is_new_launch, is_featured, is_trending,
+                is_visible, display_order,
                 verified, badge, image, card_images, images, floor_plans, details_meta, video_url, description, amenities
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
                 propertyData.slug || id,
@@ -164,6 +172,8 @@ export const PropertyModel = {
                 propertyData.isNewLaunch ? 1 : 0,
                 propertyData.isFeatured ? 1 : 0,
                 propertyData.isTrending ? 1 : 0,
+                propertyData.isVisible !== false ? 1 : 0,
+                Number(propertyData.displayOrder) || 0,
                 propertyData.verified ? 1 : 0,
                 propertyData.badge || "",
                 propertyData.image || "",
@@ -206,6 +216,8 @@ export const PropertyModel = {
             merged.isNewLaunch ? 1 : 0,
             merged.isFeatured ? 1 : 0,
             merged.isTrending ? 1 : 0,
+            merged.isVisible !== false ? 1 : 0,
+            Number(merged.displayOrder) || 0,
             merged.verified ? 1 : 0,
             merged.badge || "",
             merged.image || "",
@@ -223,6 +235,7 @@ export const PropertyModel = {
             title = ?, developer = ?, developer_logo_size = ?, location = ?, locality = ?, city = ?,
             property_category = ?, property_type = ?, purpose = ?, price = ?, numeric_price = ?,
             bhk = ?, area = ?, status = ?, possession = ?, is_new_launch = ?, is_featured = ?, is_trending = ?,
+            is_visible = ?, display_order = ?,
             verified = ?, badge = ?, image = ?, card_images = ?, images = ?, floor_plans = ?, details_meta = ?, video_url = ?, description = ?, amenities = ?
         WHERE id = ?`;
 

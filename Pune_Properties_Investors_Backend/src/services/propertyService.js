@@ -10,6 +10,11 @@ export const PropertyService = {
     async getProperties(filterDTO) {
         let properties = await PropertyRepository.findAll();
 
+        // 0. Live website visibility filter (admin passes includeHidden=true)
+        if (!filterDTO.includeHidden) {
+            properties = properties.filter(p => p.isVisible !== false);
+        }
+
         // 1. Search Query (Title, Developer, Location, Locality)
         if (filterDTO.search) {
             const q = filterDTO.search.toLowerCase();
@@ -81,8 +86,13 @@ export const PropertyService = {
         } else if (filterDTO.sortBy === "price-high-low") {
             properties.sort((a, b) => (b.numericPrice || 0) - (a.numericPrice || 0));
         } else {
-            // Default "recommended": Featured properties float to top
-            properties.sort((a, b) => Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured)));
+            // Default "recommended": explicit sequence order first, then Featured properties
+            properties.sort((a, b) => {
+                const orderA = Number(a.displayOrder) > 0 ? Number(a.displayOrder) : Number.MAX_SAFE_INTEGER;
+                const orderB = Number(b.displayOrder) > 0 ? Number(b.displayOrder) : Number.MAX_SAFE_INTEGER;
+                if (orderA !== orderB) return orderA - orderB;
+                return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
+            });
         }
 
         return properties;

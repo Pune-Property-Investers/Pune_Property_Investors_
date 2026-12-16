@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Star, Eye, X, Building2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Star, Eye, EyeOff, ArrowUp, ArrowDown, X, Building2 } from "lucide-react";
 import { propertyService } from "../../../services/property.service";
 import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
@@ -38,6 +38,8 @@ const EMPTY_PROPERTY = {
     reraId: "",
     featured: false,
     verified: true,
+    isVisible: true,
+    displayOrder: 0,
     status: "Published",
     image: "",
     cardImages: [""],
@@ -55,6 +57,7 @@ const PURPOSE_TABS = [
     { key: "Commercial", label: "Commercial" },
     { key: "featured", label: "Featured" },
     { key: "draft", label: "Drafts" },
+    { key: "hidden", label: "Hidden" },
 ];
 
 export default function PropertiesManager() {
@@ -80,7 +83,7 @@ export default function PropertiesManager() {
         setLoading(true);
         try {
             const [data, devList] = await Promise.all([
-                propertyService.list(),
+                propertyService.list({ includeHidden: "true" }),
                 developerService.list().catch(() => []),
             ]);
             setItems(Array.isArray(data) ? data : []);
@@ -96,13 +99,23 @@ export default function PropertiesManager() {
         loadProperties();
     }, []);
 
+    const sortedItems = useMemo(() => {
+        return [...items].sort((a, b) => {
+            const orderA = Number(a.displayOrder) > 0 ? Number(a.displayOrder) : Number.MAX_SAFE_INTEGER;
+            const orderB = Number(b.displayOrder) > 0 ? Number(b.displayOrder) : Number.MAX_SAFE_INTEGER;
+            if (orderA !== orderB) return orderA - orderB;
+            return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+        });
+    }, [items]);
+
     const filteredItems = useMemo(() => {
-        return items.filter((item) => {
+        return sortedItems.filter((item) => {
             if (activeTab === "Buy" && item.purpose !== "Buy") return false;
             if (activeTab === "Rent" && item.purpose !== "Rent") return false;
             if (activeTab === "Commercial" && item.purpose !== "Commercial" && item.propertyType !== "Commercial") return false;
             if (activeTab === "featured" && !item.featured) return false;
             if (activeTab === "draft" && (item.status || "Published") !== "Draft") return false;
+            if (activeTab === "hidden" && item.isVisible !== false) return false;
 
             if (search.trim()) {
                 const q = search.toLowerCase();
@@ -114,7 +127,72 @@ export default function PropertiesManager() {
             }
             return true;
         });
-    }, [items, activeTab, search]);
+    }, [sortedItems, activeTab, search]);
+
+    const handleToggleVisibility = async (row) => {
+        const nextVisible = row.isVisible === false;
+        setItems((prev) =>
+            prev.map((it) => (String(it.id) === String(row.id) ? { ...it, isVisible: nextVisible } : it))
+        );
+        try {
+            await propertyService.update(row.id, { isVisible: nextVisible });
+            showToast(
+                nextVisible
+                    ? `"${row.title}" is now visible on the live website`
+                    : `"${row.title}" is now hidden from the live website`,
+                "success"
+            );
+        } catch (err) {
+            setItems((prev) =>
+                prev.map((it) => (String(it.id) === String(row.id) ? { ...it, isVisible: !nextVisible } : it))
+            );
+            showToast(err.message || "Failed to update visibility", "error");
+        }
+    };
+
+    const handleMoveSequence = async (id, direction) => {
+        const list = [...sortedItems];
+        const idx = list.findIndex((it) => String(it.id) === String(id));
+        const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+
+        const swapped = [...list];
+        [swapped[idx], swapped[targetIdx]] = [swapped[targetIdx], swapped[idx]];
+        const reordered = swapped.map((item, i) => ({ ...item, displayOrder: i + 1 }));
+        setItems(reordered);
+
+        try {
+            const changed = reordered.filter((item, i) => {
+                const orig = list.find((o) => String(o.id) === String(item.id));
+                return Number(orig?.displayOrder || 0) !== i + 1;
+            });
+            await Promise.all(
+                changed.map((item) => propertyService.update(item.id, { displayOrder: item.displayOrder }))
+            );
+            showToast("Property sequence order updated", "success");
+        } catch (err) {
+            setItems(list);
+            showToast(err.message || "Failed to update sequence order", "error");
+        }
+    };
+
+    const handleSetSequenceOrder = async (row, rawVal) => {
+        const nextOrder = Math.max(0, Math.round(Number(rawVal) || 0));
+        if (Number(row.displayOrder || 0) === nextOrder) return;
+        const prevOrder = Number(row.displayOrder || 0);
+        setItems((prev) =>
+            prev.map((it) => (String(it.id) === String(row.id) ? { ...it, displayOrder: nextOrder } : it))
+        );
+        try {
+            await propertyService.update(row.id, { displayOrder: nextOrder });
+            showToast(`Sequence for "${row.title}" set to ${nextOrder || "Default"}`, "success");
+        } catch (err) {
+            setItems((prev) =>
+                prev.map((it) => (String(it.id) === String(row.id) ? { ...it, displayOrder: prevOrder } : it))
+            );
+            showToast(err.message || "Failed to update sequence order", "error");
+        }
+    };
 
     const openCreateModal = () => {
         setEditingId(null);
@@ -155,6 +233,8 @@ export default function PropertiesManager() {
             images: Array.isArray(item.images) ? item.images : [],
             floorPlans: Array.isArray(item.floorPlans) ? item.floorPlans : [],
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
+            isVisible: item.isVisible !== false,
+            displayOrder: Number(item.displayOrder) || 0,
             status: item.status || "Published",
         });
         setAmenityInput("");
@@ -344,6 +424,8 @@ export default function PropertiesManager() {
                 bathrooms: Number(form.bathrooms) || 1,
                 area: String(form.area ?? "").trim(),
                 developerLogoSize: Number(form.developerLogoSize) || 100,
+                isVisible: form.isVisible !== false,
+                displayOrder: Math.max(0, Math.round(Number(form.displayOrder) || 0)),
                 price: Number(form.price) || 0,
                 images: cleanImages,
             };
@@ -435,6 +517,77 @@ export default function PropertiesManager() {
                         </span>
                     )}
                 </div>
+            ),
+        },
+        {
+            key: "displayOrder",
+            label: "Sequence",
+            render: (row) => {
+                const idx = sortedItems.findIndex((it) => String(it.id) === String(row.id));
+                return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <input
+                            type="number"
+                            min={0}
+                            defaultValue={Number(row.displayOrder) || 0}
+                            key={`${row.id}-${row.displayOrder || 0}`}
+                            onBlur={(e) => handleSetSequenceOrder(row, e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    e.currentTarget.blur();
+                                }
+                            }}
+                            title="Set sequence order (1 = first, 0 = default)"
+                            style={{
+                                width: 52,
+                                padding: "4px 6px",
+                                borderRadius: 6,
+                                border: "1px solid #cbd5e1",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                textAlign: "center",
+                                color: "#0f172a",
+                                background: "#ffffff",
+                            }}
+                        />
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => handleMoveSequence(row.id, "up")}
+                            disabled={idx <= 0}
+                            title="Move Up"
+                            style={{ padding: "4px 6px" }}
+                        >
+                            <ArrowUp size={12} />
+                        </button>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => handleMoveSequence(row.id, "down")}
+                            disabled={idx < 0 || idx >= sortedItems.length - 1}
+                            title="Move Down"
+                            style={{ padding: "4px 6px" }}
+                        >
+                            <ArrowDown size={12} />
+                        </button>
+                    </div>
+                );
+            },
+        },
+        {
+            key: "isVisible",
+            label: "Live Website",
+            render: (row) => (
+                <button
+                    type="button"
+                    className={`admin-badge ${row.isVisible !== false ? "admin-badge--green" : "admin-badge--slate"}`}
+                    style={{ border: "none", cursor: "pointer" }}
+                    onClick={() => handleToggleVisibility(row)}
+                    title={row.isVisible !== false ? "Click to hide from live website" : "Click to show on live website"}
+                >
+                    {row.isVisible !== false ? <Eye size={12} /> : <EyeOff size={12} />}
+                    {row.isVisible !== false ? "Visible" : "Hidden"}
+                </button>
             ),
         },
         {
@@ -705,6 +858,30 @@ export default function PropertiesManager() {
                                     <option value="Published">Published</option>
                                     <option value="Draft">Draft</option>
                                 </select>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Live Website Visibility</label>
+                                <select
+                                    className="admin-select"
+                                    value={form.isVisible !== false ? "visible" : "hidden"}
+                                    onChange={(e) => handleField("isVisible", e.target.value === "visible")}
+                                >
+                                    <option value="visible">Visible on Live Website</option>
+                                    <option value="hidden">Hidden from Live Website</option>
+                                </select>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Sequence Order (1 = First, 0 = Default)</label>
+                                <input
+                                    type="number"
+                                    min={0}
+                                    className="admin-input"
+                                    value={form.displayOrder ?? 0}
+                                    onChange={(e) => handleField("displayOrder", Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                                    placeholder="0"
+                                />
                             </div>
                         </div>
 

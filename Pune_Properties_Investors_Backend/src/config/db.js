@@ -296,6 +296,8 @@ async function initializeSchema() {
                 is_new_launch BOOLEAN DEFAULT FALSE,
                 is_featured BOOLEAN DEFAULT FALSE,
                 is_trending BOOLEAN DEFAULT FALSE,
+                is_visible BOOLEAN DEFAULT TRUE,
+                display_order INT DEFAULT 0,
                 verified BOOLEAN DEFAULT TRUE,
                 badge VARCHAR(100),
                 image TEXT,

@@ -149,7 +149,7 @@ export default function PropertyDetailsManager() {
         setLoading(true);
         try {
             const [data, devList] = await Promise.all([
-                propertyService.list(),
+                propertyService.list({ includeHidden: "true" }),
                 developerService.list().catch(() => []),
             ]);
             setItems(Array.isArray(data) ? data : []);
