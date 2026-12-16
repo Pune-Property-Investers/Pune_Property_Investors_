@@ -872,6 +872,8 @@ async function initializeSchema() {
             "ALTER TABLE properties ADD COLUMN card_images LONGTEXT NULL",
             "ALTER TABLE properties ADD COLUMN floor_plans LONGTEXT NULL",
             "ALTER TABLE properties ADD COLUMN details_meta LONGTEXT NULL",
+            "ALTER TABLE properties ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
+            "ALTER TABLE properties ADD COLUMN display_order INT DEFAULT 0",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",

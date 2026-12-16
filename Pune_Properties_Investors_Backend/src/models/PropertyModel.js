@@ -12,14 +12,19 @@ async function ensurePropertyColumns() {
         "ALTER TABLE properties ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
         "ALTER TABLE properties ADD COLUMN display_order INT DEFAULT 0",
     ];
+    let allOk = true;
     for (const stmt of statements) {
         try {
             await query(stmt);
-        } catch {
-            // Column already exists or handled by initSchema
+        } catch (err) {
+            if (!/Duplicate column/i.test(err?.message || "")) {
+                allOk = false;
+            }
         }
     }
-    propertyColumnsEnsured = true;
+    if (allOk) {
+        propertyColumnsEnsured = true;
+    }
 }
 
 function parseJsonSafe(val, fallback) {
@@ -68,8 +73,12 @@ function formatRow(row) {
         isFeatured: Boolean(row.is_featured || row.isFeatured),
         featured: Boolean(row.is_featured || row.isFeatured),
         isTrending: Boolean(row.is_trending || row.isTrending),
-        isVisible: row.is_visible === undefined || row.is_visible === null ? true : Boolean(Number(row.is_visible)),
-        displayOrder: Number(row.display_order) || 0,
+        isVisible: row.is_visible !== undefined && row.is_visible !== null
+            ? Boolean(Number(row.is_visible))
+            : (meta.isVisible !== undefined ? Boolean(meta.isVisible) : true),
+        displayOrder: row.display_order !== undefined && row.display_order !== null
+            ? (Number(row.display_order) || 0)
+            : (Number(meta.displayOrder) || 0),
         verified: Boolean(row.verified),
         badge: row.badge,
         image: row.image,
@@ -117,6 +126,8 @@ function buildDetailsMeta(src = {}) {
         furnishing: src.furnishing || "",
         projectName: src.projectName || src.developer || "",
         cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
+        isVisible: src.isVisible !== undefined ? Boolean(src.isVisible) : true,
+        displayOrder: Number(src.displayOrder) || 0,
     };
 }
 
@@ -124,9 +135,7 @@ export const PropertyModel = {
     async findAll() {
         await ensurePropertyColumns();
         return cache.getOrSet("properties:all", 60_000, async () => {
-            const rows = await query(
-                "SELECT * FROM properties ORDER BY CASE WHEN display_order > 0 THEN 0 ELSE 1 END ASC, display_order ASC, created_at DESC"
-            );
+            const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
             return Array.isArray(rows) ? rows.map(formatRow) : [];
         });
     },
