@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Upload,
+    Download,
     Link as LinkIcon,
     Copy,
     Trash2,
@@ -27,7 +28,7 @@ import { resolveAssetUrl } from "../content/ImageUploader";
 
 const MEDIA_TABS = [
     { key: "all", label: "All Media" },
-    { key: "image", label: "Images (WebP)" },
+    { key: "image", label: "Images" },
     { key: "video", label: "Videos (MP4)" },
     { key: "document", label: "Documents (PDF)" },
 ];
@@ -47,6 +48,8 @@ function formatBytes(bytes = 0) {
 export default function MediaLibrary() {
     const { showToast } = useToast();
     const fileInputRef = useRef(null);
+    const portraitInputRef = useRef(null);
+    const nextUploadId = useRef(0);
     const replaceInputRef = useRef(null);
 
     const [media, setMedia] = useState([]);
@@ -88,6 +91,8 @@ export default function MediaLibrary() {
     const [replacingId, setReplacingId] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [deleteFolderTarget, setDeleteFolderTarget] = useState(null);
+    const [deleteFolderConfirmText, setDeleteFolderConfirmText] = useState("");
+    const [deletingFolder, setDeletingFolder] = useState(false);
     const [trashModalOpen, setTrashModalOpen] = useState(false);
     const [trashedMedia, setTrashedMedia] = useState([]);
     const [loadingTrash, setLoadingTrash] = useState(false);
@@ -164,17 +169,18 @@ export default function MediaLibrary() {
         });
     }, [media, activeTab, activeFolder, search]);
 
-    const processFiles = async (fileList) => {
+    const processFiles = async (fileList, { portrait = false } = {}) => {
         const files = Array.from(fileList || []);
         if (files.length === 0) return;
 
-        const initialQueue = files.map((f, idx) => ({
-            key: `${f.name}-${idx}-${Date.now()}`,
-            name: f.name,
+        const initialQueue = files.map((file) => ({
+            key: ++nextUploadId.current,
+            name: file.name,
             progress: 0,
             status: "uploading",
+            portrait,
         }));
-        setUploadQueue(initialQueue);
+        setUploadQueue((current) => [...current, ...initialQueue]);
 
         const uploadedItems = [];
         for (let i = 0; i < files.length; i += 1) {
@@ -188,6 +194,7 @@ export default function MediaLibrary() {
                         developerSlug: uploadFolder.developerSlug,
                         projectId: uploadFolder.projectId,
                         projectSlug: uploadFolder.projectSlug,
+                        portrait,
                     },
                     (pct) => {
                         setUploadQueue((prev) =>
@@ -210,15 +217,40 @@ export default function MediaLibrary() {
         if (uploadedItems.length > 0) {
             setMedia((prev) => [...uploadedItems, ...prev]);
             const destLabel = uploadFolder.folderPath || `${uploadFolder.developerSlug}/${uploadFolder.projectSlug}`;
-            showToast(`Uploaded ${uploadedItems.length} file(s) to ${destLabel}`, "success");
+            const action = portrait ? "Converted" : "Uploaded";
+            showToast(`${action} ${uploadedItems.length} file(s) to ${destLabel}`, "success");
             refreshStats();
         }
-        setTimeout(() => setUploadQueue([]), 2500);
+        const completedKeys = new Set(initialQueue.map((item) => item.key));
+        setTimeout(() => setUploadQueue((current) => current.filter((item) => !completedKeys.has(item.key))), 2500);
     };
 
     const handleFileUpload = async (e) => {
         await processFiles(e.target.files);
         e.target.value = "";
+    };
+
+    const handlePortraitUpload = async (event) => {
+        const files = Array.from(event.currentTarget.files || []);
+        event.currentTarget.value = "";
+        await processFiles(files, { portrait: true });
+    };
+
+    const downloadPortrait = async (item) => {
+        try {
+            const response = await fetch(resolveAssetUrl(item.url));
+            if (!response.ok) throw new Error("Download failed");
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = item.name.endsWith(".png") ? item.name : item.name + ".png";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+            showToast("Could not download this portrait. Try again.", "error");
+        }
     };
 
     const handleDrop = async (e) => {
@@ -502,9 +534,19 @@ export default function MediaLibrary() {
         }
     };
 
-    const handleDeleteFolder = async () => {
+    useEffect(() => {
+        setDeleteFolderConfirmText("");
+    }, [deleteFolderTarget]);
+
+    const handleDeleteFolder = async (e) => {
+        if (e?.preventDefault) e.preventDefault();
         if (!deleteFolderTarget) return;
+        if (deleteFolderConfirmText.trim().toLowerCase() !== "delete") {
+            showToast('Please type "delete" to confirm folder deletion', "error");
+            return;
+        }
         const targetPath = deleteFolderTarget.path;
+        setDeletingFolder(true);
         try {
             await uploadService.deleteFolder(targetPath);
             setFolders((prev) => prev.filter((f) => f.path !== targetPath && !f.path.startsWith(`${targetPath}/`)));
@@ -520,9 +562,12 @@ export default function MediaLibrary() {
             }
             showToast(`Folder "${targetPath}" removed and its files moved to Recovery Trash`, "success");
             setDeleteFolderTarget(null);
+            setDeleteFolderConfirmText("");
             refreshStats();
         } catch (err) {
             showToast(err.message || "Failed to delete folder", "error");
+        } finally {
+            setDeletingFolder(false);
         }
     };
 
@@ -547,7 +592,7 @@ export default function MediaLibrary() {
                 <div>
                     <h1 className="admin-page-title">Hostinger Media Manager</h1>
                     <p className="admin-page-subtitle">
-                        Upload WebP-optimized images, chunked MP4 videos, and PDF brochures organized by developer & project.
+                        Manage photos, videos and brochures by developer and project. Choose 4K portrait for photos you want to convert.
                     </p>
                 </div>
                 <div className="admin-page-actions">
@@ -580,6 +625,23 @@ export default function MediaLibrary() {
                     >
                         <Upload size={15} /> Upload Media
                     </button>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline"
+                        onClick={() => portraitInputRef.current?.click()}
+                        title="Convert selected photos into 2160 x 3840 PNGs"
+                    >
+                        <ImageIcon size={15} /> Upload as 4K Portrait
+                    </button>
+                    <input
+                        ref={portraitInputRef}
+                        type="file"
+                        multiple
+                        hidden
+                        aria-label="Choose photos for 4K portrait conversion"
+                        accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
+                        onChange={handlePortraitUpload}
+                    />
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -692,7 +754,7 @@ export default function MediaLibrary() {
 
                 <div className="admin-card" style={{ padding: "14px 16px" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#64748b", fontSize: "0.75rem", fontWeight: 600 }}>
-                        <span>IMAGES (WEBP)</span>
+                        <span>IMAGES</span>
                         <ImageIcon size={15} color="#0284c7" />
                     </div>
                     <div style={{ fontSize: "1.35rem", fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
@@ -885,7 +947,7 @@ export default function MediaLibrary() {
                             <div key={q.key} style={{ fontSize: "0.78rem", color: "#0f172a" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
                                     <span>{q.name}</span>
-                                    <span>{q.status === "error" ? "Failed" : `${q.progress}%`}</span>
+                                    <span>{q.status === "error" && "Failed"}{q.status === "done" && (q.portrait ? "4K PNG ready" : "100%")}{q.status === "uploading" && (q.portrait && q.progress >= 99 ? "Converting..." : `${q.progress}%`)}</span>
                                 </div>
                                 <div style={{ height: 5, borderRadius: 999, background: "#e2e8f0", overflow: "hidden" }}>
                                     <div
@@ -1191,10 +1253,13 @@ export default function MediaLibrary() {
                                 <div
                                     style={{
                                         height: 150,
+                                        flexShrink: 0,
+                                        overflow: "hidden",
                                         background: "#0f172a",
                                         position: "relative",
-                                        display: "grid",
-                                        placeItems: "center",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
                                         cursor: "pointer",
                                     }}
                                     onClick={() => setPreviewItem(item)}
@@ -1204,7 +1269,13 @@ export default function MediaLibrary() {
                                             src={resolveAssetUrl(item.url)}
                                             alt={item.name}
                                             loading="lazy"
-                                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                            style={{
+                                                position: "absolute",
+                                                inset: 0,
+                                                width: "100%",
+                                                height: "100%",
+                                                objectFit: "cover",
+                                            }}
                                         />
                                     ) : item.type === "video" ? (
                                         <div style={{ textAlign: "center", color: "#cbd5e1" }}>
@@ -1235,7 +1306,7 @@ export default function MediaLibrary() {
                                     </span>
                                 </div>
 
-                                <div style={{ padding: 12, flex: 1, display: "flex", flexDirection: "column", gap: 6 }}>
+                                <div style={{ padding: 12, flex: 1, display: "flex", flexDirection: "column", gap: 6, position: "relative", zIndex: 1, background: "#ffffff" }}>
                                     <div style={{ fontWeight: 600, fontSize: "0.86rem", color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                         {item.name}
                                     </div>
@@ -1271,6 +1342,11 @@ export default function MediaLibrary() {
                                         <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => handleCopyUrl(item.url)} title="Copy HTTPS URL">
                                             <Copy size={12} /> Copy
                                         </button>
+                                        {item.mimeType === "image/png" && item.width === 2160 && item.height === 3840 && (
+                                            <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => downloadPortrait(item)}>
+                                                <Download size={12} /> Download PNG
+                                            </button>
+                                        )}
                                         <button type="button" className="admin-btn admin-btn--outline admin-btn--sm" onClick={() => openRenameModal(item)} title="Rename / Move">
                                             <Pencil size={12} />
                                         </button>
@@ -1628,15 +1704,61 @@ export default function MediaLibrary() {
                 confirmTone="danger"
             />
 
-            <ConfirmModal
+            <AdminModal
                 open={Boolean(deleteFolderTarget)}
-                onClose={() => setDeleteFolderTarget(null)}
-                onConfirm={handleDeleteFolder}
-                title="Delete Media Folder"
-                message={`Delete folder "${deleteFolderTarget?.path}"? Its ${deleteFolderTarget?.fileCount || 0} file(s) will be moved to Recovery Trash so you can still recover them.`}
-                confirmText="Delete Folder"
-                confirmTone="danger"
-            />
+                onClose={() => {
+                    if (!deletingFolder) {
+                        setDeleteFolderTarget(null);
+                        setDeleteFolderConfirmText("");
+                    }
+                }}
+                title="Confirm Folder Deletion"
+                size="sm"
+                footer={
+                    <>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline"
+                            disabled={deletingFolder}
+                            onClick={() => {
+                                setDeleteFolderTarget(null);
+                                setDeleteFolderConfirmText("");
+                            }}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            form="delete-folder-confirm-form"
+                            className="admin-btn admin-btn--danger"
+                            disabled={deletingFolder || deleteFolderConfirmText.trim().toLowerCase() !== "delete"}
+                        >
+                            {deletingFolder ? "Deleting..." : "Delete Folder"}
+                        </button>
+                    </>
+                }
+            >
+                <form id="delete-folder-confirm-form" onSubmit={handleDeleteFolder} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    <p style={{ margin: 0, fontSize: "0.86rem", color: "#334155", lineHeight: 1.5 }}>
+                        Are you sure you want to delete folder <strong>&ldquo;{deleteFolderTarget?.path}&rdquo;</strong>?
+                        Its <strong>{deleteFolderTarget?.fileCount || 0}</strong> file(s) will be moved to Recovery Trash so you can still recover them.
+                    </p>
+                    <div className="admin-field" style={{ marginBottom: 0 }}>
+                        <label className="admin-label">
+                            Type <code style={{ background: "#fee2e2", color: "#b91c1c", padding: "1px 6px", borderRadius: 4, fontWeight: 700 }}>delete</code> to confirm
+                        </label>
+                        <input
+                            type="text"
+                            className="admin-input"
+                            placeholder='Type "delete" here...'
+                            value={deleteFolderConfirmText}
+                            onChange={(e) => setDeleteFolderConfirmText(e.target.value)}
+                            autoFocus
+                            autoComplete="off"
+                        />
+                    </div>
+                </form>
+            </AdminModal>
 
             <AdminModal
                 open={trashModalOpen}

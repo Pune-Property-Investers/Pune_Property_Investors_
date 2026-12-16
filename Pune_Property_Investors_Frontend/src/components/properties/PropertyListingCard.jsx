@@ -47,15 +47,18 @@ function formatPriceDisplay(prop) {
 function PropertyListingCard({ property, disableLink = false }) {
     const [copied, setCopied] = useState(false);
     const [logoErr, setLogoErr] = useState(false);
-    const [activeIdx, setActiveIdx] = useState(0);
+    const [{ current: activeIdx, prev: prevActiveIdx }, setSlideState] = useState({
+        current: 0,
+        prev: null,
+    });
 
     if (!property) return null;
 
     const propertyUrl = property.slug
         ? `/properties/${property.slug}`
         : property.id
-        ? `/property/${property.id}`
-        : "/buy";
+            ? `/property/${property.id}`
+            : "/buy";
 
     const title =
         property.name ||
@@ -134,20 +137,28 @@ function PropertyListingCard({ property, disableLink = false }) {
         return [FALLBACK_IMAGE];
     }, [property.cardImages, property.images, property.image]);
 
-    const rawCurrentImg = gallery[activeIdx % gallery.length] || FALLBACK_IMAGE;
-    const currentImg = normalizeListingAssetUrl(rawCurrentImg) || FALLBACK_IMAGE;
+    const currentSlideIdx = activeIdx % gallery.length;
+    const prevSlideIdx = prevActiveIdx !== null ? prevActiveIdx % gallery.length : null;
     const activeAdjustment = Array.isArray(property.cardImageAdjustments)
-        ? property.cardImageAdjustments[activeIdx % gallery.length]
+        ? property.cardImageAdjustments[currentSlideIdx]
         : null;
     const imgZoom = Math.min(200, Math.max(50, Number(activeAdjustment?.zoom) || 100)) / 100;
     const imgPosX = activeAdjustment?.posX !== undefined ? Number(activeAdjustment.posX) : 50;
     const imgPosY = activeAdjustment?.posY !== undefined ? Number(activeAdjustment.posY) : 50;
+    const currentImg = normalizeListingAssetUrl(gallery[currentSlideIdx] || FALLBACK_IMAGE) || FALLBACK_IMAGE;
+
+    useEffect(() => {
+        setSlideState({ current: 0, prev: null });
+    }, [gallery.length, property.id]);
 
     useEffect(() => {
         if (gallery.length <= 1) return;
         const timer = setInterval(() => {
-            setActiveIdx((prev) => (prev + 1) % gallery.length);
-        }, 3000);
+            setSlideState(({ current }) => ({
+                current: (current + 1) % gallery.length,
+                prev: current,
+            }));
+        }, 3600);
         return () => clearInterval(timer);
     }, [gallery.length]);
 
@@ -174,119 +185,152 @@ function PropertyListingCard({ property, disableLink = false }) {
     const cardInner = (
         <>
             {/* Background Full Bleed Property Image */}
-            {imgZoom < 1 && (
-                <img
-                    src={currentImg}
-                    {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
-                    alt=""
-                    aria-hidden="true"
-                    className="explore-overlay-card__img"
-                    style={{
-                        objectFit: "cover",
-                        objectPosition: `${imgPosX}% ${imgPosY}%`,
-                        filter: "blur(18px) brightness(0.75)",
-                        transform: "scale(1.15)",
-                        pointerEvents: "none",
-                    }}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                />
-            )}
-            <img
-                src={currentImg}
-                {...responsiveMedia(currentImg, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
-                alt={`${title} in ${locationText}`}
-                className="explore-overlay-card__img"
-                style={{
-                    objectFit: imgZoom < 1 ? "contain" : "cover",
-                    objectPosition: `${imgPosX}% ${imgPosY}%`,
-                    transform: imgZoom !== 1 ? `scale(${imgZoom})` : undefined,
-                    transformOrigin: `${imgPosX}% ${imgPosY}%`,
-                }}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                onError={(e) => {
-                    if (e.currentTarget.src === FALLBACK_IMAGE) return;
-                    e.currentTarget.removeAttribute("srcset");
-                    e.currentTarget.src = FALLBACK_IMAGE;
-                }}
-            />
+            <div className="explore-overlay-card__slides">
+                {gallery.map((rawSlide, idx) => {
+                    const slideUrl = normalizeListingAssetUrl(rawSlide) || FALLBACK_IMAGE;
+                    const adj = Array.isArray(property.cardImageAdjustments)
+                        ? property.cardImageAdjustments[idx]
+                        : null;
+                    const sZoom = Math.min(200, Math.max(50, Number(adj?.zoom) || 100)) / 100;
+                    const sPosX = adj?.posX !== undefined ? Number(adj.posX) : 50;
+                    const sPosY = adj?.posY !== undefined ? Number(adj.posY) : 50;
+                    const isActive = idx === currentSlideIdx;
+                    const isPrev = idx === prevSlideIdx && !isActive;
+                    const isTransitioning = isActive && prevSlideIdx !== null;
 
-                {/* Dark Vignette Gradient Overlay */}
-                <div className="explore-overlay-card__gradient" aria-hidden="true" />
-
-                {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
-                <div className="explore-overlay-card__top-badges">
-                    <div className="explore-overlay-card__rera-pill">
-                        <ShieldCheck size={14} className="explore-overlay-card__rera-icon" />
-                        <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
-                        <span className="explore-overlay-card__rera-sep">|</span>
-                        <span className="explore-overlay-card__zero-brok">Zero Brokerage</span>
-                    </div>
-
-                    <div className="explore-overlay-card__top-right-group">
-                        {rawLogo && !logoErr && (
-                            <div className="explore-overlay-card__builder-badge" title={developerName || "Builder"}>
-                                <img
-                                    src={rawLogo}
-                                    alt={developerName || "Builder Logo"}
-                                    className="explore-overlay-card__builder-logo"
-                                    style={{ transform: `scale(${logoScale})` }}
-                                    onError={() => setLogoErr(true)}
-                                />
-                            </div>
-                        )}
-
-                        <button
-                            type="button"
-                            className="explore-overlay-card__share-btn"
-                            onClick={handleShare}
-                            aria-label="Share property link"
-                            title={copied ? "Link Copied!" : "Share Property"}
+                    return (
+                        <div
+                            key={`${slideUrl}-${idx}`}
+                            className={`explore-overlay-card__slide ${isActive ? "is-active" : ""} ${isTransitioning ? "is-transitioning" : ""} ${isPrev ? "is-prev" : ""}`}
                         >
-                            {copied ? <Check size={16} color="#10b981" /> : <Share2 size={16} />}
-                        </button>
-                    </div>
-                </div>
-
-                {/* Bottom Overlay Content Box */}
-                <div className="explore-overlay-card__content">
-                    {/* Project Title */}
-                    <h3 className="explore-overlay-card__title">{title}</h3>
-
-                    {/* Subtitle: 2, 3, 4 BHK in Locality, Pune */}
-                    <div className="explore-overlay-card__subtitle">
-                        <span>{bhkConfigText} in {locationText}</span>
-                    </div>
-
-                    {/* Price and Area Row */}
-                    <div className="explore-overlay-card__pricing-row">
-                        <div className="explore-overlay-card__price-pill">
-                            <span>Starts from {priceDisplay}</span>
+                            {sZoom < 1 && (
+                                <img
+                                    src={slideUrl}
+                                    {...responsiveMedia(slideUrl, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="explore-overlay-card__img"
+                                    style={{
+                                        objectFit: "cover",
+                                        objectPosition: `${sPosX}% ${sPosY}%`,
+                                        filter: "blur(18px) brightness(0.75)",
+                                        transform: "scale(1.15)",
+                                        pointerEvents: "none",
+                                    }}
+                                    loading="eager"
+                                    decoding="async"
+                                    draggable={false}
+                                />
+                            )}
+                            <img
+                                src={slideUrl}
+                                {...responsiveMedia(slideUrl, "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw")}
+                                alt={idx === 0 ? `${title} in ${locationText}` : ""}
+                                aria-hidden={idx !== 0}
+                                className="explore-overlay-card__img"
+                                style={{
+                                    objectFit: sZoom < 1 ? "contain" : "cover",
+                                    objectPosition: `${sPosX}% ${sPosY}%`,
+                                    transform: sZoom !== 1 ? `scale(${sZoom})` : undefined,
+                                    transformOrigin: `${sPosX}% ${sPosY}%`,
+                                }}
+                                loading="eager"
+                                decoding="async"
+                                draggable={false}
+                                onError={(e) => {
+                                    if (e.currentTarget.src === FALLBACK_IMAGE) return;
+                                    e.currentTarget.removeAttribute("srcset");
+                                    e.currentTarget.src = FALLBACK_IMAGE;
+                                }}
+                            />
                         </div>
-                        <div className="explore-overlay-card__area-text">
-                            <span>Area: {areaText}</span>
-                        </div>
-                    </div>
+                    );
+                })}
+            </div>
 
-                    {/* Possession Row */}
-                    <div className="explore-overlay-card__possession-row">
-                        <span className="explore-overlay-card__possession-label">Possession:</span>
-                        <span className="explore-overlay-card__possession-val">{possessionLabel}</span>
-                    </div>
+            {/* Dark Vignette Gradient Overlay */}
+            <div className="explore-overlay-card__gradient" aria-hidden="true" />
 
-                    {/* Description Snippet with Expand Chevron */}
-                    <div className="explore-overlay-card__snippet-row">
-                        <p className="explore-overlay-card__snippet">
-                            {descriptionSnippet}
-                        </p>
-                        <span className="explore-overlay-card__snippet-chevron" aria-hidden="true">
-                            <ChevronDown size={17} />
+            {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
+            <div className="explore-overlay-card__top-badges">
+                <div className="explore-overlay-card__rera-pill">
+                    <ShieldCheck size={11} className="explore-overlay-card__rera-icon" />
+                    <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
+                    <span className="explore-overlay-card__rera-sep">|</span>
+                    <span className="explore-overlay-card__zero-brok-box">
+                        <span className="explore-overlay-card__zero-brok-track">
+                            <span className="explore-overlay-card__zero-brok">0% Brokerage</span>
+                            <span className="explore-overlay-card__zero-brok" aria-hidden="true">Best Deal Assurance</span>
+                            <span className="explore-overlay-card__zero-brok" aria-hidden="true">Complete Transparency</span>
+                            <span className="explore-overlay-card__zero-brok" aria-hidden="true">0% Brokerage</span>
                         </span>
+                    </span>
+                </div>
+
+                <div className="explore-overlay-card__top-right-group">
+                    {rawLogo && !logoErr && (
+                        <div className="explore-overlay-card__builder-badge" title={developerName || "Builder"}>
+                            <img
+                                src={rawLogo}
+                                alt={developerName || "Builder Logo"}
+                                className="explore-overlay-card__builder-logo"
+                                style={{ transform: `scale(${logoScale})` }}
+                                onError={() => setLogoErr(true)}
+                            />
+                        </div>
+                    )}
+
+                    <button
+                        type="button"
+                        className="explore-overlay-card__share-btn"
+                        onClick={handleShare}
+                        aria-label="Share property link"
+                        title={copied ? "Link Copied!" : "Share Property"}
+                    >
+                        {copied ? <Check size={16} color="#10b981" /> : <Share2 size={16} />}
+                    </button>
+                </div>
+            </div>
+
+            {/* Bottom Overlay Content Box */}
+            <div className="explore-overlay-card__content">
+                {/* Project Title */}
+                <h3 className="explore-overlay-card__title">{title}</h3>
+
+                {/* Subtitle: 2, 3, 4 BHK in Locality, Pune */}
+                <div className="explore-overlay-card__subtitle">
+                    <span>{bhkConfigText} in {locationText}</span>
+                </div>
+
+                {/* Price Row */}
+                <div className="explore-overlay-card__pricing-row">
+                    <div className="explore-overlay-card__price-pill">
+                        <span>Starts from {priceDisplay}</span>
                     </div>
                 </div>
+
+                {/* Possession Row */}
+                <div className="explore-overlay-card__possession-row">
+                    <span className="explore-overlay-card__possession-label">Possession:</span>
+                    <span className="explore-overlay-card__possession-val">{possessionLabel}</span>
+                </div>
+
+                {/* Area Row */}
+                <div className="explore-overlay-card__area-row">
+                    <span className="explore-overlay-card__area-label">Carpet Area:</span>
+                    <span className="explore-overlay-card__area-text">{areaText}</span>
+                </div>
+
+                {/* Description Snippet with Expand Chevron */}
+                <div className="explore-overlay-card__snippet-row">
+                    <p className="explore-overlay-card__snippet">
+                        {descriptionSnippet}
+                    </p>
+                    <span className="explore-overlay-card__snippet-chevron" aria-hidden="true">
+                        <ChevronDown size={17} />
+                    </span>
+                </div>
+            </div>
         </>
     );
 

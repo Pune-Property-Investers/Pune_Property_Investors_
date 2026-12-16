@@ -290,21 +290,64 @@
     background: #1e293b;
 }
 
+.locality-card__slides {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+}
+
+.locality-card:hover .locality-card__slides {
+    transform: scale(1.06);
+}
+
+@keyframes localityFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(1.03);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
 .locality-card__image {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity: 0;
+    will-change: opacity, transform;
+    pointer-events: none;
+    z-index: 0;
 }
 
-.locality-card:hover .locality-card__image {
-    transform: scale(1.06);
+.locality-card__image.is-prev {
+    opacity: 1;
+    transform: scale(1);
+    z-index: 1;
+}
+
+.locality-card__image.is-active {
+    opacity: 1;
+    transform: scale(1);
+    z-index: 2;
+}
+
+.locality-card__image.is-active.is-transitioning {
+    animation: localityFadeIn 1.35s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .locality-card__overlay {
     position: absolute;
     inset: 0;
+    z-index: 1;
     background: linear-gradient(
         180deg,
         rgba(0, 0, 0, 0.15) 0%,

@@ -130,9 +130,12 @@
 }
 
 @keyframes pulseGlow {
-    0%, 100% {
+
+    0%,
+    100% {
         box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
     }
+
     50% {
         box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.45);
     }
@@ -230,13 +233,11 @@
 .new-launch-project-card__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-        180deg,
-        rgba(0, 0, 0, 0.38) 0%,
-        rgba(0, 0, 0, 0.04) 22%,
-        rgba(0, 0, 0, 0.18) 48%,
-        rgba(0, 0, 0, 0.94) 100%
-    );
+    background: linear-gradient(180deg,
+            rgba(0, 0, 0, 0.38) 0%,
+            rgba(0, 0, 0, 0.04) 22%,
+            rgba(0, 0, 0, 0.18) 48%,
+            rgba(0, 0, 0, 0.94) 100%);
     pointer-events: none;
     z-index: 2;
 }
@@ -443,6 +444,13 @@
     letter-spacing: -0.25px;
 }
 
+.nl-card-price-suffix {
+    font-weight: 400;
+    font-size: 0.7em;
+    color: rgba(255, 255, 255, 0.85);
+    letter-spacing: 0;
+}
+
 .nl-card-rate {
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 13.5px;
@@ -453,8 +461,8 @@
 .nl-card-type {
     font-family: var(--font-sans), Inter, sans-serif;
     font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.9);
     margin-bottom: 14px;
 }
 
