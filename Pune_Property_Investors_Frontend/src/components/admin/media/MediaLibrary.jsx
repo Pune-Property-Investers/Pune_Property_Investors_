@@ -60,6 +60,7 @@ export default function MediaLibrary() {
     const [activeTab, setActiveTab] = useState("all");
     const [activeFolder, setActiveFolder] = useState("all");
     const [search, setSearch] = useState("");
+    const [folderSearch, setFolderSearch] = useState("");
     const [showAllFolderPills, setShowAllFolderPills] = useState(false);
     const [visibleFolderCardsCount, setVisibleFolderCardsCount] = useState(FOLDER_CARDS_STEP);
     const [visibleMediaCount, setVisibleMediaCount] = useState(MEDIA_ITEMS_STEP);
@@ -328,6 +329,13 @@ export default function MediaLibrary() {
 
     const visibleFolderCards = useMemo(() => {
         if (search.trim()) return [];
+        const fq = folderSearch.trim().toLowerCase();
+        if (fq) {
+            const base = activeFolder === "all"
+                ? folderCards
+                : folderCards.filter((fc) => fc.path.startsWith(`${activeFolder}/`));
+            return base.filter((fc) => fc.path.toLowerCase().includes(fq));
+        }
         if (activeFolder === "all") {
             return folderCards.filter((fc) => !fc.path.includes("/"));
         }
@@ -335,9 +343,16 @@ export default function MediaLibrary() {
         return folderCards.filter(
             (fc) => fc.path.startsWith(prefix) && !fc.path.slice(prefix.length).includes("/")
         );
-    }, [folderCards, activeFolder, search]);
+    }, [folderCards, activeFolder, search, folderSearch]);
 
     const visibleFolderPills = useMemo(() => {
+        const fq = folderSearch.trim().toLowerCase();
+        if (fq) {
+            const base = activeFolder === "all"
+                ? folderCards
+                : folderCards.filter((fc) => fc.path.startsWith(`${activeFolder}/`));
+            return base.filter((fc) => fc.path.toLowerCase().includes(fq));
+        }
         if (activeFolder === "all") {
             return folderCards.filter((fc) => !fc.path.includes("/"));
         }
@@ -345,7 +360,7 @@ export default function MediaLibrary() {
         return folderCards.filter(
             (fc) => fc.path.startsWith(prefix) && !fc.path.slice(prefix.length).includes("/")
         );
-    }, [folderCards, activeFolder]);
+    }, [folderCards, activeFolder, folderSearch]);
 
     const openRenameModal = (item) => {
         setEditTarget(item);
@@ -817,11 +832,44 @@ export default function MediaLibrary() {
                         </button>
                     </div>
                 </div>
+                <div style={{ position: "relative", marginBottom: 10 }}>
+                    <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#64748b" }} />
+                    <input
+                        type="text"
+                        className="admin-input"
+                        style={{ paddingLeft: 32, paddingRight: folderSearch ? 32 : 12, height: 36, fontSize: "0.84rem" }}
+                        placeholder={activeFolder === "all" ? "Search folders & subfolders..." : `Search subfolders in "${activeFolder}"...`}
+                        value={folderSearch}
+                        onChange={(e) => setFolderSearch(e.target.value)}
+                    />
+                    {folderSearch && (
+                        <button
+                            type="button"
+                            onClick={() => setFolderSearch("")}
+                            title="Clear folder search"
+                            style={{
+                                position: "absolute",
+                                right: 8,
+                                top: "50%",
+                                transform: "translateY(-50%)",
+                                background: "transparent",
+                                border: "none",
+                                color: "#64748b",
+                                cursor: "pointer",
+                                fontSize: "0.85rem",
+                                padding: "2px 6px",
+                            }}
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     <button
                         type="button"
                         onClick={() => {
                             setActiveFolder("all");
+                            setFolderSearch("");
                             setUploadFolder((p) => ({ ...p, folderPath: "" }));
                         }}
                         style={{
@@ -843,7 +891,7 @@ export default function MediaLibrary() {
                     {
                         (showAllFolderPills ? visibleFolderPills : visibleFolderPills.slice(0, INITIAL_FOLDER_PILLS)).map((f) => {
                             const isSelected = activeFolder === f.path;
-                            const label = activeFolder === "all" ? f.path : f.path.split("/").pop();
+                            const label = activeFolder === "all" || folderSearch.trim() ? f.path : f.path.split("/").pop();
                             const count = f.items?.length || f.fileCount || 0;
                             return (
                                 <button
@@ -851,6 +899,7 @@ export default function MediaLibrary() {
                                     type="button"
                                     onClick={() => {
                                         setActiveFolder(f.path);
+                                        setFolderSearch("");
                                         setUploadFolder((p) => ({ ...p, folderPath: f.path }));
                                     }}
                                     style={{

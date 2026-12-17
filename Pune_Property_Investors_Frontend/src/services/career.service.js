@@ -1,8 +1,9 @@
 import { apiRequest } from "./api";
 
 export const careerService = {
-    async listJobs() {
-        return apiRequest("/careers/jobs");
+    async listJobs(params = {}) {
+        const qs = new URLSearchParams(params).toString();
+        return apiRequest(`/careers/jobs${qs ? `?${qs}` : ""}`);
     },
 
     async createJob(payload) {

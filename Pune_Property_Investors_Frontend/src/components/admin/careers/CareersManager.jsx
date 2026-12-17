@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Briefcase, FileText, ExternalLink } from "lucide-react";
+import { Plus, Pencil, Trash2, Briefcase, FileText, ExternalLink, Eye, EyeOff, ArrowUp, ArrowDown, MapPin, Clock, Sparkles, DollarSign, ArrowRight } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa6";
 import { careerService } from "../../../services/career.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
@@ -9,6 +10,7 @@ import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
 import ConfirmModal from "../common/ConfirmModal";
 import SectionSyncBar from "../common/SectionSyncBar";
+import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
 
 const EMPTY_JOB = {
     title: "",
@@ -22,6 +24,8 @@ const EMPTY_JOB = {
     description: "",
     requirements: "",
     status: "Open",
+    isVisible: true,
+    displayOrder: 0,
 };
 
 const APP_STATUSES = ["New", "Shortlisted", "Interview", "Hired", "Rejected"];
@@ -47,7 +51,7 @@ export default function CareersManager() {
         setLoading(true);
         try {
             const [jobList, appList] = await Promise.all([
-                careerService.listJobs(),
+                careerService.listJobs({ includeHidden: "true" }),
                 careerService.listApplications(),
             ]);
             setJobs(Array.isArray(jobList) ? jobList : []);
@@ -63,13 +67,69 @@ export default function CareersManager() {
         load();
     }, []);
 
+    const sortedJobs = useMemo(() => {
+        return [...jobs].sort((a, b) => {
+            const oa = Number(a.displayOrder) > 0 ? Number(a.displayOrder) : Number.MAX_SAFE_INTEGER;
+            const ob = Number(b.displayOrder) > 0 ? Number(b.displayOrder) : Number.MAX_SAFE_INTEGER;
+            if (oa !== ob) return oa - ob;
+            return Number(b.id) - Number(a.id);
+        });
+    }, [jobs]);
+
     const filteredJobs = useMemo(() => {
-        if (!search.trim()) return jobs;
+        if (!search.trim()) return sortedJobs;
         const q = search.toLowerCase();
-        return jobs.filter((j) =>
+        return sortedJobs.filter((j) =>
             [j.title, j.department, j.location, j.type].filter(Boolean).join(" ").toLowerCase().includes(q)
         );
-    }, [jobs, search]);
+    }, [sortedJobs, search]);
+
+    const handleToggleVisibility = async (row) => {
+        const nextVisible = row.isVisible === false;
+        setJobs((prev) => prev.map((j) => (String(j.id) === String(row.id) ? { ...j, isVisible: nextVisible } : j)));
+        try {
+            await careerService.updateJob(row.id, { isVisible: nextVisible });
+            showToast(nextVisible ? `"${row.title}" is now visible on Career page` : `"${row.title}" is hidden from Career page`, "success");
+        } catch (err) {
+            setJobs((prev) => prev.map((j) => (String(j.id) === String(row.id) ? { ...j, isVisible: !nextVisible } : j)));
+            showToast(err.message || "Failed to update visibility", "error");
+        }
+    };
+
+    const handleMoveSequence = async (id, direction) => {
+        const list = [...sortedJobs];
+        const idx = list.findIndex((j) => String(j.id) === String(id));
+        const targetIdx = direction === "up" ? idx - 1 : idx + 1;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+        const swapped = [...list];
+        [swapped[idx], swapped[targetIdx]] = [swapped[targetIdx], swapped[idx]];
+        const reordered = swapped.map((j, i) => ({ ...j, displayOrder: i + 1 }));
+        setJobs(reordered);
+        try {
+            await Promise.all([
+                careerService.updateJob(reordered[idx].id, { displayOrder: reordered[idx].displayOrder }),
+                careerService.updateJob(reordered[targetIdx].id, { displayOrder: reordered[targetIdx].displayOrder }),
+            ]);
+            showToast("Career role sequence updated", "success");
+        } catch (err) {
+            setJobs(list);
+            showToast(err.message || "Failed to update sequence", "error");
+        }
+    };
+
+    const handleSetSequenceOrder = async (row, rawVal) => {
+        const nextOrder = Math.max(0, Math.round(Number(rawVal) || 0));
+        if (Number(row.displayOrder || 0) === nextOrder) return;
+        const prevOrder = Number(row.displayOrder || 0);
+        setJobs((prev) => prev.map((j) => (String(j.id) === String(row.id) ? { ...j, displayOrder: nextOrder } : j)));
+        try {
+            await careerService.updateJob(row.id, { displayOrder: nextOrder });
+            showToast(`Sequence for "${row.title}" set to ${nextOrder || "Default"}`, "success");
+        } catch (err) {
+            setJobs((prev) => prev.map((j) => (String(j.id) === String(row.id) ? { ...j, displayOrder: prevOrder } : j)));
+            showToast(err.message || "Failed to update sequence", "error");
+        }
+    };
 
     const filteredApps = useMemo(() => {
         if (!search.trim()) return applications;
@@ -216,6 +276,71 @@ export default function CareersManager() {
             key: "status",
             label: "Status",
             render: (row) => <StatusBadge status={row.status || "Open"} />,
+        },
+        {
+            key: "displayOrder",
+            label: "Sequence",
+            render: (row) => {
+                const idx = sortedJobs.findIndex((j) => String(j.id) === String(row.id));
+                return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                        <input
+                            type="number"
+                            min={0}
+                            defaultValue={Number(row.displayOrder) || 0}
+                            key={`${row.id}-${row.displayOrder || 0}`}
+                            onBlur={(e) => handleSetSequenceOrder(row, e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                            style={{
+                                width: 50,
+                                padding: "4px 6px",
+                                borderRadius: 6,
+                                border: "1px solid #cbd5e1",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                textAlign: "center",
+                            }}
+                        />
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => handleMoveSequence(row.id, "up")}
+                            disabled={idx <= 0}
+                            title="Move Up"
+                            style={{ padding: "4px 6px" }}
+                        >
+                            <ArrowUp size={12} />
+                        </button>
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                            onClick={() => handleMoveSequence(row.id, "down")}
+                            disabled={idx < 0 || idx >= sortedJobs.length - 1}
+                            title="Move Down"
+                            style={{ padding: "4px 6px" }}
+                        >
+                            <ArrowDown size={12} />
+                        </button>
+                    </div>
+                );
+            },
+        },
+        {
+            key: "isVisible",
+            label: "Live Website",
+            render: (row) => (
+                <button
+                    type="button"
+                    className={`admin-badge ${row.isVisible !== false ? "admin-badge--green" : "admin-badge--slate"}`}
+                    style={{ border: "none", cursor: "pointer" }}
+                    onClick={() => handleToggleVisibility(row)}
+                >
+                    {row.isVisible !== false ? <Eye size={12} /> : <EyeOff size={12} />}
+                    {row.isVisible !== false ? "Visible" : "Hidden"}
+                </button>
+            ),
         },
         {
             key: "actions",
@@ -369,6 +494,7 @@ export default function CareersManager() {
                 open={jobModalOpen}
                 onClose={() => setJobModalOpen(false)}
                 title={editingJobId ? `Edit Role: ${jobForm.title}` : "Post Job Opening"}
+                size="xl"
                 footer={
                     <>
                         <button type="button" className="admin-btn admin-btn--outline" onClick={() => setJobModalOpen(false)}>
@@ -380,7 +506,8 @@ export default function CareersManager() {
                     </>
                 }
             >
-                <form onSubmit={handleSaveJob}>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 360px", gap: 24, alignItems: "start" }}>
+                    <form onSubmit={handleSaveJob}>
                     <div className="admin-form-grid">
                         <div className="admin-field admin-field--full">
                             <label className="admin-label">Role Title *</label>
@@ -472,30 +599,42 @@ export default function CareersManager() {
                             </select>
                         </div>
 
+                        <div className="admin-field">
+                            <label className="admin-label">Live Website Visibility</label>
+                            <select
+                                className="admin-select"
+                                value={jobForm.isVisible !== false ? "visible" : "hidden"}
+                                onChange={(e) => setJobForm((p) => ({ ...p, isVisible: e.target.value === "visible" }))}
+                            >
+                                <option value="visible">Visible on Career Page</option>
+                                <option value="hidden">Hidden from Career Page</option>
+                            </select>
+                        </div>
+
+                        <div className="admin-field">
+                            <label className="admin-label">Sequence Order (1 = First, 0 = Default)</label>
+                            <input
+                                type="number"
+                                min={0}
+                                className="admin-input"
+                                value={jobForm.displayOrder ?? 0}
+                                onChange={(e) =>
+                                    setJobForm((p) => ({
+                                        ...p,
+                                        displayOrder: Math.max(0, Math.round(Number(e.target.value) || 0)),
+                                    }))
+                                }
+                            />
+                        </div>
+
                         <div className="admin-field admin-field--full">
-                            <label className="admin-label">Image URL (Role Thumbnail)</label>
-                            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                                <input
-                                    className="admin-input"
-                                    value={jobForm.image || ""}
-                                    onChange={(e) => setJobForm((p) => ({ ...p, image: e.target.value }))}
-                                    placeholder="https://images.unsplash.com/... or Google Image link"
-                                    style={{ flex: 1 }}
-                                />
-                                {jobForm.image && (
-                                    <img
-                                        src={jobForm.image}
-                                        alt="Preview"
-                                        style={{
-                                            width: 44,
-                                            height: 44,
-                                            borderRadius: 8,
-                                            objectFit: "cover",
-                                            border: "1px solid #e2e8f0",
-                                        }}
-                                    />
-                                )}
-                            </div>
+                            <ImageUploader
+                                label="Role Card Banner Image (Upload, Media Library, or URL)"
+                                value={jobForm.image || ""}
+                                developerSlug="careers"
+                                projectSlug={jobForm.title || "roles"}
+                                onChange={(val) => setJobForm((p) => ({ ...p, image: val }))}
+                            />
                         </div>
                     </div>
 
@@ -516,6 +655,138 @@ export default function CareersManager() {
                         />
                     </div>
                 </form>
+
+                {/* Live Career Card Preview */}
+                <div style={{ position: "sticky", top: 12 }}>
+                    <div style={{ fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.08em", color: "#b45309", textTransform: "uppercase", marginBottom: 10 }}>
+                        Actual Career Card Preview
+                    </div>
+                    <div
+                        style={{
+                            borderRadius: 16,
+                            border: "1px solid #e2e8f0",
+                            background: "#ffffff",
+                            overflow: "hidden",
+                            boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
+                        }}
+                    >
+                        <div style={{ position: "relative", height: 185, background: "#0f172a" }}>
+                            <img
+                                src={resolveAssetUrl(jobForm.image) || "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80"}
+                                alt={jobForm.title || "Career Role"}
+                                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                            />
+                            <div
+                                style={{
+                                    position: "absolute",
+                                    top: 12,
+                                    left: 12,
+                                    right: 12,
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "center",
+                                    gap: 8,
+                                }}
+                            >
+                                <span
+                                    style={{
+                                        background: "rgba(255, 255, 255, 0.96)",
+                                        color: "#0f172a",
+                                        fontSize: 10.5,
+                                        fontWeight: 800,
+                                        textTransform: "uppercase",
+                                        letterSpacing: "0.05em",
+                                        padding: "5px 12px",
+                                        borderRadius: 9999,
+                                    }}
+                                >
+                                    {jobForm.department || "OPEN ROLE"}
+                                </span>
+                                <span
+                                    style={{
+                                        background: "rgba(15, 23, 42, 0.78)",
+                                        color: "#ffffff",
+                                        fontSize: 11,
+                                        fontWeight: 600,
+                                        padding: "5px 12px",
+                                        borderRadius: 9999,
+                                    }}
+                                >
+                                    {jobForm.type || "Full-time"}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+                            <h3 style={{ margin: 0, fontSize: "1.12rem", fontWeight: 700, color: "#0f172a", lineHeight: 1.35 }}>
+                                {jobForm.title || "Senior Real Estate Investment Advisor"}
+                            </h3>
+
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#475569", border: "1px solid #e2e8f0", borderRadius: 8, padding: "4px 10px" }}>
+                                    <MapPin size={12} color="#d97706" /> {jobForm.location || "Kharadi, Pune"}
+                                </span>
+                                {jobForm.experience && (
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#475569", border: "1px solid #e2e8f0", borderRadius: 8, padding: "4px 10px" }}>
+                                        <Clock size={12} color="#d97706" /> {jobForm.experience}
+                                    </span>
+                                )}
+                                {jobForm.genderCriteria && jobForm.genderCriteria !== "Open to All" && (
+                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#92400e", background: "#fef3c7", borderRadius: 8, padding: "4px 10px" }}>
+                                        <Sparkles size={11} /> {jobForm.genderCriteria}
+                                    </span>
+                                )}
+                            </div>
+
+                            {jobForm.salary && (
+                                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700, color: "#15803d", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "6px 10px" }}>
+                                    <DollarSign size={14} /> {jobForm.salary}
+                                </div>
+                            )}
+
+                            <p style={{ margin: 0, fontSize: "0.84rem", color: "#64748b", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                                {jobForm.description || "Guide high-net-worth clients and homebuyers in making informed property purchases across Pune."}
+                            </p>
+
+                            <div style={{ display: "flex", gap: 10, paddingTop: 4 }}>
+                                <span
+                                    style={{
+                                        width: 42,
+                                        height: 42,
+                                        borderRadius: 10,
+                                        background: "#f0fdf4",
+                                        border: "1px solid #bbf7d0",
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        color: "#16a34a",
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    <FaWhatsapp size={18} />
+                                </span>
+                                <span
+                                    style={{
+                                        flex: 1,
+                                        height: 42,
+                                        borderRadius: 10,
+                                        background: "#0f172a",
+                                        color: "#ffffff",
+                                        fontSize: 13.5,
+                                        fontWeight: 700,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        gap: 6,
+                                    }}
+                                >
+                                    Apply Online <ArrowRight size={14} />
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
             </AdminModal>
 
             <AdminModal
