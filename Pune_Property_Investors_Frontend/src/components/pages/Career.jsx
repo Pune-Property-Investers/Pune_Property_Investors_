@@ -283,8 +283,9 @@ export default function Career() {
     const [selectedLocation, setSelectedLocation] = useState("All");
     const [searchQuery, setSearchQuery] = useState("");
 
-    // Application Modal
+    // Application Modal & JD Read Mode Modal
     const [activeJobForModal, setActiveJobForModal] = useState(null);
+    const [activeJdJob, setActiveJdJob] = useState(null);
     const [applicantName, setApplicantName] = useState("");
     const [applicantPhone, setApplicantPhone] = useState("");
     const [applicantEmail, setApplicantEmail] = useState("");
@@ -292,8 +293,10 @@ export default function Career() {
     const [applicantGender, setApplicantGender] = useState("");
     const [applicantBranch, setApplicantBranch] = useState("Kharadi");
     const [applicantNote, setApplicantNote] = useState("");
+    const [applicantResume, setApplicantResume] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [submittedSuccess, setSubmittedSuccess] = useState(false);
+    const [submitError, setSubmitError] = useState("");
 
     // Load live jobs from service/admin store
     useEffect(() => {
@@ -362,16 +365,20 @@ export default function Career() {
                         : "Kharadi"
         );
         setApplicantNote("");
+        setApplicantResume(null);
+        setSubmitError("");
         setSubmittedSuccess(false);
     };
 
-    // Submit application online (syncs directly with Admin panel)
+    // Submit application online (syncs directly with Admin panel & CRM career_leads)
     const handleSubmitApplication = async (e) => {
         e.preventDefault();
         if (!applicantName || !applicantPhone) return;
 
         setSubmitting(true);
+        setSubmitError("");
         try {
+            const urlParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
             await careerService.createApplication({
                 jobId: activeJobForModal ? activeJobForModal.id : 0,
                 jobTitle: activeJobForModal
@@ -384,7 +391,12 @@ export default function Career() {
                 gender: applicantGender,
                 preferredBranch: applicantBranch,
                 note: applicantNote,
-                resumeName: "Direct Web Submission",
+                source: "Website Careers",
+                utm_source: urlParams?.get("utm_source") || "",
+                utm_medium: urlParams?.get("utm_medium") || "",
+                utm_campaign: urlParams?.get("utm_campaign") || "",
+                utm_content: urlParams?.get("utm_content") || "",
+                ...(applicantResume ? { resume: applicantResume } : {}),
             });
 
             setSubmittedSuccess(true);
@@ -392,8 +404,8 @@ export default function Career() {
                 setActiveJobForModal(null);
                 setSubmittedSuccess(false);
             }, 3000);
-        } catch {
-            setSubmittedSuccess(true);
+        } catch (err) {
+            setSubmitError(err?.message || "Unable to submit application. Please check your details and try again.");
         } finally {
             setSubmitting(false);
         }
@@ -695,97 +707,62 @@ export default function Career() {
                             </div>
                         ) : (
                             <div className="career-jobs-grid">
-                                {filteredJobs.map((job) => {
-                                    const isFemaleCriteria =
-                                        (job.genderCriteria || "").toLowerCase().includes("female");
+                                {filteredJobs.map((job) => (
+                                    <article key={job.id} className="career-job-card career-job-card--editorial">
+                                        {/* Clean Role Image Banner */}
+                                        <div
+                                            className="career-job-card__media career-job-card__media--clean"
+                                            onClick={() => setActiveJdJob(job)}
+                                            role="button"
+                                            tabIndex={0}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter" || e.key === " ") {
+                                                    e.preventDefault();
+                                                    setActiveJdJob(job);
+                                                }
+                                            }}
+                                        >
+                                            <Image
+                                                src={getJobImage(job)}
+                                                alt={job.title}
+                                                fill
+                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px"
+                                                className="career-job-card__img"
+                                            />
+                                        </div>
 
-                                    return (
-                                        <div key={job.id} className="career-job-card">
-                                            {/* Role Image Banner with Overlaid Badges */}
-                                            <div className="career-job-card__media">
-                                                <Image
-                                                    src={getJobImage(job)}
-                                                    alt={job.title}
-                                                    fill
-                                                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px"
-                                                    className="career-job-card__img"
-                                                />
-                                                <div className="career-job-card__media-overlay" />
-                                                <div className="career-job-card__badges">
-                                                    <span className="career-job-dept-pill">
-                                                        {job.department || "Open Role"}
-                                                    </span>
-                                                    <span className="career-job-type">
-                                                        {job.type || "Full-time"}
-                                                    </span>
-                                                </div>
+                                        {/* Editorial Card Body matching reference layout */}
+                                        <div className="career-job-card__body career-job-card__body--editorial">
+                                            <h3
+                                                className="career-job-title career-job-title--editorial"
+                                                title={job.title}
+                                                onClick={() => setActiveJdJob(job)}
+                                            >
+                                                {job.title}
+                                            </h3>
+
+                                            <div className="career-job-location-line">
+                                                <MapPin size={12} className="career-job-location-icon" />
+                                                <span>{String(job.location || "Pune").toUpperCase()}</span>
                                             </div>
 
-                                            {/* Essential Card Body */}
-                                            <div className="career-job-card__body">
-                                                <h3 className="career-job-title" title={job.title}>
-                                                    {job.title}
-                                                </h3>
+                                            <p className="career-job-desc career-job-desc--editorial">
+                                                {job.description}
+                                            </p>
 
-                                                {/* Essential Meta Tags */}
-                                                <div className="career-job-meta-row">
-                                                    <div className="career-meta-tag">
-                                                        <MapPin size={12} className="meta-icon" />
-                                                        <span>{job.location}</span>
-                                                    </div>
-                                                    {job.experience && (
-                                                        <div className="career-meta-tag">
-                                                            <Clock size={12} className="meta-icon" />
-                                                            <span>{job.experience}</span>
-                                                        </div>
-                                                    )}
-                                                    {job.genderCriteria && (
-                                                        <div
-                                                            className={`career-meta-tag career-meta-tag--criteria ${isFemaleCriteria ? "career-meta-tag--gender" : ""
-                                                                }`}
-                                                        >
-                                                            <Sparkles size={11} className="meta-icon" />
-                                                            <span>{job.genderCriteria}</span>
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                {/* Salary Banner */}
-                                                {job.salary && (
-                                                    <div className="career-job-salary">
-                                                        <DollarSign size={14} />
-                                                        <span>{job.salary}</span>
-                                                    </div>
-                                                )}
-
-                                                {/* Concise Essential Description */}
-                                                <p className="career-job-desc">{job.description}</p>
-
-                                                {/* Card Actions: WhatsApp Icon Only + Apply Online */}
-                                                <div className="career-job-card__actions">
-                                                    <a
-                                                        href={getWhatsAppApplyUrl(job)}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="career-action-btn--whatsapp-icon"
-                                                        title="WhatsApp HR"
-                                                        aria-label="WhatsApp HR"
-                                                    >
-                                                        <FaWhatsapp size={20} />
-                                                    </a>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => openApplyModal(job)}
-                                                        className="career-action-btn career-action-btn--apply"
-                                                    >
-                                                        <span>Apply Online</span>
-                                                        <ArrowRight size={15} />
-                                                    </button>
-                                                </div>
+                                            <div className="career-job-readmore-row">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setActiveJdJob(job)}
+                                                    className="career-readmore-btn"
+                                                >
+                                                    <span>Read more</span>
+                                                    <ChevronRight size={16} />
+                                                </button>
                                             </div>
                                         </div>
-                                    );
-                                })}
+                                    </article>
+                                ))}
                             </div>
                         )}
                     </section>
@@ -847,6 +824,121 @@ export default function Career() {
                     </section>
                 </div>
             </main>
+
+            {/* JD Read Mode Modal */}
+            {activeJdJob && (
+                <div
+                    className="career-modal-backdrop"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) setActiveJdJob(null);
+                    }}
+                >
+                    <div className="career-modal career-jd-modal" role="dialog" aria-modal="true" aria-label={`Job description for ${activeJdJob.title}`}>
+                        <button
+                            type="button"
+                            onClick={() => setActiveJdJob(null)}
+                            className="career-modal-close"
+                            aria-label="Close job description"
+                        >
+                            <X size={20} />
+                        </button>
+
+                        <div className="career-jd-modal__hero">
+                            <Image
+                                src={getJobImage(activeJdJob)}
+                                alt={activeJdJob.title}
+                                fill
+                                sizes="640px"
+                                className="career-jd-modal__hero-img"
+                            />
+                            <div className="career-jd-modal__hero-overlay" />
+                            <div className="career-jd-modal__hero-badges">
+                                <span className="career-job-dept-pill">{activeJdJob.department || "Open Role"}</span>
+                                <span className="career-job-type">{activeJdJob.type || "Full-time"}</span>
+                            </div>
+                        </div>
+
+                        <div className="career-jd-modal__content">
+                            <div className="career-modal-badge">JOB DESCRIPTION — READ MODE</div>
+                            <h2 className="career-jd-modal__title">{activeJdJob.title}</h2>
+
+                            <div className="career-job-meta-row" style={{ marginBottom: 16 }}>
+                                <div className="career-meta-tag">
+                                    <MapPin size={12} className="meta-icon" />
+                                    <span>{activeJdJob.location}</span>
+                                </div>
+                                {activeJdJob.experience && (
+                                    <div className="career-meta-tag">
+                                        <Clock size={12} className="meta-icon" />
+                                        <span>{activeJdJob.experience}</span>
+                                    </div>
+                                )}
+                                {activeJdJob.genderCriteria && (
+                                    <div className="career-meta-tag career-meta-tag--criteria">
+                                        <Sparkles size={11} className="meta-icon" />
+                                        <span>{activeJdJob.genderCriteria}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {activeJdJob.salary && (
+                                <div className="career-job-salary" style={{ marginBottom: 18 }}>
+                                    <DollarSign size={14} />
+                                    <span>{activeJdJob.salary}</span>
+                                </div>
+                            )}
+
+                            <div className="career-jd-section">
+                                <h4 className="career-jd-section__heading">Role Overview</h4>
+                                <p className="career-jd-section__text">{activeJdJob.description}</p>
+                            </div>
+
+                            {activeJdJob.requirements && (
+                                <div className="career-jd-section">
+                                    <h4 className="career-jd-section__heading">Key Requirements &amp; Responsibilities</h4>
+                                    <ul className="career-jd-section__list">
+                                        {String(activeJdJob.requirements)
+                                            .split(/\r?\n|•/)
+                                            .map((line) => line.trim())
+                                            .filter(Boolean)
+                                            .map((line, idx) => (
+                                                <li key={idx}>
+                                                    <CheckCircle2 size={15} className="career-jd-check" />
+                                                    <span>{line}</span>
+                                                </li>
+                                            ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            <div className="career-jd-modal__actions">
+                                <a
+                                    href={getWhatsAppApplyUrl(activeJdJob)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="career-action-btn--whatsapp-icon"
+                                    title="WhatsApp HR"
+                                    aria-label="WhatsApp HR"
+                                >
+                                    <FaWhatsapp size={20} />
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const jobToApply = activeJdJob;
+                                        setActiveJdJob(null);
+                                        openApplyModal(jobToApply);
+                                    }}
+                                    className="career-action-btn career-action-btn--apply"
+                                >
+                                    <span>Apply Online</span>
+                                    <ArrowRight size={15} />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Quick Application Modal */}
             {activeJobForModal && (
@@ -972,6 +1064,17 @@ export default function Career() {
                                 </div>
 
                                 <div className="modal-form-group">
+                                    <label htmlFor="applicant-resume">Upload Resume (PDF, DOC, DOCX — Max 5 MB)</label>
+                                    <input
+                                        id="applicant-resume"
+                                        type="file"
+                                        accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                        onChange={(e) => setApplicantResume(e.target.files?.[0] || null)}
+                                        className="modal-input"
+                                    />
+                                </div>
+
+                                <div className="modal-form-group">
                                     <label htmlFor="applicant-note">Brief Introduction / Key Skills</label>
                                     <textarea
                                         id="applicant-note"
@@ -982,6 +1085,23 @@ export default function Career() {
                                         className="modal-input modal-textarea"
                                     />
                                 </div>
+
+                                {submitError && (
+                                    <div
+                                        role="alert"
+                                        style={{
+                                            padding: "10px 12px",
+                                            borderRadius: 8,
+                                            background: "#fef2f2",
+                                            border: "1px solid #fecaca",
+                                            color: "#b91c1c",
+                                            fontSize: "0.84rem",
+                                            fontWeight: 500,
+                                        }}
+                                    >
+                                        {submitError}
+                                    </div>
+                                )}
 
                                 <button
                                     type="submit"
