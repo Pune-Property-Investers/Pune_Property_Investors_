@@ -2329,7 +2329,7 @@
 }
 
 .career-job-card__media--clean {
-    height: 196px;
+    height: 224px;
     cursor: pointer;
 }
 
@@ -2366,6 +2366,34 @@
 .career-job-location-icon {
     color: #1e293b;
     flex-shrink: 0;
+}
+
+.career-job-editorial-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.career-job-editorial-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #475569;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 3px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.career-job-editorial-chip--gender {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
 }
 
 .career-job-desc--editorial {
@@ -2413,7 +2441,7 @@
 
 .career-jd-modal__hero {
     position: relative;
-    height: 180px;
+    height: 245px;
     width: 100%;
     flex-shrink: 0;
     background: #0f172a;
@@ -2441,8 +2469,10 @@
 }
 
 .career-jd-modal__content {
-    padding: 24px 28px 28px;
+    padding: 24px 28px 24px;
     overflow-y: auto;
+    flex: 1;
+    min-height: 0;
 }
 
 .career-jd-modal__title {
@@ -2503,7 +2533,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 22px;
-    padding-top: 16px;
+    padding: 16px 28px 20px;
     border-top: 1px solid #e2e8f0;
+    background: #ffffff;
+    flex-shrink: 0;
 }

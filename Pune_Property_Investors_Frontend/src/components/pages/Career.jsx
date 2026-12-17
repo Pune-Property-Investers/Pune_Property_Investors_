@@ -746,6 +746,29 @@ export default function Career() {
                                                 <span>{String(job.location || "Pune").toUpperCase()}</span>
                                             </div>
 
+                                            {(job.experience || job.genderCriteria) && (
+                                                <div className="career-job-editorial-meta">
+                                                    {job.experience && (
+                                                        <span className="career-job-editorial-chip">
+                                                            <Clock size={12} />
+                                                            <span>{job.experience}</span>
+                                                        </span>
+                                                    )}
+                                                    {job.genderCriteria && (
+                                                        <span
+                                                            className={`career-job-editorial-chip ${
+                                                                (job.genderCriteria || "").toLowerCase().includes("female")
+                                                                    ? "career-job-editorial-chip--gender"
+                                                                    : ""
+                                                            }`}
+                                                        >
+                                                            <Sparkles size={11} />
+                                                            <span>{job.genderCriteria}</span>
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
+
                                             <p className="career-job-desc career-job-desc--editorial">
                                                 {job.description}
                                             </p>
@@ -910,31 +933,31 @@ export default function Career() {
                                     </ul>
                                 </div>
                             )}
+                        </div>
 
-                            <div className="career-jd-modal__actions">
-                                <a
-                                    href={getWhatsAppApplyUrl(activeJdJob)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="career-action-btn--whatsapp-icon"
-                                    title="WhatsApp HR"
-                                    aria-label="WhatsApp HR"
-                                >
-                                    <FaWhatsapp size={20} />
-                                </a>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const jobToApply = activeJdJob;
-                                        setActiveJdJob(null);
-                                        openApplyModal(jobToApply);
-                                    }}
-                                    className="career-action-btn career-action-btn--apply"
-                                >
-                                    <span>Apply Online</span>
-                                    <ArrowRight size={15} />
-                                </button>
-                            </div>
+                        <div className="career-jd-modal__actions">
+                            <a
+                                href={getWhatsAppApplyUrl(activeJdJob)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="career-action-btn--whatsapp-icon"
+                                title="WhatsApp HR"
+                                aria-label="WhatsApp HR"
+                            >
+                                <FaWhatsapp size={20} />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const jobToApply = activeJdJob;
+                                    setActiveJdJob(null);
+                                    openApplyModal(jobToApply);
+                                }}
+                                className="career-action-btn career-action-btn--apply"
+                            >
+                                <span>Apply Online</span>
+                                <ArrowRight size={15} />
+                            </button>
                         </div>
                     </div>
                 </div>
