@@ -134,6 +134,13 @@
     border-radius: 9999px;
 }
 
+.similar-card-slot {
+    flex: 0 0 340px;
+    width: 340px;
+    max-width: 85vw;
+    scroll-snap-align: start;
+}
+
 .similar-card {
     flex: 0 0 280px;
     width: 280px;

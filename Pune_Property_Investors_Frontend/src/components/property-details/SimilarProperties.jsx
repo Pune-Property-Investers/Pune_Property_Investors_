@@ -2,45 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import {
-    MapPin,
-    BedDouble,
-    Ruler,
-    ArrowRight,
-    Sparkles,
-    ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { propertyService } from "../../services/property.service.js";
+import PropertyListingCard from "../properties/PropertyListingCard";
 import "./SimilarProperties.css";
-
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
-
-function normalizeImgUrl(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== "string") return "";
-    const trimmed = rawUrl.trim();
-    if (!trimmed) return "";
-    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
-        return `${API_ORIGIN}${trimmed}`;
-    }
-    return trimmed;
-}
-
-function formatPrice(price, priceLabel) {
-    if (priceLabel) return priceLabel;
-    const num = Number(price);
-    if (!Number.isFinite(num) || num <= 0) return "Price on Request";
-    if (num >= 10000000) return `₹${(num / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr`;
-    if (num >= 100000) return `₹${(num / 100000).toFixed(2).replace(/\.?0+$/, "")} L`;
-    return `₹${num.toLocaleString("en-IN")}`;
-}
-
-function formatArea(val) {
-    if (!val) return "1,250 sq.ft.";
-    const str = String(val).trim();
-    if (/sq\.?\s*ft/i.test(str)) return str;
-    const num = Number(str.replace(/\D/g, ""));
-    return num ? `${num.toLocaleString("en-IN")} sq.ft.` : `${str} sq.ft.`;
-}
 
 export default function SimilarProperties({ currentProperty }) {
     const [dbProjects, setDbProjects] = useState(() => propertyService.getCachedList() || []);
@@ -150,70 +115,11 @@ export default function SimilarProperties({ currentProperty }) {
                 role="region"
                 aria-label="Horizontally scrollable similar properties"
             >
-                {similarList.map((item) => {
-                    const priceFormatted = formatPrice(item.price, item.priceLabel);
-                    const itemUrl = `/properties/${item.slug || item.id}`;
-                    const rawArea = formatArea(item.area);
-
-                    return (
-                        <article className="similar-card" key={item.id}>
-                            <Link href={itemUrl} className="similar-card__link">
-                                <img
-                                    src={normalizeImgUrl(item.image || (item.images && item.images[0]))}
-                                    alt={item.title || item.name}
-                                    className="similar-card__image"
-                                    loading="lazy"
-                                />
-
-                                {/* Top Badges */}
-                                <div className="similar-card__badges">
-                                    {item.rera ? (
-                                        <span className="similar-card__badge similar-card__badge--rera">
-                                            <ShieldCheck size={12} />
-                                            {item.rera}
-                                        </span>
-                                    ) : item.verified !== false ? (
-                                        <span className="similar-card__badge similar-card__badge--verified">
-                                            <ShieldCheck size={12} />
-                                            Verified
-                                        </span>
-                                    ) : null}
-                                </div>
-
-                                {/* Dark Gradient Overlay with content at the bottom */}
-                                <div className="similar-card__overlay">
-                                    <div className="similar-card__bottom">
-                                        <p className="similar-card__location">
-                                            <MapPin size={13} className="text-gold" />
-                                            <span>{item.location || item.locality || "Pune"}</span>
-                                        </p>
-
-                                        <div className="similar-card__title-row">
-                                            <h3 className="similar-card__title">
-                                                {item.title || item.name}
-                                            </h3>
-                                            <div className="similar-card__price-tag">
-                                                {priceFormatted}
-                                            </div>
-                                        </div>
-
-                                        <div className="similar-card__specs">
-                                            <div className="similar-spec">
-                                                <BedDouble size={14} />
-                                                <span>{item.bhk || 2} BHK</span>
-                                            </div>
-                                            <span className="similar-spec__dot">•</span>
-                                            <div className="similar-spec">
-                                                <Ruler size={14} />
-                                                <span>{rawArea}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </Link>
-                        </article>
-                    );
-                })}
+                {similarList.map((item) => (
+                    <div className="similar-card-slot" key={item.id}>
+                        <PropertyListingCard property={item} />
+                    </div>
+                ))}
             </div>
         </section>
     );
