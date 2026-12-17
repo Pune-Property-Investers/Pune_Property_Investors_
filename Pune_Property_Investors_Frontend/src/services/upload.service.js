@@ -1,12 +1,17 @@
 import { apiRequest, buildApiUrl, getAuthToken, clearApiCache } from "./api";
 
-const CHUNK_THRESHOLD_BYTES = 1.5 * 1024 * 1024; // 1.5 MB
-const CHUNK_SIZE_BYTES = 1024 * 1024; // 1 MB
+const CHUNK_THRESHOLD_BYTES = 700 * 1024; // 700 KB (safely under Hostinger 1 MB proxy limit)
+const CHUNK_SIZE_BYTES = 512 * 1024; // 512 KB per chunk (+ multipart headers stays < 600 KB)
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function sendFormDataWithProgress(url, formData, onProgress) {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open("POST", url);
+        xhr.timeout = 120000;
         const token = getAuthToken();
         if (token) {
             xhr.setRequestHeader("Authorization", `Bearer ${token}`);
@@ -35,6 +40,23 @@ function sendFormDataWithProgress(url, formData, onProgress) {
     });
 }
 
+async function sendFormDataWithRetry(url, buildFormData, onProgress, maxRetries = 2) {
+    let lastErr;
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        try {
+            return await sendFormDataWithProgress(url, buildFormData(), onProgress);
+        } catch (err) {
+            lastErr = err;
+            const isTransient = /network error|timed out/i.test(err?.message || "");
+            if (!isTransient || attempt === maxRetries) {
+                throw err;
+            }
+            await sleep(500 * (attempt + 1));
+        }
+    }
+    throw lastErr;
+}
+
 async function uploadInChunks(file, options = {}, onProgress) {
     const totalChunks = Math.ceil(file.size / CHUNK_SIZE_BYTES);
     const uploadId = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -46,26 +68,34 @@ async function uploadInChunks(file, options = {}, onProgress) {
         const end = Math.min(file.size, start + CHUNK_SIZE_BYTES);
         const chunkBlob = file.slice(start, end);
 
-        const formData = new FormData();
-        formData.append("chunk", chunkBlob, file.name);
-        formData.append("uploadId", uploadId);
-        formData.append("chunkIndex", String(idx));
-        formData.append("totalChunks", String(totalChunks));
-        formData.append("fileName", file.name);
-        formData.append("mimeType", file.type || "application/octet-stream");
-        if (options.name) formData.append("name", options.name);
-        if (options.folderPath) formData.append("folderPath", options.folderPath);
-        if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
-        if (options.projectId) formData.append("projectId", String(options.projectId));
-        if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
-        if (options.portrait) formData.append("portrait", "true");
+        const buildChunkFormData = () => {
+            const formData = new FormData();
+            formData.append("chunk", chunkBlob, file.name);
+            formData.append("uploadId", uploadId);
+            formData.append("chunkIndex", String(idx));
+            formData.append("totalChunks", String(totalChunks));
+            formData.append("fileName", file.name);
+            formData.append("mimeType", file.type || "application/octet-stream");
+            if (options.name) formData.append("name", options.name);
+            if (options.folderPath) formData.append("folderPath", options.folderPath);
+            if (options.developerSlug) formData.append("developerSlug", options.developerSlug);
+            if (options.projectId) formData.append("projectId", String(options.projectId));
+            if (options.projectSlug) formData.append("projectSlug", options.projectSlug);
+            if (options.portrait) formData.append("portrait", "true");
+            return formData;
+        };
 
-        const res = await sendFormDataWithProgress(url, formData, (chunkPct) => {
-            if (typeof onProgress === "function") {
-                const overall = Math.round(((idx + chunkPct / 100) / totalChunks) * 100);
-                onProgress(Math.min(99, overall));
-            }
-        });
+        const res = await sendFormDataWithRetry(
+            url,
+            buildChunkFormData,
+            (chunkPct) => {
+                if (typeof onProgress === "function") {
+                    const overall = Math.round(((idx + chunkPct / 100) / totalChunks) * 100);
+                    onProgress(Math.min(99, overall));
+                }
+            },
+            options.portrait ? 0 : 2
+        );
 
         if (res?.completed && res?.media) {
             finalMedia = res.media;
@@ -144,16 +174,12 @@ export const uploadService = {
             return formData;
         };
 
-        let result;
-        try {
-            result = await sendFormDataWithProgress(buildApiUrl("/uploads"), buildSingleFormData(), onProgress);
-        } catch (err) {
-            if (!options.portrait && /network error/i.test(err?.message || "")) {
-                result = await sendFormDataWithProgress(buildApiUrl("/uploads"), buildSingleFormData(), onProgress);
-            } else {
-                throw err;
-            }
-        }
+        const result = await sendFormDataWithRetry(
+            buildApiUrl("/uploads"),
+            buildSingleFormData,
+            onProgress,
+            options.portrait ? 0 : 2
+        );
         clearApiCache("/uploads");
         return result;
     },
