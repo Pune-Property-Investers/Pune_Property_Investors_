@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { getPropertyBhkValues } from "../../lib/propertyBhk";
+import { matchesLocationFilter } from "../../lib/propertyLocation";
 import {
     SlidersHorizontal,
     RotateCcw,
@@ -130,18 +131,25 @@ function PropertyFilters({
         onFilterChange(key, value);
     };
 
-    // Calculate dynamic counts of properties per locality
-    const locationCounts = useMemo(() => {
-        const counts = {};
+    // Merge predefined Pune localities with any dynamic ones from dataset
+    const allLocations = useMemo(() => {
+        const set = new Set(PUNE_LOCALITIES);
         properties.forEach((p) => {
             const loc = (p.locality || p.location || "").split(",")[0].trim();
-            if (loc) {
-                const key = loc.toLowerCase();
-                counts[key] = (counts[key] || 0) + 1;
-            }
+            if (loc) set.add(loc);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }, [properties]);
+
+    // Calculate dynamic counts of properties per locality using the same matcher as BuyProperties
+    const locationCounts = useMemo(() => {
+        const counts = {};
+        allLocations.forEach((loc) => {
+            const key = loc.toLowerCase();
+            counts[key] = properties.filter((p) => matchesLocationFilter(p, loc)).length;
         });
         return counts;
-    }, [properties]);
+    }, [allLocations, properties]);
 
     // Calculate dynamic counts of properties per BHK
     const bhkCounts = useMemo(() => {
@@ -174,16 +182,6 @@ function PropertyFilters({
         return counts;
     }, [properties]);
 
-    // Merge predefined Pune localities with any dynamic ones from dataset
-    const allLocations = useMemo(() => {
-        const set = new Set(PUNE_LOCALITIES);
-        properties.forEach((p) => {
-            const loc = (p.locality || p.location || "").split(",")[0].trim();
-            if (loc) set.add(loc);
-        });
-        return Array.from(set).sort((a, b) => a.localeCompare(b));
-    }, [properties]);
-
     // Filter location list based on the search query
     const filteredLocations = useMemo(() => {
         if (!locationSearch.trim()) return allLocations;
@@ -191,14 +189,16 @@ function PropertyFilters({
         return allLocations.filter((loc) => loc.toLowerCase().includes(q));
     }, [allLocations, locationSearch]);
 
-    // Dynamic list of projects / societies
+    // Dynamic list of projects / societies (including developer/builder metadata)
     const allProjects = useMemo(() => {
         const projectMap = new Map();
         properties.forEach((p) => {
-            const name = p.projectName || p.name;
+            const name = p.projectName || p.name || p.title;
+            const developer = (p.developer || p.brandName || "").trim();
             if (name && !projectMap.has(name.toLowerCase())) {
                 projectMap.set(name.toLowerCase(), {
                     name,
+                    developer,
                     locality: (p.locality || p.location || "").split(",")[0].trim(),
                 });
             }
@@ -208,13 +208,14 @@ function PropertyFilters({
         );
     }, [properties]);
 
-    // Filter project list based on project search input
+    // Filter project list based on project or builder search input
     const filteredProjects = useMemo(() => {
         if (!projectSearch.trim()) return allProjects;
         const q = projectSearch.toLowerCase().trim();
         return allProjects.filter(
             (p) =>
                 p.name.toLowerCase().includes(q) ||
+                p.developer.toLowerCase().includes(q) ||
                 p.locality.toLowerCase().includes(q)
         );
     }, [allProjects, projectSearch]);

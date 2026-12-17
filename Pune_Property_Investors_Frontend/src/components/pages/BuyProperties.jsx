@@ -23,6 +23,8 @@ import AdvertisementSidebar from "../common/AdvertisementSidebar";
 import { propertyService } from "../../services/property.service.js";
 import { usePublishedCms } from "../../services/liveContent";
 import { matchesBhkFilter } from "../../lib/propertyBhk";
+import { matchesPriceFilter, getSortablePrice } from "../../lib/propertyPrice";
+import { matchesLocationFilter, normalizeLocationText } from "../../lib/propertyLocation";
 import "./BuyProperties.css";
 
 const DEFAULT_FILTERS = {
@@ -260,16 +262,11 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const filteredProperties = useMemo(() => {
         let properties = [...sourceProperties];
 
-        // Location filter (handles both Charoli and Charholi spellings seamlessly).
+        // Location filter (checks locality, location, title, name, slug, and description with spelling normalization).
         if (filters.location && filters.location !== "all") {
-            const filterLoc = filters.location.toLowerCase().replace(/charholi/g, "charoli");
-            properties = properties.filter((property) => {
-                const locality = String(
-                    property.locality || property.location || ""
-                ).toLowerCase().replace(/charholi/g, "charoli");
-
-                return locality.includes(filterLoc) || locality.includes(filters.location.toLowerCase());
-            });
+            properties = properties.filter((property) =>
+                matchesLocationFilter(property, filters.location)
+            );
         }
 
         // BHK filter (checks structured bhk/bedrooms as well as title/name/configuration/description).
@@ -279,21 +276,10 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             );
         }
 
-        // Minimum budget. Budget inputs are in rupees.
-        if (filters.minPrice !== "") {
-            const minimumPrice = Number(filters.minPrice);
-
-            properties = properties.filter(
-                (property) => Number(property.price) >= minimumPrice
-            );
-        }
-
-        // Maximum budget. Budget inputs are in rupees.
-        if (filters.maxPrice !== "") {
-            const maximumPrice = Number(filters.maxPrice);
-
-            properties = properties.filter(
-                (property) => Number(property.price) <= maximumPrice
+        // Minimum and maximum budget (parsed from formatted price strings or numericPrice).
+        if (filters.minPrice !== "" || filters.maxPrice !== "") {
+            properties = properties.filter((property) =>
+                matchesPriceFilter(property, filters.minPrice, filters.maxPrice)
             );
         }
 
@@ -345,14 +331,22 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
         }
 
         // Search by property, project, builder, or locality.
-        const query = searchQuery.trim().toLowerCase().replace(/charholi/g, "charoli");
+        const query = normalizeLocationText(searchQuery);
 
         if (query) {
             const exactMatches = properties.filter((property) => {
                 const titleVal = String(property.title || "").trim().toLowerCase();
                 const nameVal = String(property.name || "").trim().toLowerCase();
                 const slugVal = String(property.slug || "").trim().toLowerCase();
-                return titleVal === query || nameVal === query || slugVal === query;
+                const devVal = String(property.developer || "").trim().toLowerCase();
+                const brandVal = String(property.brandName || "").trim().toLowerCase();
+                return (
+                    titleVal === query ||
+                    nameVal === query ||
+                    slugVal === query ||
+                    devVal === query ||
+                    brandVal === query
+                );
             });
 
             if (exactMatches.length > 0) {
@@ -360,21 +354,23 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             } else {
                 const tokens = query.split(/\s+/).filter(Boolean);
                 properties = properties.filter((property) => {
-                    const searchableText = [
-                        property.title,
-                        property.name,
-                        property.projectName,
-                        property.developer,
-                        property.brandName,
-                        property.location,
-                        property.locality,
-                        property.city,
-                        property.propertyType,
-                    ]
-                        .filter(Boolean)
-                        .join(" ")
-                        .toLowerCase()
-                        .replace(/charholi/g, "charoli");
+                    const searchableText = normalizeLocationText(
+                        [
+                            property.title,
+                            property.name,
+                            property.projectName,
+                            property.developer,
+                            property.brandName,
+                            property.location,
+                            property.locality,
+                            property.city,
+                            property.propertyType,
+                            property.slug ? String(property.slug).replace(/-/g, " ") : "",
+                            property.description,
+                        ]
+                            .filter(Boolean)
+                            .join(" ")
+                    );
 
                     return searchableText.includes(query) || tokens.every((t) => searchableText.includes(t));
                 });
@@ -384,11 +380,11 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
         // Sorting.
         if (filters.sortBy === "price-low-high") {
             properties.sort(
-                (a, b) => Number(a.price) - Number(b.price)
+                (a, b) => getSortablePrice(a, Infinity) - getSortablePrice(b, Infinity)
             );
         } else if (filters.sortBy === "price-high-low") {
             properties.sort(
-                (a, b) => Number(b.price) - Number(a.price)
+                (a, b) => getSortablePrice(b, -1) - getSortablePrice(a, -1)
             );
         } else {
             properties.sort(
