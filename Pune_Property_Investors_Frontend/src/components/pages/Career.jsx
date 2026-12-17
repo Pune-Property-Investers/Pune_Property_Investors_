@@ -42,10 +42,15 @@ const basePath =
         ? "/Pune_Property_Investors_"
         : "");
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
 const getAssetPath = (path) => {
     if (!path) return "";
     if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:")) {
         return path;
+    }
+    if (path.startsWith("/media/") || path.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${path}`;
     }
     const clean = path.startsWith("/") ? path : `/${path}`;
     return `${basePath}${clean}`;

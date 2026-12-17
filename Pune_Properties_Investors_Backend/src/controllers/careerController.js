@@ -3,7 +3,8 @@ import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listJobs = async (req, res, next) => {
     try {
-        const jobs = await CareerModel.listJobs();
+        const includeHidden = req.query?.includeHidden === "true";
+        const jobs = await CareerModel.listJobs({ includeHidden });
         return renderSuccess(res, jobs, "Jobs retrieved successfully");
     } catch (err) {
         next(err);

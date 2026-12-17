@@ -296,6 +296,8 @@ async function initializeSchema() {
                 is_new_launch BOOLEAN DEFAULT FALSE,
                 is_featured BOOLEAN DEFAULT FALSE,
                 is_trending BOOLEAN DEFAULT FALSE,
+                is_visible BOOLEAN DEFAULT TRUE,
+                display_order INT DEFAULT 0,
                 verified BOOLEAN DEFAULT TRUE,
                 badge VARCHAR(100),
                 image TEXT,
@@ -477,11 +479,18 @@ async function initializeSchema() {
                 id INT AUTO_INCREMENT PRIMARY KEY,
                 title VARCHAR(255) NOT NULL,
                 category VARCHAR(100),
+                department VARCHAR(120) NULL,
                 location VARCHAR(100),
+                gender_criteria VARCHAR(255) NULL,
+                salary VARCHAR(150) NULL,
+                image TEXT NULL,
                 experience VARCHAR(100),
                 type VARCHAR(50) DEFAULT 'Full Time',
                 status VARCHAR(50) DEFAULT 'Open',
                 description TEXT,
+                requirements TEXT NULL,
+                is_visible TINYINT(1) DEFAULT 1,
+                display_order INT DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -870,6 +879,15 @@ async function initializeSchema() {
             "ALTER TABLE properties ADD COLUMN card_images LONGTEXT NULL",
             "ALTER TABLE properties ADD COLUMN floor_plans LONGTEXT NULL",
             "ALTER TABLE properties ADD COLUMN details_meta LONGTEXT NULL",
+            "ALTER TABLE properties ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
+            "ALTER TABLE properties ADD COLUMN display_order INT DEFAULT 0",
+            "ALTER TABLE jobs ADD COLUMN department VARCHAR(120) NULL",
+            "ALTER TABLE jobs ADD COLUMN gender_criteria VARCHAR(255) NULL",
+            "ALTER TABLE jobs ADD COLUMN salary VARCHAR(150) NULL",
+            "ALTER TABLE jobs ADD COLUMN image TEXT NULL",
+            "ALTER TABLE jobs ADD COLUMN requirements TEXT NULL",
+            "ALTER TABLE jobs ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
+            "ALTER TABLE jobs ADD COLUMN display_order INT DEFAULT 0",
             "CREATE INDEX idx_properties_created ON properties (created_at)",
             "CREATE INDEX idx_properties_flags ON properties (is_featured, is_trending, is_new_launch)",
             "CREATE INDEX idx_ads_active_order ON advertisements (is_active, display_order)",
@@ -902,6 +920,7 @@ async function initializeSchema() {
                 storage_path TEXT NULL,
                 width INT NULL,
                 height INT NULL,
+                deleted_at TIMESTAMP NULL DEFAULT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -919,9 +938,11 @@ async function initializeSchema() {
             "ALTER TABLE media ADD COLUMN width INT NULL",
             "ALTER TABLE media ADD COLUMN height INT NULL",
             "ALTER TABLE media ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP",
+            "ALTER TABLE media ADD COLUMN deleted_at TIMESTAMP NULL DEFAULT NULL",
             "CREATE INDEX idx_media_type ON media (type)",
             "CREATE INDEX idx_media_folder ON media (developer_slug, project_slug)",
-            "CREATE INDEX idx_media_project ON media (project_id)"
+            "CREATE INDEX idx_media_project ON media (project_id)",
+            "CREATE INDEX idx_media_deleted ON media (deleted_at)"
         ];
         for (const stmt of mediaMigrations) {
             try {

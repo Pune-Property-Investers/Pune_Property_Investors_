@@ -19,6 +19,9 @@ import {
     normalizeFolderPath,
     buildPublicMediaUrl,
     safeUnlinkStoredFile,
+    moveStoredFileToTrash,
+    restoreStoredFileFromTrash,
+    deleteTrashedFile,
     getDiskStorageStats,
 } from "../config/mediaStorage.js";
 
@@ -40,6 +43,7 @@ function mapMediaRow(row) {
         storagePath: row.storage_path || null,
         width: row.width ? Number(row.width) : null,
         height: row.height ? Number(row.height) : null,
+        deletedAt: row.deleted_at || null,
         createdAt: row.created_at,
         updatedAt: row.updated_at || row.created_at,
     };
@@ -136,8 +140,9 @@ async function persistUploadedFile(req, fileObj, meta = {}) {
 
 export const listMedia = async (req, res, next) => {
     try {
-        const { type, developer, projectId, projectSlug, folder, search } = req.query;
-        const conditions = [];
+        const { type, developer, projectId, projectSlug, folder, search, trashed } = req.query;
+        const showTrashed = String(trashed || "").toLowerCase() === "true";
+        const conditions = [showTrashed ? "deleted_at IS NOT NULL" : "deleted_at IS NULL"];
         const params = [];
 
         if (type && type !== "all") {
@@ -169,9 +174,10 @@ export const listMedia = async (req, res, next) => {
             params.push(like, like, like, like);
         }
 
-        const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+        const whereClause = `WHERE ${conditions.join(" AND ")}`;
+        const orderCol = showTrashed ? "deleted_at DESC" : "created_at DESC";
         const rows = await query(
-            `SELECT * FROM media ${whereClause} ORDER BY created_at DESC`,
+            `SELECT * FROM media ${whereClause} ORDER BY ${orderCol}`,
             params
         );
         return renderSuccess(res, (rows || []).map(mapMediaRow), "Media retrieved successfully");
@@ -182,7 +188,7 @@ export const listMedia = async (req, res, next) => {
 
 export const getStorageStats = async (req, res, next) => {
     try {
-        const [disk, summaryRows, folderRows] = await Promise.all([
+        const [disk, summaryRows, trashRows, folderRows] = await Promise.all([
             getDiskStorageStats(),
             query(`
                 SELECT
@@ -195,11 +201,14 @@ export const getStorageStats = async (req, res, next) => {
                     COALESCE(SUM(CASE WHEN type = 'video' THEN file_size_bytes ELSE 0 END), 0) AS videoBytes,
                     COALESCE(SUM(CASE WHEN type = 'document' THEN file_size_bytes ELSE 0 END), 0) AS documentBytes
                 FROM media
+                WHERE deleted_at IS NULL
             `),
+            query(`SELECT COUNT(*) AS trashedCount FROM media WHERE deleted_at IS NOT NULL`),
             query(`
                 SELECT developer_slug AS developerSlug, project_slug AS projectSlug,
                        COUNT(*) AS count, COALESCE(SUM(file_size_bytes), 0) AS bytes
                 FROM media
+                WHERE deleted_at IS NULL
                 GROUP BY developer_slug, project_slug
                 ORDER BY bytes DESC
                 LIMIT 20
@@ -207,12 +216,14 @@ export const getStorageStats = async (req, res, next) => {
         ]);
 
         const summary = summaryRows?.[0] || {};
+        const trashedCount = Number(trashRows?.[0]?.trashedCount || 0);
         return renderSuccess(
             res,
             {
                 disk,
                 media: {
                     totalFiles: Number(summary.totalFiles || 0),
+                    trashedCount,
                     totalBytes: Number(summary.totalMediaBytes || 0),
                     totalFormatted: formatBytes(summary.totalMediaBytes || 0),
                     counts: {
@@ -393,7 +404,7 @@ export const handleChunkUpload = async (req, res, next) => {
 export const updateMedia = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const existingRows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [String(id)]);
+        const existingRows = await query("SELECT * FROM media WHERE id = ? AND deleted_at IS NULL LIMIT 1", [String(id)]);
         if (!existingRows || existingRows.length === 0) {
             return renderError(res, "Media item not found", 404);
         }
@@ -553,7 +564,7 @@ export const listFolders = async (req, res, next) => {
         const rows = await query(`
             SELECT folder_path AS folderPath, COUNT(*) AS fileCount, COALESCE(SUM(file_size_bytes), 0) AS totalBytes
             FROM media
-            WHERE folder_path IS NOT NULL AND folder_path != ''
+            WHERE deleted_at IS NULL AND folder_path IS NOT NULL AND folder_path != ''
             GROUP BY folder_path
         `);
         for (const r of rows || []) {
@@ -600,6 +611,16 @@ export const deleteFolder = async (req, res, next) => {
             return renderError(res, "Valid folder path is required", 400);
         }
 
+        const folderMedia = await query(
+            "SELECT id, storage_path FROM media WHERE deleted_at IS NULL AND (folder_path = ? OR folder_path LIKE ?)",
+            [cleanFolder, `${cleanFolder}/%`]
+        );
+        for (const row of folderMedia || []) {
+            if (row.storage_path) {
+                moveStoredFileToTrash(row.storage_path, row.id);
+            }
+        }
+
         const targetDir = path.resolve(MEDIA_STORAGE_DIR, cleanFolder);
         if (!targetDir.startsWith(MEDIA_STORAGE_DIR + path.sep)) {
             return renderError(res, "Invalid folder path", 400);
@@ -610,11 +631,11 @@ export const deleteFolder = async (req, res, next) => {
         }
 
         await query(
-            "DELETE FROM media WHERE folder_path = ? OR folder_path LIKE ?",
+            "UPDATE media SET deleted_at = NOW() WHERE deleted_at IS NULL AND (folder_path = ? OR folder_path LIKE ?)",
             [cleanFolder, `${cleanFolder}/%`]
         );
 
-        return renderSuccess(res, { path: cleanFolder }, "Folder deleted successfully");
+        return renderSuccess(res, { path: cleanFolder }, "Folder moved to recovery trash");
     } catch (err) {
         next(err);
     }
@@ -674,7 +695,7 @@ export const moveFolders = async (req, res, next) => {
             }
 
             const affectedRows = await query(
-                "SELECT id, folder_path, storage_path FROM media WHERE folder_path = ? OR folder_path LIKE ?",
+                "SELECT id, folder_path, storage_path FROM media WHERE deleted_at IS NULL AND (folder_path = ? OR folder_path LIKE ?)",
                 [cleanSrc, `${cleanSrc}/%`]
             );
 
@@ -718,12 +739,68 @@ export const moveFolders = async (req, res, next) => {
 export const deleteMedia = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const rows = await query("SELECT storage_path FROM media WHERE id = ? LIMIT 1", [String(id)]);
-        if (rows && rows.length > 0 && rows[0].storage_path) {
-            safeUnlinkStoredFile(rows[0].storage_path);
+        const permanent = String(req.query?.permanent || "").toLowerCase() === "true";
+        const rows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [String(id)]);
+        if (!rows || rows.length === 0) {
+            return renderError(res, "Media item not found", 404);
         }
-        await query("DELETE FROM media WHERE id = ?", [String(id)]);
-        return renderSuccess(res, null, "Media deleted successfully");
+        const row = rows[0];
+
+        if (permanent) {
+            if (row.storage_path) {
+                safeUnlinkStoredFile(row.storage_path);
+            }
+            deleteTrashedFile(id);
+            await query("DELETE FROM media WHERE id = ?", [String(id)]);
+            return renderSuccess(res, null, "Media permanently deleted");
+        }
+
+        if (row.storage_path) {
+            moveStoredFileToTrash(row.storage_path, id);
+        }
+        await query("UPDATE media SET deleted_at = NOW() WHERE id = ?", [String(id)]);
+        return renderSuccess(res, { id: String(id) }, "Media moved to recovery trash");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const restoreMedia = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const rows = await query("SELECT * FROM media WHERE id = ? AND deleted_at IS NOT NULL LIMIT 1", [String(id)]);
+        if (!rows || rows.length === 0) {
+            return renderError(res, "Deleted media item not found", 404);
+        }
+        const row = rows[0];
+
+        if (row.storage_path) {
+            const restored = restoreStoredFileFromTrash(row.storage_path, id);
+            const expectedPath = path.resolve(MEDIA_STORAGE_DIR, row.storage_path);
+            if (!restored && !fs.existsSync(expectedPath)) {
+                return renderError(res, "Stored file could not be found in recovery trash", 404);
+            }
+        }
+
+        await query("UPDATE media SET deleted_at = NULL WHERE id = ?", [String(id)]);
+        const updatedRows = await query("SELECT * FROM media WHERE id = ? LIMIT 1", [String(id)]);
+        return renderSuccess(res, mapMediaRow(updatedRows?.[0]), "Media recovered successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const emptyTrash = async (req, res, next) => {
+    try {
+        const trashedRows = await query("SELECT id, storage_path FROM media WHERE deleted_at IS NOT NULL");
+        for (const row of trashedRows || []) {
+            if (row.storage_path) {
+                safeUnlinkStoredFile(row.storage_path);
+            }
+            deleteTrashedFile(row.id);
+        }
+        await query("DELETE FROM media WHERE deleted_at IS NOT NULL");
+        return renderSuccess(res, { deletedCount: (trashedRows || []).length }, "Recovery trash emptied");
     } catch (err) {
         next(err);
     }

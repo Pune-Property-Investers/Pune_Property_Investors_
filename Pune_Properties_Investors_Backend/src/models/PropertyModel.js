@@ -9,15 +9,22 @@ async function ensurePropertyColumns() {
         "ALTER TABLE properties ADD COLUMN card_images LONGTEXT NULL",
         "ALTER TABLE properties ADD COLUMN floor_plans LONGTEXT NULL",
         "ALTER TABLE properties ADD COLUMN details_meta LONGTEXT NULL",
+        "ALTER TABLE properties ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
+        "ALTER TABLE properties ADD COLUMN display_order INT DEFAULT 0",
     ];
+    let allOk = true;
     for (const stmt of statements) {
         try {
             await query(stmt);
-        } catch {
-            // Column already exists or handled by initSchema
+        } catch (err) {
+            if (!/Duplicate column/i.test(err?.message || "")) {
+                allOk = false;
+            }
         }
     }
-    propertyColumnsEnsured = true;
+    if (allOk) {
+        propertyColumnsEnsured = true;
+    }
 }
 
 function parseJsonSafe(val, fallback) {
@@ -33,9 +40,24 @@ function parseJsonSafe(val, fallback) {
     return fallback;
 }
 
+function parseStringOrJsonArray(val, fallback = []) {
+    if (Array.isArray(val)) return val;
+    if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (!trimmed) return fallback;
+        try {
+            const parsed = JSON.parse(trimmed);
+            return Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+            return trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+        }
+    }
+    return val ?? fallback;
+}
+
 function formatRow(row) {
     if (!row) return null;
-    const parsedBhk = typeof row.bhk === "string" ? JSON.parse(row.bhk || "[]") : row.bhk || [];
+    const parsedBhk = parseStringOrJsonArray(row.bhk, []);
     const numericPrice = Number(row.numeric_price || row.numericPrice || 0);
     const bedrooms = Array.isArray(parsedBhk) ? Number(parsedBhk[0]) || 0 : Number(parsedBhk) || 0;
     const meta = parseJsonSafe(row.details_meta, {});
@@ -66,6 +88,12 @@ function formatRow(row) {
         isFeatured: Boolean(row.is_featured || row.isFeatured),
         featured: Boolean(row.is_featured || row.isFeatured),
         isTrending: Boolean(row.is_trending || row.isTrending),
+        isVisible: row.is_visible !== undefined && row.is_visible !== null
+            ? Boolean(Number(row.is_visible))
+            : (meta.isVisible !== undefined ? Boolean(meta.isVisible) : true),
+        displayOrder: row.display_order !== undefined && row.display_order !== null
+            ? (Number(row.display_order) || 0)
+            : (Number(meta.displayOrder) || 0),
         verified: Boolean(row.verified),
         badge: row.badge,
         image: row.image,
@@ -91,7 +119,7 @@ function formatRow(row) {
         })(),
         videoUrl: row.video_url || row.videoUrl,
         description: row.description,
-        amenities: typeof row.amenities === "string" ? JSON.parse(row.amenities || "[]") : row.amenities || [],
+        amenities: parseStringOrJsonArray(row.amenities, []),
         floorPlans: Array.isArray(floorPlans) ? floorPlans : [],
         createdAt: row.created_at || row.createdAt
     };
@@ -113,11 +141,14 @@ function buildDetailsMeta(src = {}) {
         furnishing: src.furnishing || "",
         projectName: src.projectName || src.developer || "",
         cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
+        isVisible: src.isVisible !== undefined ? Boolean(src.isVisible) : true,
+        displayOrder: Number(src.displayOrder) || 0,
     };
 }
 
 export const PropertyModel = {
     async findAll() {
+        await ensurePropertyColumns();
         return cache.getOrSet("properties:all", 60_000, async () => {
             const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
             return Array.isArray(rows) ? rows.map(formatRow) : [];
@@ -141,8 +172,9 @@ export const PropertyModel = {
                 id, slug, title, developer, developer_logo_size, location, locality, city,
                 property_category, property_type, purpose, price, numeric_price,
                 bhk, area, status, possession, is_new_launch, is_featured, is_trending,
+                is_visible, display_order,
                 verified, badge, image, card_images, images, floor_plans, details_meta, video_url, description, amenities
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
                 propertyData.slug || id,
@@ -164,6 +196,8 @@ export const PropertyModel = {
                 propertyData.isNewLaunch ? 1 : 0,
                 propertyData.isFeatured ? 1 : 0,
                 propertyData.isTrending ? 1 : 0,
+                propertyData.isVisible !== false ? 1 : 0,
+                Number(propertyData.displayOrder) || 0,
                 propertyData.verified ? 1 : 0,
                 propertyData.badge || "",
                 propertyData.image || "",
@@ -206,6 +240,8 @@ export const PropertyModel = {
             merged.isNewLaunch ? 1 : 0,
             merged.isFeatured ? 1 : 0,
             merged.isTrending ? 1 : 0,
+            merged.isVisible !== false ? 1 : 0,
+            Number(merged.displayOrder) || 0,
             merged.verified ? 1 : 0,
             merged.badge || "",
             merged.image || "",
@@ -223,6 +259,7 @@ export const PropertyModel = {
             title = ?, developer = ?, developer_logo_size = ?, location = ?, locality = ?, city = ?,
             property_category = ?, property_type = ?, purpose = ?, price = ?, numeric_price = ?,
             bhk = ?, area = ?, status = ?, possession = ?, is_new_launch = ?, is_featured = ?, is_trending = ?,
+            is_visible = ?, display_order = ?,
             verified = ?, badge = ?, image = ?, card_images = ?, images = ?, floor_plans = ?, details_meta = ?, video_url = ?, description = ?, amenities = ?
         WHERE id = ?`;
 

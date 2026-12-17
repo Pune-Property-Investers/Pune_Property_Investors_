@@ -86,6 +86,8 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
             patch.isFeatured = Boolean(data.isFeatured ?? data.featured);
         }
         if (data.isTrending !== undefined) patch.isTrending = Boolean(data.isTrending);
+        if (data.isVisible !== undefined) patch.isVisible = Boolean(data.isVisible);
+        if (data.displayOrder !== undefined) patch.displayOrder = Math.max(0, Math.round(Number(data.displayOrder) || 0));
         if (data.verified !== undefined) patch.verified = Boolean(data.verified);
         if (data.badge !== undefined) patch.badge = data.badge;
         if (data.image !== undefined) patch.image = data.image;
@@ -138,6 +140,8 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         isNewLaunch: Boolean(data.isNewLaunch),
         isFeatured: Boolean(data.isFeatured ?? data.featured),
         isTrending: Boolean(data.isTrending),
+        isVisible: data.isVisible !== undefined ? Boolean(data.isVisible) : true,
+        displayOrder: Math.max(0, Math.round(Number(data.displayOrder) || 0)),
         verified: data.verified !== undefined ? Boolean(data.verified) : true,
         badge: data.badge || "",
         image: data.image || "",
@@ -177,6 +181,7 @@ export const validatePropertyFilterDTO = (query) => {
         maxPrice: query.maxPrice ? Number(query.maxPrice) : null,
         isNewLaunch: query.isNewLaunch === "true" || query.isNewLaunch === true,
         isFeatured: query.isFeatured === "true" || query.isFeatured === true,
+        includeHidden: query.includeHidden === "true" || query.isVisible === "all",
         sortBy: query.sortBy || "recommended"
     };
 };
