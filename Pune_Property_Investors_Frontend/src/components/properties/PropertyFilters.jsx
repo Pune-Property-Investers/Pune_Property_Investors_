@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { getPropertyBhkValues } from "../../lib/propertyBhk";
 import {
     SlidersHorizontal,
     RotateCcw,
@@ -146,13 +147,13 @@ function PropertyFilters({
     const bhkCounts = useMemo(() => {
         const counts = { all: properties.length };
         properties.forEach((p) => {
-            const bedrooms = Number(p.bedrooms ?? p.bhk ?? 0);
-            if (bedrooms >= 4) {
+            const values = getPropertyBhkValues(p);
+            if (values.some((v) => v >= 4)) {
                 counts["4+"] = (counts["4+"] || 0) + 1;
             }
-            if (bedrooms > 0) {
-                counts[String(bedrooms)] = (counts[String(bedrooms)] || 0) + 1;
-            }
+            values.forEach((v) => {
+                counts[String(v)] = (counts[String(v)] || 0) + 1;
+            });
         });
         return counts;
     }, [properties]);

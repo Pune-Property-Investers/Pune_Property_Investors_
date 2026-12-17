@@ -22,6 +22,7 @@ import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
 import { propertyService } from "../../services/property.service.js";
 import { usePublishedCms } from "../../services/liveContent";
+import { matchesBhkFilter } from "../../lib/propertyBhk";
 import "./BuyProperties.css";
 
 const DEFAULT_FILTERS = {
@@ -271,19 +272,11 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             });
         }
 
-        // BHK filter.
+        // BHK filter (checks structured bhk/bedrooms as well as title/name/configuration/description).
         if (filters.bhk && filters.bhk !== "all") {
-            properties = properties.filter((property) => {
-                const bedrooms = Number(
-                    property.bedrooms ?? property.bhk ?? 0
-                );
-
-                if (filters.bhk === "4+") {
-                    return bedrooms >= 4;
-                }
-
-                return bedrooms === Number(filters.bhk);
-            });
+            properties = properties.filter((property) =>
+                matchesBhkFilter(property, filters.bhk)
+            );
         }
 
         // Minimum budget. Budget inputs are in rupees.
