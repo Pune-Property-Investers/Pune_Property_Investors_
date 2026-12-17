@@ -914,7 +914,12 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                             {/* 3. Location & Google Map with Connectivity */}
                             <PropertyMap property={property} />
 
-                            {/* 4. Builder Legacy, Track Record & Portfolio Showcase */}
+                            {/* 4. Similar Projects Section */}
+                            <section id="similar-properties" className="vtp-section-anchor">
+                                <SimilarProperties currentProperty={property} />
+                            </section>
+
+                            {/* 5. Builder Legacy, Track Record & Portfolio Showcase */}
                             <BuilderProperties
                                 property={property}
                                 onEnquire={() => setIsEnquiryModalOpen(true)}
@@ -946,11 +951,6 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                             </section>
                         </div>
                     </div>
-
-                    {/* Full-Width Similar Properties Section */}
-                    <section id="similar-properties" className="vtp-section-anchor">
-                        <SimilarProperties currentProperty={property} />
-                    </section>
 
                     {/* Back to listings */}
                     <div className="property-details__bottom-link">
