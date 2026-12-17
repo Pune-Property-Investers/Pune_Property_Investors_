@@ -20,7 +20,7 @@ import {
     Play,
     PhoneCall,
 } from "lucide-react";
-import { FaYoutube, FaWhatsapp } from "react-icons/fa";
+import { FaYoutube } from "react-icons/fa";
 import { leadService } from "../../services/lead.service";
 import { upcomingProjectService } from "../../services/upcomingProject.service";
 import HomeSectionHeader from "./HomeSectionHeader";
@@ -313,7 +313,7 @@ export default function UpcomingProjects({ previewData }) {
                             </div>
                         </div>
 
-                        {/* Right: Instant Pre-Register & WhatsApp CTAs */}
+                        {/* Right: Instant Pre-Register CTA */}
                         <div className="upcoming-showcase-bar__actions">
                             <button
                                 type="button"
@@ -323,19 +323,6 @@ export default function UpcomingProjects({ previewData }) {
                                 <Sparkles size={15} />
                                 <span>Pre-Register for Privileges</span>
                             </button>
-
-                            <a
-                                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                                    `Hi Pune Property Investors, I am interested in pre-registering for ${currentProject.title} (${currentProject.location}).`
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="upcoming-cta-btn upcoming-cta-btn--whatsapp"
-                                aria-label="Direct WhatsApp inquiry"
-                            >
-                                <FaWhatsapp size={16} />
-                                <span>WhatsApp VIP EOI</span>
-                            </a>
                         </div>
                     </div>
                 </div>

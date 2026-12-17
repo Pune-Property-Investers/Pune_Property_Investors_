@@ -945,14 +945,12 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                 </Link>
                             </section>
                         </div>
-
-                        {/* RIGHT: Similar Properties */}
-                        <aside id="similar-properties" className="property-details__ad-sidebar vtp-section-anchor">
-                            <div className="property-details__ad-sticky">
-                                <SimilarProperties currentProperty={property} />
-                            </div>
-                        </aside>
                     </div>
+
+                    {/* Full-Width Similar Properties Section */}
+                    <section id="similar-properties" className="vtp-section-anchor">
+                        <SimilarProperties currentProperty={property} />
+                    </section>
 
                     {/* Back to listings */}
                     <div className="property-details__bottom-link">

@@ -13,6 +13,18 @@ import {
 import { propertyService } from "../../services/property.service.js";
 import "./SimilarProperties.css";
 
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+
+function normalizeImgUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== "string") return "";
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
+        return `${API_ORIGIN}${trimmed}`;
+    }
+    return trimmed;
+}
+
 function formatPrice(price, priceLabel) {
     if (priceLabel) return priceLabel;
     const num = Number(price);
@@ -31,18 +43,8 @@ function formatArea(val) {
 }
 
 export default function SimilarProperties({ currentProperty }) {
-    if (!currentProperty) return null;
-
-    const currentId = String(currentProperty.id);
-    const currentLocality = (
-        currentProperty.locality ||
-        currentProperty.location ||
-        "Pune"
-    ).toLowerCase();
-    const currentPrice = Number(currentProperty.price) || 10000000;
-    const currentBhk = Number(currentProperty.bhk) || 2;
-
-    const [dbProjects, setDbProjects] = useState([]);
+    const [dbProjects, setDbProjects] = useState(() => propertyService.getCachedList() || []);
+    const trackRef = useRef(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -60,10 +62,30 @@ export default function SimilarProperties({ currentProperty }) {
         };
     }, []);
 
-    // Filter available listings from live database
-    const candidates = dbProjects.filter(
-        (item) => String(item.id) !== currentId && item.name !== currentProperty.name && item.title !== currentProperty.title
-    );
+    if (!currentProperty) return null;
+
+    const currentId = String(currentProperty.id);
+    const currentLocality = (
+        currentProperty.locality ||
+        currentProperty.location ||
+        "Pune"
+    ).toLowerCase();
+    const currentPrice = Number(currentProperty.price) || 10000000;
+
+    // Filter available listings from live database (exclude only the current property)
+    const currentDisplayName = String(currentProperty.name || currentProperty.title || "")
+        .trim()
+        .toLowerCase();
+    const candidates = dbProjects.filter((item) => {
+        if (String(item.id) === currentId) return false;
+        const itemDisplayName = String(item.name || item.title || "")
+            .trim()
+            .toLowerCase();
+        if (currentDisplayName && itemDisplayName && itemDisplayName === currentDisplayName) {
+            return false;
+        }
+        return true;
+    });
 
     // Score candidates based on locality match, price proximity, and BHK match
     const scored = candidates.map((item) => {
@@ -90,8 +112,6 @@ export default function SimilarProperties({ currentProperty }) {
 
     // Take top 8 matching properties from live database
     const similarList = scored.slice(0, 8).map((s) => s.item);
-
-    const trackRef = useRef(null);
 
     if (similarList.length === 0) return null;
 
@@ -139,7 +159,7 @@ export default function SimilarProperties({ currentProperty }) {
                         <article className="similar-card" key={item.id}>
                             <Link href={itemUrl} className="similar-card__link">
                                 <img
-                                    src={item.image || (item.images && item.images[0])}
+                                    src={normalizeImgUrl(item.image || (item.images && item.images[0]))}
                                     alt={item.title || item.name}
                                     className="similar-card__image"
                                     loading="lazy"

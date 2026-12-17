@@ -364,7 +364,7 @@
 
 .property-details__layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 28px;
 }
