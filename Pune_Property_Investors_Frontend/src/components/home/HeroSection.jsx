@@ -34,12 +34,10 @@ const ICON_MAP = {
     Calendar,
 };
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const GUMLET_VIDEO_URL =
     "https://play.gumlet.io/embed/6b14148a38c3adece815792b?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
 const MOBILE_HERO_VIDEO_URL =
     "https://play.gumlet.io/embed/6b13d909f7d67ad455067f06?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
-const MOBILE_HERO_POSTER_URL = `${basePath}/images/hero-mobile-poster.webp`;
 const DEFAULT_HERO_POSTER = "/images/hero-poster-1280.webp";
 
 const locations = [
@@ -311,8 +309,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                 );
             } else if (
                 evtName === "playing" ||
-                evtName === "play" ||
-                (evtName === "timeupdate" && Number(data.value?.seconds || 0) > 0)
+                (evtName === "timeupdate" && Number(data.value?.seconds || 0) > 0.05)
             ) {
                 setPlaying(true);
             } else if (evtName === "error") {
@@ -405,27 +402,17 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
             ========================================= */}
 
             <div className="hero-oyo-video-wrapper">
-                <picture>
-                    <source
-                        media="(max-width: 768px)"
-                        srcSet={MOBILE_HERO_POSTER_URL}
-                    />
-                    <source
-                        media="(min-width: 769px)"
-                        srcSet={heroPoster}
-                    />
-                    <img
-                        src={heroPoster}
-                        alt=""
-                        aria-hidden="true"
-                        className="hero-oyo-video hero-oyo-poster"
-                        width="1920"
-                        height="1080"
-                        loading="eager"
-                        fetchPriority="high"
-                        decoding="async"
-                    />
-                </picture>
+                <img
+                    src={heroPoster}
+                    alt=""
+                    aria-hidden="true"
+                    className="hero-oyo-video hero-oyo-poster"
+                    width="1920"
+                    height="1080"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                />
 
                 {isMobileViewport === true && (
                     <iframe

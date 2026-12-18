@@ -50,7 +50,7 @@ export const securityConfig = {
         },
         credentials: true,
         methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+        allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-API-Key", "X-Request-Id"],
         maxAge: 86400, // Cache OPTIONS preflight for 24 hours to eliminate redundant preflight requests
         optionsSuccessStatus: 204
     },

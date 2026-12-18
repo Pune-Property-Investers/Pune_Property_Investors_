@@ -1,5 +1,6 @@
 import { query } from "../config/db.js";
 import { EnquiryModel } from "./EnquiryModel.js";
+import { CrmSyncService } from "../services/crmSyncService.js";
 
 export const FloorPlanEnquiryModel = {
     async create(data) {
@@ -46,8 +47,8 @@ export const FloorPlanEnquiryModel = {
             ]
         );
 
-        // Also mirror in central enquiries table for CRM visibility
-        await EnquiryModel.create({
+        // Also mirror in central enquiries table for CRM visibility and push simultaneously to CRM
+        const mirroredLead = await EnquiryModel.create({
             name: record.client_name,
             phone: record.client_phone,
             email: record.client_email,
@@ -56,9 +57,28 @@ export const FloorPlanEnquiryModel = {
             budget: record.price,
             type: "whatsapp",
             status: "New",
+            sourceForm: "floor_plan_modal",
             notes: `Floor Plan Request: ${record.plan_name} (${record.bhk}, ${record.carpet_area}) via ${record.channel}`,
             message: record.message || `Requested floor plan details for ${record.plan_name}`,
-        }).catch((err) => console.warn("Mirroring to enquiries error:", err.message));
+        }).catch((err) => {
+            console.warn("Mirroring to enquiries error:", err.message);
+            return null;
+        });
+
+        if (mirroredLead) {
+            CrmSyncService.pushLeadAsync(mirroredLead, {
+                source: "Website Floor Plan",
+                sourceForm: "floor_plan_modal",
+                floorPlan: {
+                    planId: record.plan_id,
+                    planName: record.plan_name,
+                    bhk: record.bhk,
+                    carpetArea: record.carpet_area,
+                    price: record.price,
+                    channel: record.channel
+                }
+            });
+        }
 
         const rows = await query("SELECT * FROM floor_plan_enquiries WHERE id = ? LIMIT 1", [id]);
         return rows && rows.length > 0 ? rows[0] : record;

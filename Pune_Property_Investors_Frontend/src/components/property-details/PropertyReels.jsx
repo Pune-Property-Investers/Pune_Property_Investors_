@@ -13,6 +13,7 @@ import {
 import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
 import { extractYouTubeId } from "../../lib/youtube";
+import { normalizeLocationText } from "../../lib/propertyLocation";
 import "./PropertyReels.css";
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
@@ -113,24 +114,73 @@ export default function PropertyReels({ property = null, previewData = null }) {
         return parts[0] || "Pune";
     }, [property]);
 
-    // Build the scrollable reels list exclusively from property_shorts table
+    // Build the scrollable reels list from property_shorts, prioritizing:
+    // 1) That particular property's video/reels, 2) That builder's reels, 3) That location's reels
     const displayReels = useMemo(() => {
-        const list = fetchedReels.length > 0 ? [...fetchedReels] : [];
+        const allReels = fetchedReels.length > 0 ? [...fetchedReels] : [];
 
-        // If specific property has title or video, integrate it seamlessly at position 0
-        if (property?.title && list.length > 0) {
-            list[0] = {
-                ...list[0],
-                title: property.title,
-                displayTitle: property.title.length > 16 ? `${property.title.slice(0, 14)}...` : property.title,
-                location: property.location || `${locality}, Pune`,
-                developer: property.developer || property.builder || "Pune Property Investors",
-                thumbnail: property.image || property.featuredImage || property.gallery?.[0] || list[0].thumbnail,
-                youtubeUrl: property.youtubeUrl || property.videoUrl || list[0].youtubeUrl,
-            };
+        if (!property) {
+            return allReels;
         }
 
-        return list;
+        const propId = property.id !== undefined ? String(property.id) : "";
+        const propSlug = String(property.slug || "").trim().toLowerCase();
+        const propTitle = String(property.title || property.name || "").trim().toLowerCase();
+        const propBuilder = String(property.developer || property.brandName || property.builder || "").trim().toLowerCase();
+        const propLocTokens = [property.locality, property.location, locality]
+            .map((v) => normalizeLocationText(v))
+            .filter((v) => v && v !== "pune");
+
+        const scoreReel = (reel) => {
+            let score = 0;
+            const rPropId = reel.propertyId !== undefined && reel.propertyId !== null ? String(reel.propertyId) : "";
+            const rSlug = String(reel.slug || "").trim().toLowerCase();
+            const rTitle = String(reel.title || reel.displayTitle || "").trim().toLowerCase();
+            const rDev = String(reel.developer || "").trim().toLowerCase();
+            const rLoc = normalizeLocationText(reel.location || "");
+
+            if ((propId && rPropId && rPropId === propId) || (propSlug && rSlug && rSlug === propSlug)) {
+                score += 100;
+            } else if (propTitle && rTitle && (rTitle.includes(propTitle) || propTitle.includes(rTitle))) {
+                score += 90;
+            }
+
+            if (propBuilder && rDev && (rDev.includes(propBuilder) || propBuilder.includes(rDev))) {
+                score += 50;
+            }
+
+            if (rLoc && propLocTokens.some((tok) => rLoc.includes(tok) || tok.includes(rLoc))) {
+                score += 30;
+            }
+
+            return score;
+        };
+
+        const scored = allReels.map((reel) => ({ reel, score: scoreReel(reel) }));
+        const matched = scored
+            .filter((entry) => entry.score > 0)
+            .sort((a, b) => b.score - a.score)
+            .map((entry) => entry.reel);
+
+        const ownVideoUrl = property.youtubeUrl || property.videoUrl || "";
+        const hasOwnInMatched = ownVideoUrl && matched.some((r) => (r.youtubeUrl || r.videoUrl) === ownVideoUrl);
+
+        if (ownVideoUrl && !hasOwnInMatched) {
+            const ownTitle = property.title || property.name || "Property Walkthrough";
+            matched.unshift({
+                id: `prop-reel-${propId || "current"}`,
+                title: ownTitle,
+                displayTitle: ownTitle.length > 16 ? `${ownTitle.slice(0, 14)}...` : ownTitle,
+                location: property.location || `${locality}, Pune`,
+                developer: property.developer || property.brandName || property.builder || "Pune Property Investors",
+                thumbnail: property.image || property.featuredImage || property.gallery?.[0] || FALLBACK_THUMBNAILS[0],
+                youtubeUrl: ownVideoUrl,
+                duration: "1:30",
+            });
+        }
+
+        // Show property/builder/location reels if available; otherwise fall back to all reels
+        return matched.length > 0 ? matched : allReels;
     }, [fetchedReels, property, locality]);
 
     // Check scroll boundaries for arrows & calculate active reel index for slide indicators
