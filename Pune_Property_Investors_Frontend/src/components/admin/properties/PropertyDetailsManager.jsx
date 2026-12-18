@@ -23,7 +23,7 @@ import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
 import ImageUploader, { resolveAssetUrl } from "../content/ImageUploader";
 import RichTextEditor from "../content/RichTextEditor";
-import { PropertyDetailsContent } from "../../pages/PropertyDetails";
+import { PropertyDetailsContent, PropertyInfoPopupCard } from "../../pages/PropertyDetails";
 
 const DETAIL_TABS = [
     { key: "main-hero", label: "1. Main Image & Hero", icon: ImageIcon },
@@ -1543,13 +1543,14 @@ export default function PropertyDetailsManager() {
                             overflowX: "hidden",
                             borderRadius: 14,
                             border: "1.5px solid #cbd5e1",
-                            background: "#ffffff",
+                            background: activeSectionTab === "about-popup" ? "#f1f5f9" : "#ffffff",
                             boxShadow: "0 12px 30px rgba(15, 23, 42, 0.12)",
                             position: "relative",
+                            padding: activeSectionTab === "about-popup" ? 10 : 0,
                         }}
                     >
-                        <div style={{ width: 1120, transform: "scale(0.41)", transformOrigin: "top left" }}>
-                            <PropertyDetailsContent
+                        {activeSectionTab === "about-popup" ? (
+                            <PropertyInfoPopupCard
                                 property={{
                                     ...form,
                                     id: editingId || "preview",
@@ -1557,15 +1558,27 @@ export default function PropertyDetailsManager() {
                                     location: form.location || "Hinjewadi, Pune",
                                 }}
                                 isPreview={true}
-                                forcedThemeTab={
-                                    activeSectionTab === "floor-plans"
-                                        ? "Floor Plans"
-                                        : activeSectionTab === "amenities"
-                                            ? "Amenities"
-                                            : "Overview"
-                                }
                             />
-                        </div>
+                        ) : (
+                            <div style={{ width: 1120, transform: "scale(0.41)", transformOrigin: "top left" }}>
+                                <PropertyDetailsContent
+                                    property={{
+                                        ...form,
+                                        id: editingId || "preview",
+                                        title: form.title || "Hinjewadi Green Meadows",
+                                        location: form.location || "Hinjewadi, Pune",
+                                    }}
+                                    isPreview={true}
+                                    forcedThemeTab={
+                                        activeSectionTab === "floor-plans"
+                                            ? "Floor Plans"
+                                            : activeSectionTab === "amenities"
+                                                ? "Amenities"
+                                                : "Overview"
+                                    }
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
                 </div>
@@ -1579,23 +1592,37 @@ export default function PropertyDetailsManager() {
                 size="xl"
                 maxWidth="1280px"
             >
-                <div style={{ maxHeight: "78vh", overflowY: "auto", borderRadius: 10, border: "1px solid #e2e8f0" }}>
-                    <PropertyDetailsContent
-                        property={{
-                            ...form,
-                            id: editingId || "preview",
-                            title: form.title || "Hinjewadi Green Meadows",
-                            location: form.location || "Hinjewadi, Pune",
-                        }}
-                        isPreview={true}
-                        forcedThemeTab={
-                            activeSectionTab === "floor-plans"
-                                ? "Floor Plans"
-                                : activeSectionTab === "amenities"
-                                    ? "Amenities"
-                                    : "Overview"
-                        }
-                    />
+                <div style={{ maxHeight: "78vh", overflowY: "auto", borderRadius: 10, border: "1px solid #e2e8f0", padding: activeSectionTab === "about-popup" ? 16 : 0, background: activeSectionTab === "about-popup" ? "#f1f5f9" : "#ffffff" }}>
+                    {activeSectionTab === "about-popup" ? (
+                        <div style={{ maxWidth: 780, margin: "0 auto" }}>
+                            <PropertyInfoPopupCard
+                                property={{
+                                    ...form,
+                                    id: editingId || "preview",
+                                    title: form.title || "Hinjewadi Green Meadows",
+                                    location: form.location || "Hinjewadi, Pune",
+                                }}
+                                isPreview={true}
+                            />
+                        </div>
+                    ) : (
+                        <PropertyDetailsContent
+                            property={{
+                                ...form,
+                                id: editingId || "preview",
+                                title: form.title || "Hinjewadi Green Meadows",
+                                location: form.location || "Hinjewadi, Pune",
+                            }}
+                            isPreview={true}
+                            forcedThemeTab={
+                                activeSectionTab === "floor-plans"
+                                    ? "Floor Plans"
+                                    : activeSectionTab === "amenities"
+                                        ? "Amenities"
+                                        : "Overview"
+                            }
+                        />
+                    )}
                 </div>
             </AdminModal>
         </div>
