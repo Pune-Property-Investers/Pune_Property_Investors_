@@ -545,8 +545,17 @@ function Header({
                                 })}
 
                                 <Link
-                                    href="/contact"
+                                    href="/#home-contact"
                                     className="header-cta-link"
+                                    onClick={(e) => {
+                                        if (isHome) {
+                                            const el = document.getElementById("home-contact");
+                                            if (el) {
+                                                e.preventDefault();
+                                                el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                            }
+                                        }
+                                    }}
                                 >
                                     <span>Enquire Now</span>
                                 </Link>
