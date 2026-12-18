@@ -21,6 +21,7 @@ const EMPTY_JOB = {
     experience: "1–3 Years",
     salary: "",
     image: "",
+    imageAdjustment: { zoom: 100, posX: 50, posY: 50 },
     description: "",
     requirements: "",
     status: "Open",
@@ -635,6 +636,107 @@ export default function CareersManager() {
                                 projectSlug={jobForm.title || "roles"}
                                 onChange={(val) => setJobForm((p) => ({ ...p, image: val }))}
                             />
+                            {(() => {
+                                const adj = {
+                                    zoom: 100,
+                                    posX: 50,
+                                    posY: 50,
+                                    ...(jobForm.imageAdjustment || {}),
+                                };
+                                const isModified = adj.zoom !== 100 || adj.posX !== 50 || adj.posY !== 50;
+                                const updateAdj = (field, val) =>
+                                    setJobForm((p) => ({
+                                        ...p,
+                                        imageAdjustment: {
+                                            zoom: 100,
+                                            posX: 50,
+                                            posY: 50,
+                                            ...(p.imageAdjustment || {}),
+                                            [field]: val,
+                                        },
+                                    }));
+                                return (
+                                    <div
+                                        style={{
+                                            marginTop: 8,
+                                            padding: "8px 10px",
+                                            borderRadius: 8,
+                                            background: "#ffffff",
+                                            border: "1px solid #e2e8f0",
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                            <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569" }}>
+                                                Image Adjuster
+                                            </span>
+                                            {isModified && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setJobForm((p) => ({
+                                                            ...p,
+                                                            imageAdjustment: { zoom: 100, posX: 50, posY: 50 },
+                                                        }))
+                                                    }
+                                                    style={{
+                                                        background: "transparent",
+                                                        border: "none",
+                                                        color: "#b45309",
+                                                        fontSize: "0.7rem",
+                                                        fontWeight: 700,
+                                                        cursor: "pointer",
+                                                        padding: 0,
+                                                    }}
+                                                >
+                                                    Reset
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                                            <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
+                                                <span>Zoom: {Math.min(200, Math.max(50, Number(adj.zoom) || 100))}%</span>
+                                                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                                    <span style={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1, color: "#475569", userSelect: "none" }} title="Zoom Out (−)">−</span>
+                                                    <input
+                                                        type="range"
+                                                        min={50}
+                                                        max={200}
+                                                        step={5}
+                                                        value={Math.min(200, Math.max(50, Number(adj.zoom) || 100))}
+                                                        onChange={(e) => updateAdj("zoom", Math.min(200, Math.max(50, Number(e.target.value) || 100)))}
+                                                        style={{ flex: 1, width: "100%", cursor: "pointer" }}
+                                                    />
+                                                    <span style={{ fontWeight: 700, fontSize: "0.85rem", lineHeight: 1, color: "#475569", userSelect: "none" }} title="Zoom In (+)">+</span>
+                                                </div>
+                                            </label>
+                                            <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
+                                                <span>Left/Right: {adj.posX}%</span>
+                                                <input
+                                                    type="range"
+                                                    min={0}
+                                                    max={100}
+                                                    step={5}
+                                                    value={adj.posX}
+                                                    onChange={(e) => updateAdj("posX", Number(e.target.value))}
+                                                    style={{ width: "100%", cursor: "pointer" }}
+                                                />
+                                            </label>
+                                            <label style={{ fontSize: "0.7rem", color: "#64748b", display: "flex", flexDirection: "column", gap: 2 }}>
+                                                <span>Up/Down: {adj.posY}%</span>
+                                                <input
+                                                    type="range"
+                                                    min={0}
+                                                    max={100}
+                                                    step={5}
+                                                    value={adj.posY}
+                                                    onChange={(e) => updateAdj("posY", Number(e.target.value))}
+                                                    style={{ width: "100%", cursor: "pointer" }}
+                                                />
+                                            </label>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
                         </div>
                     </div>
 
@@ -670,12 +772,51 @@ export default function CareersManager() {
                             boxShadow: "0 10px 30px rgba(15, 23, 42, 0.08)",
                         }}
                     >
-                        <div style={{ position: "relative", height: 185, background: "#0f172a" }}>
-                            <img
-                                src={resolveAssetUrl(jobForm.image) || "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80"}
-                                alt={jobForm.title || "Career Role"}
-                                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                            />
+                        <div style={{ position: "relative", height: 210, background: "#0f172a", overflow: "hidden" }}>
+                            {(() => {
+                                const previewSrc =
+                                    resolveAssetUrl(jobForm.image) ||
+                                    "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80";
+                                const zoom = Math.min(200, Math.max(50, Number(jobForm.imageAdjustment?.zoom) || 100)) / 100;
+                                const posX = jobForm.imageAdjustment?.posX !== undefined ? Number(jobForm.imageAdjustment.posX) : 50;
+                                const posY = jobForm.imageAdjustment?.posY !== undefined ? Number(jobForm.imageAdjustment.posY) : 50;
+                                return (
+                                    <>
+                                        {zoom < 1 && (
+                                            <img
+                                                src={previewSrc}
+                                                alt=""
+                                                aria-hidden="true"
+                                                style={{
+                                                    position: "absolute",
+                                                    inset: 0,
+                                                    width: "100%",
+                                                    height: "100%",
+                                                    objectFit: "cover",
+                                                    objectPosition: `${posX}% ${posY}%`,
+                                                    filter: "blur(18px) brightness(0.75)",
+                                                    transform: "scale(1.15)",
+                                                    pointerEvents: "none",
+                                                }}
+                                            />
+                                        )}
+                                        <img
+                                            src={previewSrc}
+                                            alt={jobForm.title || "Career Role"}
+                                            style={{
+                                                position: "relative",
+                                                width: "100%",
+                                                height: "100%",
+                                                objectFit: zoom < 1 ? "contain" : "cover",
+                                                objectPosition: `${posX}% ${posY}%`,
+                                                transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+                                                transformOrigin: `${posX}% ${posY}%`,
+                                                display: "block",
+                                            }}
+                                        />
+                                    </>
+                                );
+                            })()}
                             <div
                                 style={{
                                     position: "absolute",

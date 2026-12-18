@@ -8,6 +8,7 @@ async function ensureJobColumns() {
         "ALTER TABLE jobs ADD COLUMN gender_criteria VARCHAR(255) NULL",
         "ALTER TABLE jobs ADD COLUMN salary VARCHAR(150) NULL",
         "ALTER TABLE jobs ADD COLUMN image TEXT NULL",
+        "ALTER TABLE jobs ADD COLUMN image_adjustment TEXT NULL",
         "ALTER TABLE jobs ADD COLUMN requirements TEXT NULL",
         "ALTER TABLE jobs ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
         "ALTER TABLE jobs ADD COLUMN display_order INT DEFAULT 0",
@@ -27,6 +28,22 @@ async function ensureJobColumns() {
     }
 }
 
+function parseImageAdjustment(raw) {
+    const def = { zoom: 100, posX: 50, posY: 50 };
+    if (!raw) return def;
+    try {
+        const obj = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (!obj || typeof obj !== "object") return def;
+        return {
+            zoom: Math.min(200, Math.max(50, Number(obj.zoom) || 100)),
+            posX: obj.posX !== undefined ? Math.min(100, Math.max(0, Number(obj.posX))) : 50,
+            posY: obj.posY !== undefined ? Math.min(100, Math.max(0, Number(obj.posY))) : 50,
+        };
+    } catch {
+        return def;
+    }
+}
+
 function formatJobRow(row) {
     if (!row) return null;
     return {
@@ -38,6 +55,7 @@ function formatJobRow(row) {
         genderCriteria: row.gender_criteria || "",
         salary: row.salary || "",
         image: row.image || "",
+        imageAdjustment: parseImageAdjustment(row.image_adjustment),
         experience: row.experience || "",
         type: row.type || "Full-time",
         status: row.status || "Open",
@@ -71,8 +89,8 @@ export const CareerModel = {
         await ensureJobColumns();
         const dept = payload.department || payload.category || "Admin & Operations";
         const result = await query(
-            `INSERT INTO jobs (title, category, department, location, gender_criteria, salary, image, experience, type, status, description, requirements, is_visible, display_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO jobs (title, category, department, location, gender_criteria, salary, image, image_adjustment, experience, type, status, description, requirements, is_visible, display_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 payload.title || "Open Position",
                 dept,
@@ -81,6 +99,7 @@ export const CareerModel = {
                 payload.genderCriteria || "",
                 payload.salary || "",
                 payload.image || "",
+                JSON.stringify(parseImageAdjustment(payload.imageAdjustment)),
                 payload.experience || "1–3 Years",
                 payload.type || "Full-time",
                 payload.status || "Open",
@@ -112,6 +131,9 @@ export const CareerModel = {
         if (payload.genderCriteria !== undefined) setCol("gender_criteria", payload.genderCriteria);
         if (payload.salary !== undefined) setCol("salary", payload.salary);
         if (payload.image !== undefined) setCol("image", payload.image);
+        if (payload.imageAdjustment !== undefined) {
+            setCol("image_adjustment", JSON.stringify(parseImageAdjustment(payload.imageAdjustment)));
+        }
         if (payload.experience !== undefined) setCol("experience", payload.experience);
         if (payload.type !== undefined) setCol("type", payload.type);
         if (payload.status !== undefined) setCol("status", payload.status);

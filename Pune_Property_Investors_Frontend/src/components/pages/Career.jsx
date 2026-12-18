@@ -722,13 +722,46 @@ export default function Career() {
                                                 }
                                             }}
                                         >
-                                            <Image
-                                                src={getJobImage(job)}
-                                                alt={job.title}
-                                                fill
-                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px"
-                                                className="career-job-card__img"
-                                            />
+                                            {(() => {
+                                                const zoom = Math.min(200, Math.max(50, Number(job.imageAdjustment?.zoom) || 100)) / 100;
+                                                const posX = job.imageAdjustment?.posX !== undefined ? Number(job.imageAdjustment.posX) : 50;
+                                                const posY = job.imageAdjustment?.posY !== undefined ? Number(job.imageAdjustment.posY) : 50;
+                                                const imgSrc = getJobImage(job);
+                                                return (
+                                                    <>
+                                                        {zoom < 1 && (
+                                                            <Image
+                                                                src={imgSrc}
+                                                                alt=""
+                                                                aria-hidden="true"
+                                                                fill
+                                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px"
+                                                                className="career-job-card__img"
+                                                                style={{
+                                                                    objectFit: "cover",
+                                                                    objectPosition: `${posX}% ${posY}%`,
+                                                                    filter: "blur(18px) brightness(0.75)",
+                                                                    transform: "scale(1.15)",
+                                                                    pointerEvents: "none",
+                                                                }}
+                                                            />
+                                                        )}
+                                                        <Image
+                                                            src={imgSrc}
+                                                            alt={job.title}
+                                                            fill
+                                                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px"
+                                                            className="career-job-card__img"
+                                                            style={{
+                                                                objectFit: zoom < 1 ? "contain" : "cover",
+                                                                objectPosition: `${posX}% ${posY}%`,
+                                                                transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+                                                                transformOrigin: `${posX}% ${posY}%`,
+                                                            }}
+                                                        />
+                                                    </>
+                                                );
+                                            })()}
                                         </div>
 
                                         {/* Editorial Card Body matching reference layout */}
@@ -745,6 +778,29 @@ export default function Career() {
                                                 <MapPin size={12} className="career-job-location-icon" />
                                                 <span>{String(job.location || "Pune").toUpperCase()}</span>
                                             </div>
+
+                                            {(job.experience || job.genderCriteria) && (
+                                                <div className="career-job-editorial-meta">
+                                                    {job.experience && (
+                                                        <span className="career-job-editorial-chip">
+                                                            <Clock size={12} />
+                                                            <span>{job.experience}</span>
+                                                        </span>
+                                                    )}
+                                                    {job.genderCriteria && (
+                                                        <span
+                                                            className={`career-job-editorial-chip ${
+                                                                (job.genderCriteria || "").toLowerCase().includes("female")
+                                                                    ? "career-job-editorial-chip--gender"
+                                                                    : ""
+                                                            }`}
+                                                        >
+                                                            <Sparkles size={11} />
+                                                            <span>{job.genderCriteria}</span>
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            )}
 
                                             <p className="career-job-desc career-job-desc--editorial">
                                                 {job.description}
@@ -844,13 +900,46 @@ export default function Career() {
                         </button>
 
                         <div className="career-jd-modal__hero">
-                            <Image
-                                src={getJobImage(activeJdJob)}
-                                alt={activeJdJob.title}
-                                fill
-                                sizes="640px"
-                                className="career-jd-modal__hero-img"
-                            />
+                            {(() => {
+                                const zoom = Math.min(200, Math.max(50, Number(activeJdJob.imageAdjustment?.zoom) || 100)) / 100;
+                                const posX = activeJdJob.imageAdjustment?.posX !== undefined ? Number(activeJdJob.imageAdjustment.posX) : 50;
+                                const posY = activeJdJob.imageAdjustment?.posY !== undefined ? Number(activeJdJob.imageAdjustment.posY) : 50;
+                                const imgSrc = getJobImage(activeJdJob);
+                                return (
+                                    <>
+                                        {zoom < 1 && (
+                                            <Image
+                                                src={imgSrc}
+                                                alt=""
+                                                aria-hidden="true"
+                                                fill
+                                                sizes="640px"
+                                                className="career-jd-modal__hero-img"
+                                                style={{
+                                                    objectFit: "cover",
+                                                    objectPosition: `${posX}% ${posY}%`,
+                                                    filter: "blur(18px) brightness(0.75)",
+                                                    transform: "scale(1.15)",
+                                                    pointerEvents: "none",
+                                                }}
+                                            />
+                                        )}
+                                        <Image
+                                            src={imgSrc}
+                                            alt={activeJdJob.title}
+                                            fill
+                                            sizes="640px"
+                                            className="career-jd-modal__hero-img"
+                                            style={{
+                                                objectFit: zoom < 1 ? "contain" : "cover",
+                                                objectPosition: `${posX}% ${posY}%`,
+                                                transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+                                                transformOrigin: `${posX}% ${posY}%`,
+                                            }}
+                                        />
+                                    </>
+                                );
+                            })()}
                             <div className="career-jd-modal__hero-overlay" />
                             <div className="career-jd-modal__hero-badges">
                                 <span className="career-job-dept-pill">{activeJdJob.department || "Open Role"}</span>
@@ -910,31 +999,31 @@ export default function Career() {
                                     </ul>
                                 </div>
                             )}
+                        </div>
 
-                            <div className="career-jd-modal__actions">
-                                <a
-                                    href={getWhatsAppApplyUrl(activeJdJob)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="career-action-btn--whatsapp-icon"
-                                    title="WhatsApp HR"
-                                    aria-label="WhatsApp HR"
-                                >
-                                    <FaWhatsapp size={20} />
-                                </a>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        const jobToApply = activeJdJob;
-                                        setActiveJdJob(null);
-                                        openApplyModal(jobToApply);
-                                    }}
-                                    className="career-action-btn career-action-btn--apply"
-                                >
-                                    <span>Apply Online</span>
-                                    <ArrowRight size={15} />
-                                </button>
-                            </div>
+                        <div className="career-jd-modal__actions">
+                            <a
+                                href={getWhatsAppApplyUrl(activeJdJob)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="career-action-btn--whatsapp-icon"
+                                title="WhatsApp HR"
+                                aria-label="WhatsApp HR"
+                            >
+                                <FaWhatsapp size={20} />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const jobToApply = activeJdJob;
+                                    setActiveJdJob(null);
+                                    openApplyModal(jobToApply);
+                                }}
+                                className="career-action-btn career-action-btn--apply"
+                            >
+                                <span>Apply Online</span>
+                                <ArrowRight size={15} />
+                            </button>
                         </div>
                     </div>
                 </div>

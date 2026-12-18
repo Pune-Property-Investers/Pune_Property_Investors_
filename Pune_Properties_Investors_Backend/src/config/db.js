@@ -484,6 +484,7 @@ async function initializeSchema() {
                 gender_criteria VARCHAR(255) NULL,
                 salary VARCHAR(150) NULL,
                 image TEXT NULL,
+                image_adjustment TEXT NULL,
                 experience VARCHAR(100),
                 type VARCHAR(50) DEFAULT 'Full Time',
                 status VARCHAR(50) DEFAULT 'Open',
@@ -493,6 +494,45 @@ async function initializeSchema() {
                 display_order INT DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `);
+
+        // 11b. Career Leads Table (CRM Integration & Career Applications)
+        await pool.execute(`
+            CREATE TABLE IF NOT EXISTS career_leads (
+                id VARCHAR(64) PRIMARY KEY,
+                full_name VARCHAR(255) NOT NULL,
+                mobile_number VARCHAR(32) NOT NULL,
+                email VARCHAR(255) NULL,
+                position_applied VARCHAR(255) NULL,
+                job_id VARCHAR(64) NULL,
+                preferred_location VARCHAR(255) NULL,
+                current_location VARCHAR(255) NULL,
+                total_experience VARCHAR(120) NULL,
+                current_company VARCHAR(255) NULL,
+                current_salary VARCHAR(120) NULL,
+                expected_salary VARCHAR(120) NULL,
+                notice_period VARCHAR(120) NULL,
+                qualification VARCHAR(255) NULL,
+                gender VARCHAR(50) NULL,
+                resume_path TEXT NULL,
+                resume_original_name VARCHAR(255) NULL,
+                message TEXT NULL,
+                source VARCHAR(120) NOT NULL DEFAULT 'Website Careers',
+                utm_source VARCHAR(150) NULL,
+                utm_medium VARCHAR(150) NULL,
+                utm_campaign VARCHAR(150) NULL,
+                utm_content VARCHAR(150) NULL,
+                status VARCHAR(50) NOT NULL DEFAULT 'New',
+                dedup_hash VARCHAR(64) NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                INDEX idx_cl_created (created_at),
+                INDEX idx_cl_updated (updated_at),
+                INDEX idx_cl_mobile (mobile_number),
+                INDEX idx_cl_email (email),
+                INDEX idx_cl_status (status),
+                INDEX idx_cl_dedup (dedup_hash, created_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
@@ -885,6 +925,7 @@ async function initializeSchema() {
             "ALTER TABLE jobs ADD COLUMN gender_criteria VARCHAR(255) NULL",
             "ALTER TABLE jobs ADD COLUMN salary VARCHAR(150) NULL",
             "ALTER TABLE jobs ADD COLUMN image TEXT NULL",
+            "ALTER TABLE jobs ADD COLUMN image_adjustment TEXT NULL",
             "ALTER TABLE jobs ADD COLUMN requirements TEXT NULL",
             "ALTER TABLE jobs ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
             "ALTER TABLE jobs ADD COLUMN display_order INT DEFAULT 0",
