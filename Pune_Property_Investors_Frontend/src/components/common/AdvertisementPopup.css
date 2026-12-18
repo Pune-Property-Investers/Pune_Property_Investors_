@@ -40,14 +40,14 @@
 
 .ad-shorts-popup__iframe {
     position: absolute;
-    top: 50%;
+    top: 47%;
     left: 50%;
-    width: 145%;
-    height: 145%;
+    width: 225%;
+    height: 225%;
     transform: translate(-50%, -50%);
     border: none;
     display: block;
-    pointer-events: none; /* Disables interaction with YouTube title overlay */
+    pointer-events: none; /* Disables interaction with YouTube title/UI overlays */
 }
 
 /* Minimal Floating Controls (Mute & Close) */
