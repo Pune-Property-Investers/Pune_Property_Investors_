@@ -1,0 +1,93 @@
+{
+  "info": {
+    "name": "PPI Partner Lead Integration API v1",
+    "_postman_id": "ppi-partner-api-v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://api.ppiinfra.com/api/v1/partner" },
+    { "key": "adminToken", "value": "" },
+    { "key": "partnerApiKey", "value": "ppi_live_REPLACE_ME" },
+    { "key": "partnerId", "value": "" },
+    { "key": "leadId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Admin — Register Partner",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"partner_name\": \"Sample Real Estate Portal\",\n  \"website_url\": \"https://partner.example.com\",\n  \"webhook_url\": \"https://partner.example.com/webhooks/ppi\",\n  \"auto_share_consent_leads\": true,\n  \"scopes\": [\"leads:read\", \"leads:write\", \"webhooks:read\", \"webhooks:write\"]\n}"
+        },
+        "url": "{{baseUrl}}/partners"
+      }
+    },
+    {
+      "name": "Admin — Rotate Partner Key",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": "{{baseUrl}}/partners/{{partnerId}}/rotate-key"
+      }
+    },
+    {
+      "name": "Partner — Submit Lead",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{partnerApiKey}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"external_id\": \"PARTNER-10001\",\n  \"name\": \"Rahul Sharma\",\n  \"phone\": \"+919876543210\",\n  \"email\": \"rahul@example.com\",\n  \"property_interest\": \"2 BHK\",\n  \"location\": \"Baner, Pune\",\n  \"message\": \"Interested in property details\",\n  \"consent\": true\n}"
+        },
+        "url": "{{baseUrl}}/leads"
+      }
+    },
+    {
+      "name": "Partner — Get Authorized Leads",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-API-Key", "value": "{{partnerApiKey}}" }],
+        "url": "{{baseUrl}}/leads?limit=50"
+      }
+    },
+    {
+      "name": "Partner — Test Webhook",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-API-Key", "value": "{{partnerApiKey}}" }],
+        "url": "{{baseUrl}}/webhooks/test"
+      }
+    },
+    {
+      "name": "Partner — Webhook Events",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-API-Key", "value": "{{partnerApiKey}}" }],
+        "url": "{{baseUrl}}/webhook-events?limit=50"
+      }
+    },
+    {
+      "name": "Partner — API Usage",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "X-API-Key", "value": "{{partnerApiKey}}" }],
+        "url": "{{baseUrl}}/usage"
+      }
+    }
+  ]
+}
