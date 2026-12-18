@@ -489,9 +489,45 @@
 .pune-project-stage__poster-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, 0.38);
-    display: grid;
-    place-items: center;
+    background: rgba(0, 0, 0, 0.42);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 16px;
+    text-align: center;
+}
+
+.pune-project-stage__loading-cover {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.88));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 20px;
+    text-align: center;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.pune-project-stage__loading-name {
+    font-family: var(--font-serif), "Playfair Display", Georgia, serif;
+    font-size: clamp(1.25rem, 2.6vw, 2rem);
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+
+.pune-project-stage__loading-loc {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #facc15;
+    letter-spacing: 0.03em;
 }
 
 .pune-project-stage__poster-play {

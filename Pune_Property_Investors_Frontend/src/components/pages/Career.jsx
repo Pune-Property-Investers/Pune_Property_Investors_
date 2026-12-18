@@ -61,9 +61,7 @@ const CAREERS_EMAIL = "hr@punepropertyinvestors.com";
 
 const CAREER_STATS = [
     { target: 9, suffix: "+", label: "Immediate Openings", sub: "Kharadi, Dighi & Katraj" },
-    { prefix: "₹", target: 50, suffix: "K+", label: "Avg. Monthly Earning", sub: "Fixed CTC + High Incentives" },
-    { target: 6, suffix: " Months", label: "Appraisal Cycle", sub: "Fast-Track Leadership" },
-    { target: 100, suffix: "%", label: "Direct Builder Mandates", sub: "Godrej, Lodha & Panchshil" },
+    { target: 200, suffix: "+", label: "Team Size", sub: "Growing Across Pune" },
 ];
 
 function AnimatedStatNumber({ target, prefix = "", suffix = "", started }) {
@@ -487,40 +485,6 @@ export default function Career() {
                 </section>
 
                 <div className="container career-body-wrap">
-                    {/* 2. WHY BUILD WITH PPI */}
-                    <section className="career-why-block">
-                        <div className="career-section-header">
-                            <span className="career-section-tag">WHY PUNE PROPERTY INVESTORS</span>
-                            <h2 className="career-section-heading">
-                                A Culture Built for <em>High Achievers.</em>
-                            </h2>
-                            <p className="career-section-sub">
-                                We combine institutional training, builder partnerships, high commission slabs, and modern corporate work environments across Pune.
-                            </p>
-                        </div>
-
-                        <div className="career-perks-grid">
-                            {PERKS.map((perk) => {
-                                const IconComponent = perk.icon;
-                                return (
-                                    <div key={perk.title} className="career-perk-card">
-                                        <div className="career-perk-card__top">
-                                            <div className="career-perk-icon-box">
-                                                <IconComponent size={22} />
-                                            </div>
-                                            <span className="career-perk-badge">{perk.badge}</span>
-                                        </div>
-                                        <div className="career-perk-card__body">
-                                            <h3 className="career-perk-title">{perk.title}</h3>
-                                            <p className="career-perk-desc">{perk.description}</p>
-                                            <span className="career-perk-short">{perk.shortDesc}</span>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </section>
-
                     {/* 3. LIFE & CULTURE AT PPI */}
                     <section className="career-culture-block">
                         <div className="career-culture__grid">

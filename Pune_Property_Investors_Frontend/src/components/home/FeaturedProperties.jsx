@@ -408,10 +408,17 @@ export function FeaturedPropertyCard({
     onWhatsApp,
     disableLink = false,
 }) {
-    if (!project) return null;
-    const rawVideoUrl = project.youtubeUrl || project.videoUrl || "";
-    const resolvedYtId = extractYtId(rawVideoUrl, project.youtubeId);
+    const [videoLoaded, setVideoLoaded] = useState(false);
+    const rawVideoUrl = project?.youtubeUrl || project?.videoUrl || "";
+    const resolvedYtId = extractYtId(rawVideoUrl, project?.youtubeId);
     const directVideoUrl = !resolvedYtId ? normalizeFeaturedMediaUrl(rawVideoUrl) : "";
+
+    useEffect(() => {
+        setVideoLoaded(false);
+    }, [project?.id, resolvedYtId, directVideoUrl, isPlaying, isCurrent]);
+
+    if (!project) return null;
+    const displayPropertyName = project.name || project.title || "Featured Property";
     const galleryImages =
         Array.isArray(project.siteImages) && project.siteImages.length > 0
             ? project.siteImages
@@ -435,40 +442,64 @@ export function FeaturedPropertyCard({
 
                     <div className="pune-project-stage__video-frame">
                         {isCurrent && isPlaying && resolvedYtId ? (
-                            <iframe
-                                src={`https://www.youtube-nocookie.com/embed/${resolvedYtId}?autoplay=1&mute=${isMuted ? 1 : 0}&loop=1&playlist=${resolvedYtId}&controls=1&modestbranding=1&rel=0&playsinline=1${project.startSeconds ? `&start=${project.startSeconds}` : ""}`}
-                                title={project.name}
-                                className="pune-project-stage__iframe"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                                loading="lazy"
-                            />
+                            <>
+                                <iframe
+                                    src={`https://www.youtube-nocookie.com/embed/${resolvedYtId}?autoplay=1&mute=${isMuted ? 1 : 0}&loop=1&playlist=${resolvedYtId}&controls=1&modestbranding=1&rel=0&playsinline=1${project.startSeconds ? `&start=${project.startSeconds}` : ""}`}
+                                    title={displayPropertyName}
+                                    className="pune-project-stage__iframe"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                    allowFullScreen
+                                    loading="lazy"
+                                    onLoad={() => setVideoLoaded(true)}
+                                />
+                                {!videoLoaded && (
+                                    <div className="pune-project-stage__loading-cover" aria-hidden="true">
+                                        <span className="pune-project-stage__loading-name">{displayPropertyName}</span>
+                                        {project.location && (
+                                            <span className="pune-project-stage__loading-loc">{project.location}</span>
+                                        )}
+                                    </div>
+                                )}
+                            </>
                         ) : isCurrent && isPlaying && directVideoUrl ? (
-                            <video
-                                key={directVideoUrl}
-                                src={directVideoUrl}
-                                autoPlay
-                                muted={isMuted}
-                                loop
-                                playsInline
-                                preload="metadata"
-                                className="pune-project-stage__iframe"
-                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            />
+                            <>
+                                <video
+                                    key={directVideoUrl}
+                                    src={directVideoUrl}
+                                    autoPlay
+                                    muted={isMuted}
+                                    loop
+                                    playsInline
+                                    preload="metadata"
+                                    onLoadedData={() => setVideoLoaded(true)}
+                                    onCanPlay={() => setVideoLoaded(true)}
+                                    className="pune-project-stage__iframe"
+                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                />
+                                {!videoLoaded && (
+                                    <div className="pune-project-stage__loading-cover" aria-hidden="true">
+                                        <span className="pune-project-stage__loading-name">{displayPropertyName}</span>
+                                        {project.location && (
+                                            <span className="pune-project-stage__loading-loc">{project.location}</span>
+                                        )}
+                                    </div>
+                                )}
+                            </>
                         ) : (
                             <button
                                 type="button"
                                 className="pune-project-stage__poster"
                                 onClick={onPlay}
-                                aria-label={`Play walkthrough for ${project.name}`}
+                                aria-label={`Play walkthrough for ${displayPropertyName}`}
                             >
                                 <img
                                     src={normalizeFeaturedMediaUrl(project.thumbnail || project.thumbnailUrl) || "/images/mantra-magnus-shorts-thumb.jpg"}
-                                    alt={project.name}
+                                    alt={displayPropertyName}
                                     className="pune-project-stage__poster-img"
                                     loading="lazy"
                                 />
                                 <div className="pune-project-stage__poster-overlay">
+                                    <span className="pune-project-stage__loading-name">{displayPropertyName}</span>
                                     <div className="pune-project-stage__poster-play">
                                         <Play size={28} fill="#ffffff" color="#ffffff" />
                                     </div>
@@ -581,87 +612,87 @@ export function FeaturedPropertyCard({
                                         <span className="pune-action-details-arrow">→</span>
                                     </span>
                                 ) : (
-                                        <Link
-                                            href={`/properties?project=${encodeURIComponent(project.name || project.title || "")}`}
-                                            className="pune-action-details-link"
-                                        >
-                                            <span>View Details</span>
-                                            <span className="pune-action-details-arrow">→</span>
-                                        </Link>
+                                    <Link
+                                        href={`/properties?project=${encodeURIComponent(project.name || project.title || "")}`}
+                                        className="pune-action-details-link"
+                                    >
+                                        <span>View Details</span>
+                                        <span className="pune-action-details-arrow">→</span>
+                                    </Link>
                                 )}
-                                    </div>
-                        </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-            );
+        </div>
+    );
 }
 
-            export default function FeaturedProperties({previewData}) {
+export default function FeaturedProperties({ previewData }) {
     const [fetchedProperties, setFetchedProperties] = useState([]);
-            const [isLoading, setIsLoading] = useState(true);
-            const [loadError, setLoadError] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
 
     useEffect(() => {
-                let isMounted = true;
+        let isMounted = true;
         const loadProperties = async () => {
             try {
                 setIsLoading(true);
-            setLoadError(null);
-            const res = await featuredPropertyService.list();
-            const list = Array.isArray(res) ? res : res?.data;
-            if (isMounted) {
-                setFetchedProperties(Array.isArray(list) ? list : []);
+                setLoadError(null);
+                const res = await featuredPropertyService.list();
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted) {
+                    setFetchedProperties(Array.isArray(list) ? list : []);
                 }
             } catch (err) {
                 console.error("Failed to load featured properties from DB:", err);
-            if (isMounted) {
-                setLoadError(err?.message || "Failed to load featured properties");
+                if (isMounted) {
+                    setLoadError(err?.message || "Failed to load featured properties");
                 }
             } finally {
                 if (isMounted) {
-                setIsLoading(false);
+                    setIsLoading(false);
                 }
             }
         };
-            loadProperties();
+        loadProperties();
         return () => {
-                isMounted = false;
+            isMounted = false;
         };
     }, []);
 
-            const activeProjects =
+    const activeProjects =
         fetchedProperties.length > 0
             ? fetchedProperties
             : Array.isArray(previewData?.items) && previewData.items.length > 0
-            ? previewData.items
-            : [];
-            const showAllStacked = Boolean(previewData?.showAllStacked);
-            const [activeIndex, setActiveIndex] = useState(0);
-            const [isMuted, setIsMuted] = useState(true);
-            const [playingProjectId, setPlayingProjectId] = useState(null);
-            const [isFullSize, setIsFullSize] = useState(true);
-            const [likedProjects, setLikedProjects] = useState({ });
-            const [touchStartX, setTouchStartX] = useState(0);
-            const [touchEndX, setTouchEndX] = useState(0);
-            const [isDragging, setIsDragging] = useState(false);
-            const stageContainerRef = useRef(null);
+                ? previewData.items
+                : [];
+    const showAllStacked = Boolean(previewData?.showAllStacked);
+    const [activeIndex, setActiveIndex] = useState(0);
+    const [isMuted, setIsMuted] = useState(true);
+    const [playingProjectId, setPlayingProjectId] = useState(null);
+    const [isFullSize, setIsFullSize] = useState(true);
+    const [likedProjects, setLikedProjects] = useState({});
+    const [touchStartX, setTouchStartX] = useState(0);
+    const [touchEndX, setTouchEndX] = useState(0);
+    const [isDragging, setIsDragging] = useState(false);
+    const stageContainerRef = useRef(null);
 
-            const totalSlides = activeProjects.length;
+    const totalSlides = activeProjects.length;
 
     // Safety guard if slide count changes
     useEffect(() => {
         if (totalSlides > 0 && activeIndex >= totalSlides) {
-                setActiveIndex(0);
+            setActiveIndex(0);
         }
     }, [totalSlides, activeIndex]);
 
     // Autoplay the active project video immediately on load and when switching slides
     useEffect(() => {
-            const currentProj = activeProjects[activeIndex];
-            if (currentProj?.id !== undefined) {
-                setPlayingProjectId(currentProj.id);
+        const currentProj = activeProjects[activeIndex];
+        if (currentProj?.id !== undefined) {
+            setPlayingProjectId(currentProj.id);
         }
     }, [activeIndex, activeProjects]);
 
@@ -676,42 +707,42 @@ export function FeaturedPropertyCard({
     };
 
     const toggleSound = () => {
-                setIsMuted((prev) => !prev);
+        setIsMuted((prev) => !prev);
     };
 
     const toggleFullscreen = () => {
         if (!stageContainerRef.current) return;
-            if (!document.fullscreenElement) {
-                stageContainerRef.current.requestFullscreen().catch(() => { });
+        if (!document.fullscreenElement) {
+            stageContainerRef.current.requestFullscreen().catch(() => { });
         } else {
-                document.exitFullscreen().catch(() => { });
+            document.exitFullscreen().catch(() => { });
         }
     };
 
     const toggleLike = (projectId) => {
-                setLikedProjects((prev) => ({ ...prev, [projectId]: !prev[projectId] }));
+        setLikedProjects((prev) => ({ ...prev, [projectId]: !prev[projectId] }));
     };
 
     const handleShare = (project, e) => {
-                e.stopPropagation();
-            if (typeof navigator !== "undefined" && navigator.share) {
-                navigator.share({
-                    title: project.name,
-                    text: `${project.title} - Pune Property Investor`,
-                    url: window.location.href,
-                }).catch(() => { });
+        e.stopPropagation();
+        if (typeof navigator !== "undefined" && navigator.share) {
+            navigator.share({
+                title: project.name,
+                text: `${project.title} - Pune Property Investor`,
+                url: window.location.href,
+            }).catch(() => { });
         } else if (typeof navigator !== "undefined" && navigator.clipboard) {
-                navigator.clipboard.writeText(window.location.href);
+            navigator.clipboard.writeText(window.location.href);
             alert("Property link copied to clipboard!");
         }
     };
 
     const handleWhatsApp = (project, e) => {
-                e.stopPropagation();
-            const waDigits = String(project.whatsappNumber || WHATSAPP_NUMBER).replace(/[^0-9]/g, "") || WHATSAPP_NUMBER;
-            const msg = `Hello Pune Property Investor, I am interested in ${project.name} (${project.location}) starting at ${project.price}. Please share project details, brochure, and sample flat visit appointment.`;
-            const url = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
-            window.open(url, "_blank", "noopener,noreferrer");
+        e.stopPropagation();
+        const waDigits = String(project.whatsappNumber || WHATSAPP_NUMBER).replace(/[^0-9]/g, "") || WHATSAPP_NUMBER;
+        const msg = `Hello Pune Property Investor, I am interested in ${project.name} (${project.location}) starting at ${project.price}. Please share project details, brochure, and sample flat visit appointment.`;
+        const url = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     // Keyboard Arrow Left/Right controls
@@ -720,59 +751,59 @@ export function FeaturedPropertyCard({
             if (e.key === "ArrowLeft") handlePrevProject(e);
             else if (e.key === "ArrowRight") handleNextProject(e);
         };
-            window.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [totalSlides]);
 
     // Trackpad horizontal swipe
     useEffect(() => {
         const wrapper = stageContainerRef.current;
-            if (!wrapper) return;
-            let lastWheelTime = 0;
+        if (!wrapper) return;
+        let lastWheelTime = 0;
         const handleWheel = (e) => {
             if (Math.abs(e.deltaX) > 35 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
                 const now = Date.now();
                 if (now - lastWheelTime > 400) {
-                lastWheelTime = now;
+                    lastWheelTime = now;
                     if (e.deltaX > 0) handleNextProject();
-            else handlePrevProject();
+                    else handlePrevProject();
                 }
             }
         };
-            wrapper.addEventListener("wheel", handleWheel, {passive: true });
+        wrapper.addEventListener("wheel", handleWheel, { passive: true });
         return () => wrapper.removeEventListener("wheel", handleWheel);
     }, [totalSlides]);
 
     // Touch Swipe Handlers for mobile & tablet
     const handleTouchStart = (e) => {
-                setTouchStartX(e.targetTouches[0].clientX);
+        setTouchStartX(e.targetTouches[0].clientX);
     };
 
     const handleTouchMove = (e) => {
-                setTouchEndX(e.targetTouches[0].clientX);
+        setTouchEndX(e.targetTouches[0].clientX);
     };
 
     const handleTouchEnd = () => {
         if (!touchStartX || !touchEndX) return;
-            const diff = touchStartX - touchEndX;
+        const diff = touchStartX - touchEndX;
         if (diff > 45) {
-                handleNextProject();
+            handleNextProject();
         } else if (diff < -45) {
-                handlePrevProject();
+            handlePrevProject();
         }
-            setTouchStartX(0);
-            setTouchEndX(0);
+        setTouchStartX(0);
+        setTouchEndX(0);
     };
 
     // Robust Window-Level Mouse Drag for laptop / desktop
     const handleMouseDown = (e) => {
         // Skip drag if user is clicking on interactive elements
         if (e.target.closest("button, a, input, select, textarea, iframe, .pune-gallery-card")) return;
-            setIsDragging(true);
-            const startX = e.clientX;
+        setIsDragging(true);
+        const startX = e.clientX;
 
         const onMouseUp = (upEvent) => {
-                window.removeEventListener("mouseup", onMouseUp);
+            window.removeEventListener("mouseup", onMouseUp);
             setIsDragging(false);
             const diff = startX - upEvent.clientX;
             if (diff > 45) {
@@ -782,10 +813,10 @@ export function FeaturedPropertyCard({
             }
         };
 
-            window.addEventListener("mouseup", onMouseUp);
+        window.addEventListener("mouseup", onMouseUp);
     };
 
-            if (totalSlides === 0) {
+    if (totalSlides === 0) {
         return (
             <section className="pune-projects-showcase-section" id="featured-properties" aria-label="Projects in Pune Showcase">
                 <div className="pune-projects-showcase-container">
@@ -806,105 +837,105 @@ export function FeaturedPropertyCard({
                     </div>
                 </div>
             </section>
-            );
+        );
     }
 
-            return (
-            <section
-                className="pune-projects-showcase-section"
-                id="featured-properties"
-                aria-label="Projects in Pune Showcase"
-            >
-                <div className="pune-projects-showcase-container">
-                    {/* Section Header (Curated Asset Classes Style) */}
-                    <HomeSectionHeader
-                        eyebrow={previewData?.eyebrow || "CURATED ASSET CLASSES"}
-                        heading={previewData?.heading || "Properties in Pune"}
-                        subtitle={
-                            previewData?.subtitle ||
-                            "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."
-                        }
-                    />
+    return (
+        <section
+            className="pune-projects-showcase-section"
+            id="featured-properties"
+            aria-label="Projects in Pune Showcase"
+        >
+            <div className="pune-projects-showcase-container">
+                {/* Section Header (Curated Asset Classes Style) */}
+                <HomeSectionHeader
+                    eyebrow={previewData?.eyebrow || "CURATED ASSET CLASSES"}
+                    heading={previewData?.heading || "Properties in Pune"}
+                    subtitle={
+                        previewData?.subtitle ||
+                        "From high-rise riverfront apartments to private gated villas and high-yield commercial spaces across Pune."
+                    }
+                />
 
-                    {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
-                    <div
-                        className="pune-projects-slider-wrapper"
-                        ref={stageContainerRef}
-                        onTouchStart={handleTouchStart}
-                        onTouchMove={handleTouchMove}
-                        onTouchEnd={handleTouchEnd}
-                        onMouseDown={handleMouseDown}
-                    >
-                        {/* Floating Side Navigation Arrows for Desktop */}
-                        {!showAllStacked && totalSlides > 1 && (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={handlePrevProject}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                    className="pune-slider-floating-arrow pune-slider-floating-arrow--prev"
-                                    aria-label="Previous project"
-                                    title="Previous project (Left arrow)"
-                                >
-                                    <ChevronLeft size={24} strokeWidth={2.4} />
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleNextProject}
-                                    onMouseDown={(e) => e.stopPropagation()}
-                                    className="pune-slider-floating-arrow pune-slider-floating-arrow--next"
-                                    aria-label="Next project"
-                                    title="Next project (Right arrow)"
-                                >
-                                    <ChevronRight size={24} strokeWidth={2.4} />
-                                </button>
-                            </>
-                        )}
-
-                        <div
-                            className="pune-projects-slider-track"
-                            style={
-                                showAllStacked
-                                    ? { display: "flex", flexDirection: "column", gap: 28, transform: "none" }
-                                    : { transform: `translateX(-${activeIndex * 100}%)` }
-                            }
-                        >
-                            {activeProjects.map((project, pIdx) => (
-                                <FeaturedPropertyCard
-                                    key={project.id}
-                                    project={project}
-                                    pIdx={pIdx}
-                                    totalSlides={totalSlides}
-                                    isCurrent={showAllStacked ? true : pIdx === activeIndex}
-                                    isPlaying={playingProjectId === project.id}
-                                    isMuted={isMuted}
-                                    isFullSize={isFullSize}
-                                    onPlay={() => setPlayingProjectId(project.id)}
-                                    onToggleSound={toggleSound}
-                                    onPrevProject={handlePrevProject}
-                                    onNextProject={handleNextProject}
-                                    onWhatsApp={handleWhatsApp}
-                                />
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Bottom Pagination Dots (Active Gold Pill + Grey Dots for the 6 projects) */}
-                    {!showAllStacked && (
-                        <div className="pune-showcase-pagination" aria-label="Slide indicators">
-                            {activeProjects.map((_, idx) => (
-                                <button
-                                    key={idx}
-                                    type="button"
-                                    onClick={() => setActiveIndex(idx)}
-                                    className={`pune-showcase-dot ${idx === activeIndex ? "pune-showcase-dot--active" : ""
-                                        }`}
-                                    aria-label={`Jump to slide ${idx + 1}`}
-                                />
-                            ))}
-                        </div>
+                {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
+                <div
+                    className="pune-projects-slider-wrapper"
+                    ref={stageContainerRef}
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                    onMouseDown={handleMouseDown}
+                >
+                    {/* Floating Side Navigation Arrows for Desktop */}
+                    {!showAllStacked && totalSlides > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={handlePrevProject}
+                                onMouseDown={(e) => e.stopPropagation()}
+                                className="pune-slider-floating-arrow pune-slider-floating-arrow--prev"
+                                aria-label="Previous project"
+                                title="Previous project (Left arrow)"
+                            >
+                                <ChevronLeft size={24} strokeWidth={2.4} />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleNextProject}
+                                onMouseDown={(e) => e.stopPropagation()}
+                                className="pune-slider-floating-arrow pune-slider-floating-arrow--next"
+                                aria-label="Next project"
+                                title="Next project (Right arrow)"
+                            >
+                                <ChevronRight size={24} strokeWidth={2.4} />
+                            </button>
+                        </>
                     )}
+
+                    <div
+                        className="pune-projects-slider-track"
+                        style={
+                            showAllStacked
+                                ? { display: "flex", flexDirection: "column", gap: 28, transform: "none" }
+                                : { transform: `translateX(-${activeIndex * 100}%)` }
+                        }
+                    >
+                        {activeProjects.map((project, pIdx) => (
+                            <FeaturedPropertyCard
+                                key={project.id}
+                                project={project}
+                                pIdx={pIdx}
+                                totalSlides={totalSlides}
+                                isCurrent={showAllStacked ? true : pIdx === activeIndex}
+                                isPlaying={playingProjectId === project.id}
+                                isMuted={isMuted}
+                                isFullSize={isFullSize}
+                                onPlay={() => setPlayingProjectId(project.id)}
+                                onToggleSound={toggleSound}
+                                onPrevProject={handlePrevProject}
+                                onNextProject={handleNextProject}
+                                onWhatsApp={handleWhatsApp}
+                            />
+                        ))}
+                    </div>
                 </div>
-            </section>
-            );
+
+                {/* Bottom Pagination Dots (Active Gold Pill + Grey Dots for the 6 projects) */}
+                {!showAllStacked && (
+                    <div className="pune-showcase-pagination" aria-label="Slide indicators">
+                        {activeProjects.map((_, idx) => (
+                            <button
+                                key={idx}
+                                type="button"
+                                onClick={() => setActiveIndex(idx)}
+                                className={`pune-showcase-dot ${idx === activeIndex ? "pune-showcase-dot--active" : ""
+                                    }`}
+                                aria-label={`Jump to slide ${idx + 1}`}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
 }
