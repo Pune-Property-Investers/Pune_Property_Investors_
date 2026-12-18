@@ -58,7 +58,9 @@ const PRIVATE_CACHE_PREFIXES = [
     "/api/dashboard",
     "/api/uploads",
     "/api/floor-plans/enquiries",
-    "/api/careers/applications"
+    "/api/careers/applications",
+    "/api/crm",
+    "/api/v1/partner"
 ];
 
 app.use("/api", (req, res, next) => {

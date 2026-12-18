@@ -25,6 +25,8 @@ import articleRoutes from "./articleRoutes.js";
 import careerRoutes from "./careerRoutes.js";
 import contentRoutes from "./contentRoutes.js";
 import uploadRoutes from "./uploadRoutes.js";
+import crmRoutes from "./crmRoutes.js";
+import partnerRoutes from "./partnerRoutes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
@@ -78,6 +80,8 @@ apiRouter.use("/news", articleRoutes);
 apiRouter.use("/careers", careerRoutes);
 apiRouter.use("/content", contentRoutes);
 apiRouter.use("/uploads", uploadRoutes);
+apiRouter.use("/crm", crmRoutes);
+apiRouter.use("/v1/partner", partnerRoutes);
 
 apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
     try {

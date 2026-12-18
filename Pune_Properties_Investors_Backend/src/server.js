@@ -1,6 +1,7 @@
 import { logEnvStatus } from "./config/env.js";
 import app from "./app.js";
 import { connectDB, closeDB, isDBConnected } from "./config/db.js";
+import { PartnerWebhookService } from "./services/partnerWebhookService.js";
 
 const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
@@ -25,6 +26,19 @@ const startServer = () => {
     logEnvStatus();
     // Begin MySQL connection immediately so incoming requests await connectPromise if still connecting
     initDatabaseWithRetry().catch(() => {});
+
+    // Non-overlapping webhook retry sweep (60s cadence, DB-leased for safety on Hostinger)
+    const scheduleWebhookSweep = () => {
+        setTimeout(async () => {
+            if (!isShuttingDown && isDBConnected()) {
+                await PartnerWebhookService.processDueDeliveries({ batchSize: 10 }).catch(() => {});
+            }
+            if (!isShuttingDown) {
+                scheduleWebhookSweep();
+            }
+        }, 60000).unref();
+    };
+    scheduleWebhookSweep();
 
     const onListening = () => {
         console.log(

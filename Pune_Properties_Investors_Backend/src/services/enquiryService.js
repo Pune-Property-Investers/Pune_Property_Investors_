@@ -1,4 +1,6 @@
 import { EnquiryRepository } from "../repositories/enquiryRepository.js";
+import { CrmSyncService } from "./crmSyncService.js";
+import { PartnerWebhookService } from "./partnerWebhookService.js";
 
 /**
  * Enquiry Service (Business Logic Layer)
@@ -31,6 +33,8 @@ export const EnquiryService = {
 
         const created = await EnquiryRepository.create(enrichedLead);
         console.log(`🔔 New Lead Received [${created?.type || "Lead"}] from ${created?.name} (${created?.phone})`);
+        CrmSyncService.pushLeadAsync(created, { source: "Website Direct", sourceForm: enquiryDTO.sourceForm });
+        PartnerWebhookService.enqueueForEligiblePartners(created, "lead.created").catch(() => {});
         return created;
     },
 
