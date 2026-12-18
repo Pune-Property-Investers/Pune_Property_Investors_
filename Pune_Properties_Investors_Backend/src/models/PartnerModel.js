@@ -1,6 +1,5 @@
 import crypto from "crypto";
-import * as db from "../config/db.js";
-const { query } = db;
+import { connectDB, query } from "../config/db.js";
 import {
     generateApiKey,
     generateWebhookSecret,
@@ -47,7 +46,7 @@ function formatPartner(row, keys = []) {
 
 export const PartnerModel = {
     async createPartner({ partnerName, websiteUrl, webhookUrl, webhookSecret, autoShareConsentLeads, scopes, expiresAt }) {
-        const pool = typeof db.connectDB === "function" ? await db.connectDB() : null;
+        const pool = await connectDB();
         const partnerId = `ptr_${crypto.randomBytes(8).toString("hex")}`;
         const keyId = `key_${crypto.randomBytes(8).toString("hex")}`;
         const { plaintext: apiKey, keyPrefix, keyHash } = generateApiKey();
@@ -151,7 +150,7 @@ export const PartnerModel = {
 
         const keyId = `key_${crypto.randomBytes(8).toString("hex")}`;
         const { plaintext: apiKey, keyPrefix, keyHash } = generateApiKey();
-        const pool = typeof db.connectDB === "function" ? await db.connectDB() : null;
+        const pool = await connectDB();
 
         if (pool) {
             const conn = await pool.getConnection();

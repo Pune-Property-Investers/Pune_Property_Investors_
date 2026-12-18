@@ -1,6 +1,5 @@
 import crypto from "crypto";
-import * as db from "../config/db.js";
-const { query } = db;
+import { connectDB, query } from "../config/db.js";
 
 /**
  * Privacy-filtered lead projection for external partners.
@@ -60,7 +59,7 @@ export const PartnerLeadModel = {
         }
 
         const leadId = `${Date.now()}${crypto.randomInt(100, 999)}`;
-        const pool = typeof db.connectDB === "function" ? await db.connectDB() : null;
+        const pool = await connectDB();
         const now = new Date();
 
         const insertEnquirySql = `
