@@ -373,6 +373,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
     const [isFavorite, setIsFavorite] = useState(false);
     const [shareToast, setShareToast] = useState(false);
     const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+    const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
     const [heroSlideIndex, setHeroSlideIndex] = useState(0);
     const [isHeroInstant, setIsHeroInstant] = useState(false);
     const [isHeroPaused, setIsHeroPaused] = useState(false);
@@ -479,7 +480,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
     // Lock body scroll and handle Escape key for modals
     useEffect(() => {
-        if (isEnquiryModalOpen || isGalleryModalOpen) {
+        if (isEnquiryModalOpen || isGalleryModalOpen || isAboutModalOpen) {
             const prevOverflow = document.body.style.overflow;
             document.body.style.overflow = "hidden";
 
@@ -487,6 +488,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                 if (e.key === "Escape") {
                     setIsEnquiryModalOpen(false);
                     setIsGalleryModalOpen(false);
+                    setIsAboutModalOpen(false);
                 }
             };
             window.addEventListener("keydown", handleKeyDown);
@@ -496,7 +498,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                 window.removeEventListener("keydown", handleKeyDown);
             };
         }
-    }, [isEnquiryModalOpen, isGalleryModalOpen]);
+    }, [isEnquiryModalOpen, isGalleryModalOpen, isAboutModalOpen]);
 
     const videoId =
         extractYouTubeVideoId(property?.videoUrl) ||
@@ -867,10 +869,21 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                 </div>
                             </div>
                             {property.description && (
-                                <div className="property-details__description-body">
+                                <div className="property-details__description-body property-details__description-body--clamped">
                                     <p>{property.description}</p>
                                 </div>
                             )}
+
+                            <div className="property-details__see-more-row">
+                                <button
+                                    type="button"
+                                    className="property-details__see-more-btn"
+                                    onClick={() => setIsAboutModalOpen(true)}
+                                >
+                                    <span>See More Property Details</span>
+                                    <ArrowRight size={15} />
+                                </button>
+                            </div>
 
                             {/* Video Frame Container with curved sides and continuous autoplay */}
                             <div className="property-details__video-frame-container">
@@ -913,6 +926,29 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
                             {/* 3. Location & Google Map with Connectivity */}
                             <PropertyMap property={property} />
+
+                            {/* 4. Frequently Asked Questions (when configured in Admin) */}
+                            {Array.isArray(property.popupFaqs) &&
+                                property.popupFaqs.some((f) => f?.question && f?.answer) && (
+                                    <section className="property-details__section" id="property-faqs">
+                                        <div className="property-details__section-heading">
+                                            <div>
+                                                <span className="property-details__eyebrow">PROPERTY Q&amp;AS</span>
+                                                <h2>Frequently Asked Questions</h2>
+                                            </div>
+                                        </div>
+                                        <div className="vtp-about-modal__faq-list">
+                                            {property.popupFaqs
+                                                .filter((f) => f?.question && f?.answer)
+                                                .map((faq, idx) => (
+                                                    <article key={idx} className="vtp-about-modal__faq-item">
+                                                        <h4>Q{idx + 1}. {faq.question}</h4>
+                                                        <p>{faq.answer}</p>
+                                                    </article>
+                                                ))}
+                                        </div>
+                                    </section>
+                                )}
 
                             {/* 4. Similar Projects Section */}
                             <section id="similar-properties" className="vtp-section-anchor">
@@ -983,6 +1019,325 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                             <X size={22} />
                         </button>
                         <PropertyGallery images={uniqueImages} title={title} />
+                    </div>
+                </div>
+            )}
+
+            {/* ABOUT THIS PROPERTY — FULL DETAILS POPUP MODAL */}
+            {isAboutModalOpen && (
+                <div
+                    className="vtp-about-modal-backdrop"
+                    onClick={() => setIsAboutModalOpen(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`${displayPropertyName} Full Property Details`}
+                >
+                    <div
+                        className="vtp-about-modal"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="vtp-about-modal__header">
+                            <div>
+                                <span className="property-details__eyebrow">COMPLETE PROPERTY DETAILS</span>
+                                <h2 className="vtp-about-modal__title">{displayPropertyName}</h2>
+                                <p className="vtp-about-modal__sub">
+                                    {developerName ? `${developerName} • ` : ""}
+                                    {location || `${property.locality || "Pune"}, ${property.city || "Pune"}`}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                className="vtp-about-modal__close"
+                                onClick={() => setIsAboutModalOpen(false)}
+                                aria-label="Close property details popup"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="vtp-about-modal__body">
+                            {/* 1. Property Description */}
+                            {(property.aboutPopupDetails || property.description) && (
+                                <section className="vtp-about-modal__section">
+                                    <h3>Property Description — {displayPropertyName}</h3>
+                                    <p className="vtp-about-modal__desc">
+                                        {property.aboutPopupDetails || property.description}
+                                    </p>
+                                </section>
+                            )}
+
+                            {/* 2. Features & Amenities */}
+                            {((Array.isArray(property.amenities) && property.amenities.length > 0) ||
+                                (property.popupHighlights && String(property.popupHighlights).trim())) && (
+                                <section className="vtp-about-modal__section">
+                                    <h3>Features &amp; Amenities</h3>
+                                    {Array.isArray(property.amenities) && property.amenities.length > 0 && (
+                                        <div className="vtp-about-modal__amenities-wrap">
+                                            {property.amenities.map((am, idx) => {
+                                                const label = typeof am === "string" ? am : am?.name || am?.title || "";
+                                                if (!label) return null;
+                                                return (
+                                                    <span key={idx} className="vtp-about-modal__amenity-pill">
+                                                        {label}
+                                                    </span>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                    {property.popupHighlights && String(property.popupHighlights).trim() && (
+                                        <ul className="vtp-about-modal__highlights" style={{ marginTop: 12 }}>
+                                            {String(property.popupHighlights)
+                                                .split(/\r?\n|•/)
+                                                .map((line) => line.trim())
+                                                .filter(Boolean)
+                                                .map((line, i) => (
+                                                    <li key={i}>
+                                                        <CheckCircle2 size={15} className="vtp-about-modal__check" />
+                                                        <span>{line}</span>
+                                                    </li>
+                                                ))}
+                                        </ul>
+                                    )}
+                                </section>
+                            )}
+
+                            {/* 3. Tabular BHK, Price & Carpet Specifications */}
+                            {(() => {
+                                const plans = getFloorPlansData(property) || [];
+                                const tableRows =
+                                    plans.length > 0
+                                        ? plans.map((fp, idx) => ({
+                                              id: fp.id || idx,
+                                              bhk: fp.bhkCategory || fp.bhk || "—",
+                                              name: fp.name || fp.label || "Standard Layout",
+                                              carpet: fp.carpetArea ? `${fp.carpetArea} sq.ft.` : "—",
+                                              superArea: fp.superArea ? `${fp.superArea} sq.ft.` : "—",
+                                              price: fp.price || priceClean || "On Request",
+                                              facing: fp.facing || fp.tag || "—",
+                                          }))
+                                        : [
+                                              {
+                                                  id: "summary",
+                                                  bhk: property.popupBhkDetails || property.configuration || bhkBadge,
+                                                  name: property.propertyType || "Residential",
+                                                  carpet: carpetAreaText || "On Request",
+                                                  superArea: "—",
+                                                  price: property.popupPriceDetails || property.priceLabel || priceClean,
+                                                  facing: property.facing || "—",
+                                              },
+                                          ];
+
+                                return (
+                                    <section className="vtp-about-modal__section">
+                                        <h3>BHK, Price &amp; Carpet Area Specifications</h3>
+                                        <div className="vtp-about-modal__table-wrap">
+                                            <table className="vtp-about-modal__table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Configuration</th>
+                                                        <th>Unit / Plan</th>
+                                                        <th>Carpet Area</th>
+                                                        <th>Super Area</th>
+                                                        <th>Price</th>
+                                                        <th>Facing / Note</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {tableRows.map((row) => (
+                                                        <tr key={row.id}>
+                                                            <td><strong>{row.bhk}</strong></td>
+                                                            <td>{row.name}</td>
+                                                            <td>{row.carpet}</td>
+                                                            <td>{row.superArea}</td>
+                                                            <td><span className="vtp-about-modal__plan-price">{row.price}</span></td>
+                                                            <td>{row.facing}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                );
+                            })()}
+
+                            {/* 4. Project Specifications, Land Parcel & Total Floors */}
+                            {(() => {
+                                const popupSpecs = [
+                                    {
+                                        label: "BHK Configurations",
+                                        value: property.popupBhkDetails || property.configuration || bhkBadge,
+                                    },
+                                    {
+                                        label: "Price Range",
+                                        value: property.popupPriceDetails || property.priceLabel || priceClean,
+                                    },
+                                    {
+                                        label: "Land Parcel",
+                                        value: property.landArea || "",
+                                    },
+                                    {
+                                        label: "Total Towers",
+                                        value: property.towersCount || property.towers || "",
+                                    },
+                                    {
+                                        label: "Total Floors",
+                                        value: property.floorsCount || property.floors || "",
+                                    },
+                                    {
+                                        label: "MahaRERA Number(s)",
+                                        value: property.reraId || "",
+                                    },
+                                    {
+                                        label: "Possession",
+                                        value: possessionText || "",
+                                    },
+                                    {
+                                        label: "Available Units",
+                                        value: property.availableFlats || "",
+                                    },
+                                ].filter((item) => item.value && String(item.value).trim() !== "" && String(item.value) !== "0");
+
+                                if (popupSpecs.length === 0) return null;
+                                return (
+                                    <section className="vtp-about-modal__section">
+                                        <h3>Project Specifications &amp; Land Parcel</h3>
+                                        <div className="vtp-about-modal__specs-grid">
+                                            {popupSpecs.map((spec) => (
+                                                <div key={spec.label} className="vtp-about-modal__spec-card">
+                                                    <span className="vtp-about-modal__spec-label">{spec.label}</span>
+                                                    <strong className="vtp-about-modal__spec-val">{spec.value}</strong>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </section>
+                                );
+                            })()}
+
+                            {/* 5. Possession Details */}
+                            {(property.possessionDetails || property.possession || property.status) && (
+                                <section className="vtp-about-modal__section">
+                                    <h3>Possession Details</h3>
+                                    <p className="vtp-about-modal__desc">
+                                        {property.possessionDetails ||
+                                            `${displayPropertyName} is currently ${property.status || "Under Construction"} with expected possession by ${possessionText}.${property.reraId ? ` Registered under MahaRERA (${property.reraId}).` : ""}`}
+                                    </p>
+                                </section>
+                            )}
+
+                            {/* 6. Towers Details with Tower RERA Numbers */}
+                            {(() => {
+                                const customTowers = Array.isArray(property.towersList) ? property.towersList : [];
+                                const towerRows =
+                                    customTowers.length > 0
+                                        ? customTowers.map((tw, idx) => ({
+                                              id: tw.id || idx,
+                                              name: tw.name || `Tower ${idx + 1}`,
+                                              config: tw.config || property.configuration || bhkBadge,
+                                              floors: tw.floors || property.floorsCount || "—",
+                                              completion: tw.completion || possessionText || "—",
+                                              rera: tw.reraNumber || tw.reraId || property.reraId || "—",
+                                          }))
+                                        : [
+                                              {
+                                                  id: "tower-summary",
+                                                  name: property.towersCount || property.towers || "Project Towers",
+                                                  config: property.configuration || bhkBadge,
+                                                  floors: property.floorsCount || property.floors || "—",
+                                                  completion: possessionText || "—",
+                                                  rera: property.reraId || "—",
+                                              },
+                                          ];
+
+                                return (
+                                    <section className="vtp-about-modal__section">
+                                        <h3>Towers Details &amp; Tower RERA Numbers</h3>
+                                        <div className="vtp-about-modal__table-wrap">
+                                            <table className="vtp-about-modal__table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Tower</th>
+                                                        <th>Configuration</th>
+                                                        <th>Total Floors</th>
+                                                        <th>Possession</th>
+                                                        <th>RERA Number</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {towerRows.map((tw) => (
+                                                        <tr key={tw.id}>
+                                                            <td><strong>{tw.name}</strong></td>
+                                                            <td>{tw.config}</td>
+                                                            <td>{tw.floors}</td>
+                                                            <td>{tw.completion}</td>
+                                                            <td><code>{tw.rera}</code></td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                );
+                            })()}
+
+                            {/* 7. Frequently Asked Questions (Q&As) */}
+                            {(() => {
+                                const customFaqs = Array.isArray(property.popupFaqs)
+                                    ? property.popupFaqs.filter((f) => f?.question && f?.answer)
+                                    : [];
+                                const faqs =
+                                    customFaqs.length > 0
+                                        ? customFaqs
+                                        : [
+                                              {
+                                                  question: `What configurations and carpet areas are available at ${displayPropertyName}?`,
+                                                  answer: `${displayPropertyName} offers ${property.popupBhkDetails || property.configuration || bhkBadge} residences${carpetAreaText ? ` with unit sizes around ${carpetAreaText}` : ""}.`,
+                                              },
+                                              {
+                                                  question: `What is the starting price of ${displayPropertyName}?`,
+                                                  answer: `Prices at ${displayPropertyName} start from ${property.popupPriceDetails || property.priceLabel || priceClean} (Zero Brokerage direct builder pricing).`,
+                                              },
+                                              {
+                                                  question: `When is possession expected and what is the MahaRERA number?`,
+                                                  answer: `Expected possession is ${possessionText}.${property.reraId ? ` The MahaRERA registration number is ${property.reraId}.` : ""}`,
+                                              },
+                                          ];
+
+                                return (
+                                    <section className="vtp-about-modal__section">
+                                        <h3>Frequently Asked Questions (Q&amp;As)</h3>
+                                        <div className="vtp-about-modal__faq-list">
+                                            {faqs.map((faq, idx) => (
+                                                <article key={idx} className="vtp-about-modal__faq-item">
+                                                    <h4>Q{idx + 1}. {faq.question}</h4>
+                                                    <p>{faq.answer}</p>
+                                                </article>
+                                            ))}
+                                        </div>
+                                    </section>
+                                );
+                            })()}
+                        </div>
+
+                        <div className="vtp-about-modal__footer">
+                            <button
+                                type="button"
+                                className="vtp-about-modal__btn-secondary"
+                                onClick={() => setIsAboutModalOpen(false)}
+                            >
+                                Close
+                            </button>
+                            <button
+                                type="button"
+                                className="vtp-about-modal__btn-primary"
+                                onClick={() => {
+                                    setIsAboutModalOpen(false);
+                                    setIsEnquiryModalOpen(true);
+                                }}
+                            >
+                                <span>Enquire / Request Brochure</span>
+                                <ArrowRight size={15} />
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

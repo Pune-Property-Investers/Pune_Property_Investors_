@@ -112,6 +112,13 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         if (data.bedrooms !== undefined) patch.bedrooms = Number(data.bedrooms) || 0;
         if (data.bathrooms !== undefined) patch.bathrooms = Number(data.bathrooms) || 1;
         if (data.furnishing !== undefined) patch.furnishing = String(data.furnishing).trim();
+        if (data.aboutPopupDetails !== undefined) patch.aboutPopupDetails = String(data.aboutPopupDetails).trim();
+        if (data.popupBhkDetails !== undefined) patch.popupBhkDetails = String(data.popupBhkDetails).trim();
+        if (data.popupPriceDetails !== undefined) patch.popupPriceDetails = String(data.popupPriceDetails).trim();
+        if (data.popupHighlights !== undefined) patch.popupHighlights = String(data.popupHighlights).trim();
+        if (data.possessionDetails !== undefined) patch.possessionDetails = String(data.possessionDetails).trim();
+        if (data.towersList !== undefined) patch.towersList = Array.isArray(data.towersList) ? data.towersList : [];
+        if (data.popupFaqs !== undefined) patch.popupFaqs = Array.isArray(data.popupFaqs) ? data.popupFaqs : [];
         return patch;
     }
 
@@ -163,7 +170,14 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         priceLabel: data.priceLabel ? String(data.priceLabel).trim() : "",
         bedrooms: Number(data.bedrooms) || 0,
         bathrooms: Number(data.bathrooms) || 1,
-        furnishing: data.furnishing ? String(data.furnishing).trim() : ""
+        furnishing: data.furnishing ? String(data.furnishing).trim() : "",
+        aboutPopupDetails: data.aboutPopupDetails ? String(data.aboutPopupDetails).trim() : "",
+        popupBhkDetails: data.popupBhkDetails ? String(data.popupBhkDetails).trim() : "",
+        popupPriceDetails: data.popupPriceDetails ? String(data.popupPriceDetails).trim() : "",
+        popupHighlights: data.popupHighlights ? String(data.popupHighlights).trim() : "",
+        possessionDetails: data.possessionDetails ? String(data.possessionDetails).trim() : "",
+        towersList: Array.isArray(data.towersList) ? data.towersList : [],
+        popupFaqs: Array.isArray(data.popupFaqs) ? data.popupFaqs : []
     };
 };
 

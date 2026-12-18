@@ -30,6 +30,7 @@ const DETAIL_TABS = [
     { key: "overview", label: "2. Overview & Specs", icon: Info },
     { key: "floor-plans", label: "3. Floor Plans (By BHK)", icon: Layers },
     { key: "amenities", label: "4. Amenities", icon: Sparkles },
+    { key: "about-popup", label: "5. About & See More Popup", icon: FileText },
 ];
 
 const RESIDENTIAL_BHK_OPTIONS = [
@@ -225,6 +226,13 @@ export default function PropertyDetailsManager() {
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
             floorPlans: rawPlans.map(normalizePlan),
             description: item.description || "",
+            aboutPopupDetails: item.aboutPopupDetails || "",
+            popupBhkDetails: item.popupBhkDetails || "",
+            popupPriceDetails: item.popupPriceDetails || "",
+            popupHighlights: item.popupHighlights || "",
+            possessionDetails: item.possessionDetails || "",
+            towersList: Array.isArray(item.towersList) ? item.towersList : [],
+            popupFaqs: Array.isArray(item.popupFaqs) ? item.popupFaqs : [],
         });
         setGalleryInput("");
         setAmenityInput("");
@@ -1097,6 +1105,392 @@ export default function PropertyDetailsManager() {
                                             </button>
                                         );
                                     })}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* SECTION 5: ABOUT & SEE MORE POPUP */}
+                    {activeSectionTab === "about-popup" && (
+                        <div>
+                            <div
+                                style={{
+                                    padding: "10px 14px",
+                                    borderRadius: 10,
+                                    background: "#fffbeb",
+                                    border: "1px solid #fde68a",
+                                    fontSize: "0.8rem",
+                                    color: "#92400e",
+                                    marginBottom: 14,
+                                }}
+                            >
+                                Configure the <strong>About This Property</strong> preview and all details shown when visitors click <strong>See More</strong> (BHKs, Price, Towers, RERA, Full Description &amp; Highlights).
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">1. About Section Preview Text (Shown Before &ldquo;See More&rdquo;)</label>
+                                <textarea
+                                    className="admin-textarea"
+                                    rows={4}
+                                    value={form.description || ""}
+                                    onChange={(e) => handleField("description", e.target.value)}
+                                    placeholder="Write the overview shown in About this property..."
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">See More Popup — Full Property Description (Optional Override)</label>
+                                <textarea
+                                    className="admin-textarea"
+                                    rows={5}
+                                    value={form.aboutPopupDetails || ""}
+                                    onChange={(e) => handleField("aboutPopupDetails", e.target.value)}
+                                    placeholder="Leave blank to show the About overview above, or write an extended description for the popup..."
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">2. Features &amp; Amenities (Shown Right Below Property Description)</label>
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                                    {(form.amenities || []).map((am, idx) => (
+                                        <span
+                                            key={idx}
+                                            style={{
+                                                display: "inline-flex",
+                                                alignItems: "center",
+                                                gap: 6,
+                                                padding: "4px 10px",
+                                                borderRadius: 9999,
+                                                background: "#f1f5f9",
+                                                fontSize: "0.78rem",
+                                                fontWeight: 600,
+                                            }}
+                                        >
+                                            {typeof am === "string" ? am : am?.name || ""}
+                                            <button
+                                                type="button"
+                                                onClick={() => removeAmenity(am)}
+                                                style={{ border: "none", background: "transparent", cursor: "pointer", padding: 0, color: "#64748b" }}
+                                                title="Remove amenity"
+                                            >
+                                                ×
+                                            </button>
+                                        </span>
+                                    ))}
+                                </div>
+                                <div style={{ display: "flex", gap: 8 }}>
+                                    <input
+                                        className="admin-input"
+                                        value={amenityInput}
+                                        onChange={(e) => setAmenityInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                                e.preventDefault();
+                                                addAmenity(amenityInput);
+                                                setAmenityInput("");
+                                            }
+                                        }}
+                                        placeholder="Add feature or amenity (e.g. Infinity Pool, EV Charging)..."
+                                    />
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                        onClick={() => {
+                                            addAmenity(amenityInput);
+                                            setAmenityInput("");
+                                        }}
+                                    >
+                                        <Plus size={12} /> Add
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Key Highlights / Important Notes (One per line)</label>
+                                <textarea
+                                    className="admin-textarea"
+                                    rows={3}
+                                    value={form.popupHighlights || ""}
+                                    onChange={(e) => handleField("popupHighlights", e.target.value)}
+                                    placeholder={"16,000+ sq.ft. Riverside Clubhouse\n300-metre Riverside Promenade\nZero Brokerage Direct Builder Pricing"}
+                                />
+                            </div>
+
+                            <div className="admin-form-grid">
+                                <div className="admin-field">
+                                    <label className="admin-label">BHKs Data (Popup)</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.popupBhkDetails || form.configuration || ""}
+                                        onChange={(e) => handleField("popupBhkDetails", e.target.value)}
+                                        placeholder="e.g. 2, 2.5, 3 & 4 BHK Luxury Residences"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">Price Data (Popup)</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.popupPriceDetails || form.priceLabel || ""}
+                                        onChange={(e) => handleField("popupPriceDetails", e.target.value)}
+                                        placeholder="e.g. ₹3.58 Cr – ₹4.50 Cr* (Launch Offers)"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">Towers Data</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.towersCount || ""}
+                                        onChange={(e) => handleField("towersCount", e.target.value)}
+                                        placeholder="e.g. 4 Towers (A, B, C, D)"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">Total Floors</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.floorsCount || ""}
+                                        onChange={(e) => handleField("floorsCount", e.target.value)}
+                                        placeholder="e.g. 27 Storeys"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">MahaRERA Number(s)</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.reraId || ""}
+                                        onChange={(e) => handleField("reraId", e.target.value)}
+                                        placeholder="e.g. P52100028509"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">Land Area</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.landArea || ""}
+                                        onChange={(e) => handleField("landArea", e.target.value)}
+                                        placeholder="e.g. 2.5 Acres"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">Possession Timeline</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.possession || ""}
+                                        onChange={(e) => handleField("possession", e.target.value)}
+                                        placeholder="e.g. December 2027"
+                                    />
+                                </div>
+
+                                <div className="admin-field">
+                                    <label className="admin-label">Available Units / Flats</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.availableFlats || ""}
+                                        onChange={(e) => handleField("availableFlats", e.target.value)}
+                                        placeholder="e.g. Limited Inventory Available"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">Possession Details (Phase-wise / RERA Date)</label>
+                                <textarea
+                                    className="admin-textarea"
+                                    rows={2}
+                                    value={form.possessionDetails || ""}
+                                    onChange={(e) => handleField("possessionDetails", e.target.value)}
+                                    placeholder="e.g. Phase 1 Possession by December 2027 as per MahaRERA schedule..."
+                                />
+                            </div>
+
+                            {/* Towers Details with Tower RERA Numbers */}
+                            <div className="admin-field">
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                    <label className="admin-label" style={{ marginBottom: 0 }}>
+                                        Towers Details &amp; Tower RERA Numbers ({Array.isArray(form.towersList) ? form.towersList.length : 0})
+                                    </label>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                        onClick={() =>
+                                            handleField("towersList", [
+                                                ...(Array.isArray(form.towersList) ? form.towersList : []),
+                                                {
+                                                    id: `tower-${Date.now()}`,
+                                                    name: `Tower ${(Array.isArray(form.towersList) ? form.towersList.length : 0) + 1}`,
+                                                    config: form.configuration || "2, 3 BHK",
+                                                    floors: form.floorsCount || "",
+                                                    completion: form.possession || "",
+                                                    reraNumber: form.reraId || "",
+                                                },
+                                            ])
+                                        }
+                                    >
+                                        <Plus size={12} /> Add Tower
+                                    </button>
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                    {(Array.isArray(form.towersList) ? form.towersList : []).map((tw, idx) => (
+                                        <div
+                                            key={tw.id || idx}
+                                            style={{
+                                                padding: 10,
+                                                borderRadius: 10,
+                                                background: "#f8fafc",
+                                                border: "1px solid #e2e8f0",
+                                            }}
+                                        >
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                                <strong style={{ fontSize: "0.78rem", color: "#334155" }}>
+                                                    {tw.name || `Tower ${idx + 1}`}
+                                                </strong>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--danger admin-btn--sm"
+                                                    onClick={() =>
+                                                        handleField(
+                                                            "towersList",
+                                                            (form.towersList || []).filter((_, i) => i !== idx)
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 size={12} /> Remove
+                                                </button>
+                                            </div>
+                                            <div className="admin-form-grid">
+                                                <input
+                                                    className="admin-input"
+                                                    value={tw.name || ""}
+                                                    onChange={(e) => {
+                                                        const next = [...(form.towersList || [])];
+                                                        next[idx] = { ...tw, name: e.target.value };
+                                                        handleField("towersList", next);
+                                                    }}
+                                                    placeholder="Tower Name (e.g. Tower A)"
+                                                />
+                                                <input
+                                                    className="admin-input"
+                                                    value={tw.reraNumber || tw.reraId || ""}
+                                                    onChange={(e) => {
+                                                        const next = [...(form.towersList || [])];
+                                                        next[idx] = { ...tw, reraNumber: e.target.value };
+                                                        handleField("towersList", next);
+                                                    }}
+                                                    placeholder="Tower RERA Number (e.g. P52100028509)"
+                                                />
+                                                <input
+                                                    className="admin-input"
+                                                    value={tw.config || ""}
+                                                    onChange={(e) => {
+                                                        const next = [...(form.towersList || [])];
+                                                        next[idx] = { ...tw, config: e.target.value };
+                                                        handleField("towersList", next);
+                                                    }}
+                                                    placeholder="Configuration (e.g. 2 & 3 BHK)"
+                                                />
+                                                <input
+                                                    className="admin-input"
+                                                    value={tw.floors || ""}
+                                                    onChange={(e) => {
+                                                        const next = [...(form.towersList || [])];
+                                                        next[idx] = { ...tw, floors: e.target.value };
+                                                        handleField("towersList", next);
+                                                    }}
+                                                    placeholder="Floors (e.g. 27 Floors)"
+                                                />
+                                                <input
+                                                    className="admin-input"
+                                                    value={tw.completion || ""}
+                                                    onChange={(e) => {
+                                                        const next = [...(form.towersList || [])];
+                                                        next[idx] = { ...tw, completion: e.target.value };
+                                                        handleField("towersList", next);
+                                                    }}
+                                                    placeholder="Possession / Completion"
+                                                />
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Frequently Asked Questions (Q&As) */}
+                            <div className="admin-field">
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                    <label className="admin-label" style={{ marginBottom: 0 }}>
+                                        Property Q&amp;As ({Array.isArray(form.popupFaqs) ? form.popupFaqs.length : 0})
+                                    </label>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                        onClick={() =>
+                                            handleField("popupFaqs", [
+                                                ...(Array.isArray(form.popupFaqs) ? form.popupFaqs : []),
+                                                { question: "", answer: "" },
+                                            ])
+                                        }
+                                    >
+                                        <Plus size={12} /> Add Q&amp;A
+                                    </button>
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                    {(Array.isArray(form.popupFaqs) ? form.popupFaqs : []).map((faq, idx) => (
+                                        <div
+                                            key={idx}
+                                            style={{
+                                                padding: 10,
+                                                borderRadius: 10,
+                                                background: "#f8fafc",
+                                                border: "1px solid #e2e8f0",
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: 6,
+                                            }}
+                                        >
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                <strong style={{ fontSize: "0.76rem", color: "#334155" }}>Q&amp;A #{idx + 1}</strong>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--danger admin-btn--sm"
+                                                    onClick={() =>
+                                                        handleField(
+                                                            "popupFaqs",
+                                                            (form.popupFaqs || []).filter((_, i) => i !== idx)
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 size={12} /> Remove
+                                                </button>
+                                            </div>
+                                            <input
+                                                className="admin-input"
+                                                value={faq.question || ""}
+                                                onChange={(e) => {
+                                                    const next = [...(form.popupFaqs || [])];
+                                                    next[idx] = { ...faq, question: e.target.value };
+                                                    handleField("popupFaqs", next);
+                                                }}
+                                                placeholder="Question (e.g. What is the MahaRERA registration number?)"
+                                            />
+                                            <textarea
+                                                className="admin-textarea"
+                                                rows={2}
+                                                value={faq.answer || ""}
+                                                onChange={(e) => {
+                                                    const next = [...(form.popupFaqs || [])];
+                                                    next[idx] = { ...faq, answer: e.target.value };
+                                                    handleField("popupFaqs", next);
+                                                }}
+                                                placeholder="Answer..."
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>

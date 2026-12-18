@@ -141,6 +141,13 @@ function buildDetailsMeta(src = {}) {
         furnishing: src.furnishing || "",
         projectName: src.projectName || src.developer || "",
         cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
+        aboutPopupDetails: src.aboutPopupDetails || "",
+        popupBhkDetails: src.popupBhkDetails || "",
+        popupPriceDetails: src.popupPriceDetails || "",
+        popupHighlights: src.popupHighlights || "",
+        possessionDetails: src.possessionDetails || "",
+        towersList: Array.isArray(src.towersList) ? src.towersList : [],
+        popupFaqs: Array.isArray(src.popupFaqs) ? src.popupFaqs : [],
         isVisible: src.isVisible !== undefined ? Boolean(src.isVisible) : true,
         displayOrder: Number(src.displayOrder) || 0,
     };

@@ -1060,6 +1060,19 @@ export default function PropertyFloorPlans({ property, onEnquire, selectedBhk = 
                             <div className="tower-card__bottom">
                                 <p className="tower-card__completion" title={tower.completion}>{tower.completion}</p>
                                 <p className="tower-card__floors">{tower.floors}</p>
+                                {(tower.reraNumber || tower.reraId || property.reraId) && (
+                                    <p
+                                        className="tower-card__rera"
+                                        style={{
+                                            fontSize: "0.72rem",
+                                            color: "#92400e",
+                                            fontWeight: 600,
+                                            marginTop: 4,
+                                        }}
+                                    >
+                                        RERA: {tower.reraNumber || tower.reraId || property.reraId}
+                                    </p>
+                                )}
                             </div>
                         </div>
                     ))}
