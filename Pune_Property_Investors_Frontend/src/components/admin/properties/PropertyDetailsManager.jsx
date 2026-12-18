@@ -30,7 +30,7 @@ const DETAIL_TABS = [
     { key: "overview", label: "2. Overview & Specs", icon: Info },
     { key: "floor-plans", label: "3. Floor Plans (By BHK)", icon: Layers },
     { key: "amenities", label: "4. Amenities", icon: Sparkles },
-    { key: "about-popup", label: "5. About & See More Popup", icon: FileText },
+    { key: "about-popup", label: "5. Property Info", icon: FileText },
 ];
 
 const RESIDENTIAL_BHK_OPTIONS = [
@@ -442,6 +442,13 @@ export default function PropertyDetailsManager() {
                     >
                         <Layers size={12} /> Floor Plans
                     </button>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline admin-btn--sm"
+                        onClick={() => openEditModal(row, "about-popup")}
+                    >
+                        <FileText size={12} /> Property Info
+                    </button>
                 </div>
             ),
         },
@@ -455,7 +462,7 @@ export default function PropertyDetailsManager() {
                         <FileText size={22} /> Property Details Page Editor
                     </h1>
                     <p className="admin-page-subtitle">
-                        Edit each section of the full Property Details page separately: Main Image &amp; Hero, Overview &amp; Specs, BHK-wise Floor Plans with blueprint images, and Amenities.
+                        Edit each section of the full Property Details page separately: Main Image &amp; Hero, Overview &amp; Specs, BHK-wise Floor Plans with blueprint images, Amenities, and Property Info.
                     </p>
                 </div>
             </div>
