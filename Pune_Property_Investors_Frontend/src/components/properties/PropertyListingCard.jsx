@@ -78,6 +78,10 @@ function PropertyListingCard({ property, disableLink = false }) {
     const rawLocation = property.location || property.locality || "Pune";
     const locationText = String(rawLocation).replace(/\s*₹.*$/, "").trim() || "Pune";
 
+    const isCommercial =
+        String(property.purpose || "").toLowerCase() === "commercial" ||
+        String(property.propertyType || property.type || "").toLowerCase() === "commercial";
+
     const bhkConfigText =
         property.configuration ||
         property.subtitle ||
@@ -119,7 +123,9 @@ function PropertyListingCard({ property, disableLink = false }) {
 
     const descriptionSnippet =
         property.description ||
-        `Here are beautifully built ${bhkConfigText} residences in ${locationText} designed for elevated luxury and modern convenience.`;
+        (isCommercial
+            ? `Here are thoughtfully planned commercial spaces in ${locationText} designed for elevated business convenience.`
+            : `Here are beautifully built ${bhkConfigText} residences in ${locationText} designed for elevated luxury and modern convenience.`);
 
     // Multi-image carousel list for outer card (uses separate cardImages when provided)
     const gallery = useMemo(() => {
@@ -297,9 +303,9 @@ function PropertyListingCard({ property, disableLink = false }) {
                 {/* Project Title */}
                 <h3 className="explore-overlay-card__title">{title}</h3>
 
-                {/* Subtitle: 2, 3, 4 BHK in Locality, Pune */}
+                {/* Subtitle: Location only for Commercial, or BHK in Locality, Pune */}
                 <div className="explore-overlay-card__subtitle">
-                    <span>{bhkConfigText} in {locationText}</span>
+                    <span>{isCommercial ? locationText : `${bhkConfigText} in ${locationText}`}</span>
                 </div>
 
                 {/* Price Row */}
