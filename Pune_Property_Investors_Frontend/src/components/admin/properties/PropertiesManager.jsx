@@ -108,6 +108,12 @@ export default function PropertiesManager() {
         });
     }, [items]);
 
+    const visibilityStats = useMemo(() => {
+        const shown = items.filter((item) => item.isVisible !== false).length;
+        const unshown = items.length - shown;
+        return { total: items.length, shown, unshown };
+    }, [items]);
+
     const filteredItems = useMemo(() => {
         return sortedItems.filter((item) => {
             if (activeTab === "Buy" && item.purpose !== "Buy") return false;
@@ -631,6 +637,81 @@ export default function PropertiesManager() {
                         <Plus size={16} /> Add Property
                     </button>
                 </div>
+            </div>
+
+            <div
+                style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 12,
+                    marginBottom: 16,
+                }}
+            >
+                <button
+                    type="button"
+                    onClick={() => setActiveTab("all")}
+                    style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "8px 14px",
+                        borderRadius: 10,
+                        border: "1px solid #e2e8f0",
+                        background: "#ffffff",
+                        color: "#0f172a",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                    }}
+                >
+                    <Building2 size={15} color="#475569" />
+                    <span>All Properties:</span>
+                    <strong>{visibilityStats.total}</strong>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab("all")}
+                    style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "8px 14px",
+                        borderRadius: 10,
+                        border: "1px solid #bbf7d0",
+                        background: "#f0fdf4",
+                        color: "#166534",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                    }}
+                >
+                    <Eye size={15} />
+                    <span>Shown:</span>
+                    <strong>{visibilityStats.shown}</strong>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveTab("hidden")}
+                    style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "8px 14px",
+                        borderRadius: 10,
+                        border: "1px solid #fde68a",
+                        background: "#fffbeb",
+                        color: "#92400e",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                    }}
+                >
+                    <EyeOff size={15} />
+                    <span>Unshown:</span>
+                    <strong>{visibilityStats.unshown}</strong>
+                </button>
             </div>
 
             <div className="admin-tabs">
