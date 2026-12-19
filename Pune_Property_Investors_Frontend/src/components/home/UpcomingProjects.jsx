@@ -23,6 +23,7 @@ import {
 import { FaYoutube } from "react-icons/fa";
 import { leadService } from "../../services/lead.service";
 import { upcomingProjectService } from "../../services/upcomingProject.service";
+import { useAudioFocus } from "../../lib/audioCoordinator";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./UpcomingProjects.css";
 
@@ -55,6 +56,7 @@ export default function UpcomingProjects({ previewData }) {
     const [fetchedProjects, setFetchedProjects] = useState([]);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
+    useAudioFocus("upcoming-projects", isMuted, () => setIsMuted(true));
     const [isPlaying, setIsPlaying] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
     const [name, setName] = useState("");

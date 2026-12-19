@@ -32,6 +32,7 @@ async function writeSetting(sectionKey, data) {
          ON DUPLICATE KEY UPDATE section_data = VALUES(section_data), updated_at = CURRENT_TIMESTAMP`,
         [sectionKey, JSON.stringify(data)]
     );
+    cache.invalidate("content:public:");
 }
 
 export const ContentModel = {

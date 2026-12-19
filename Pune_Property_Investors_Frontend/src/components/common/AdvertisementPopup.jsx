@@ -8,6 +8,7 @@ import { propertyShortService } from "../../services/propertyShort.service.js";
 import { advertisementService } from "../../services/advertisement.service.js";
 import { advertisementPopupService } from "../../services/advertisementPopup.service.js";
 import { extractYouTubeId } from "../../lib/youtube";
+import { useAudioFocus } from "../../lib/audioCoordinator";
 import "./AdvertisementPopup.css";
 
 function resolveVideoId(item) {
@@ -24,6 +25,7 @@ function AdvertisementPopup({ customAds }) {
     const [isVisible, setIsVisible] = useState(false);
     const [isDismissed, setIsDismissed] = useState(false);
     const [isMuted, setIsMuted] = useState(true);
+    useAudioFocus("ad-shorts-popup", isMuted, () => setIsMuted(true));
     const [hasStayedDelay, setHasStayedDelay] = useState(false);
     const [hasScrolledBelowHero, setHasScrolledBelowHero] = useState(false);
 

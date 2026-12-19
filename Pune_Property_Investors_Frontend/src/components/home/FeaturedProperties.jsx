@@ -24,6 +24,7 @@ import {
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { featuredPropertyService } from "../../services/featuredProperty.service";
 import { responsiveMedia } from "../../lib/responsiveMedia";
+import { useAudioFocus } from "../../lib/audioCoordinator";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
@@ -671,6 +672,7 @@ export default function FeaturedProperties({ previewData }) {
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
+    useAudioFocus("featured-properties", isMuted, () => setIsMuted(true));
     const [playingProjectId, setPlayingProjectId] = useState(null);
     const [isFullSize, setIsFullSize] = useState(true);
     const [likedProjects, setLikedProjects] = useState({});

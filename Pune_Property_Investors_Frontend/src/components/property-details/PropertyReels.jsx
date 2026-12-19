@@ -13,6 +13,7 @@ import {
 import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
 import { extractYouTubeId } from "../../lib/youtube";
+import { useAudioFocus } from "../../lib/audioCoordinator";
 import { normalizeLocationText } from "../../lib/propertyLocation";
 import "./PropertyReels.css";
 
@@ -76,6 +77,8 @@ const FALLBACK_DURATIONS = ["1:15", "1:28", "1:45", "1:30", "1:50", "1:22", "1:3
 export default function PropertyReels({ property = null, previewData = null }) {
     const [fetchedReels, setFetchedReels] = useState([]);
     const [selectedReel, setSelectedReel] = useState(null);
+
+    useAudioFocus("property-reel-modal", !selectedReel, () => setSelectedReel(null));
 
     useEffect(() => {
         let isMounted = true;

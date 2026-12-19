@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { extractYouTubeId } from "../../lib/youtube";
+import { useAudioFocus } from "../../lib/audioCoordinator";
 import { usePublishedCms } from "../../services/liveContent";
 import { isBackendConfigured } from "../../services/api";
 import Header from "../layouts/Header";
@@ -39,6 +40,7 @@ export default function Shorts() {
 
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
+    useAudioFocus("shorts-page", isMuted, () => setIsMuted(true));
     const [likedShorts, setLikedShorts] = useState({});
     const [dislikedShorts, setDislikedShorts] = useState({});
     const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);

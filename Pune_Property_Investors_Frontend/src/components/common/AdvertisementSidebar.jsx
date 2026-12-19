@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useId } from "react";
 import Link from "next/link";
 import {
     ArrowUpRight,
@@ -16,6 +16,7 @@ import {
 import { usePublishedCms } from "../../services/liveContent";
 import { advertisementService } from "../../services/advertisement.service";
 import { extractYouTubeVideoId } from "../../lib/youtube";
+import { useAudioFocus } from "../../lib/audioCoordinator";
 import "./AdvertisementSidebar.css";
 
 const WHATSAPP_NUMBER = "917019707070";
@@ -25,8 +26,11 @@ function getYouTubeVideoId(ad) {
 }
 
 function AdvertisementVideo({ ad, videoId }) {
+    const playerId = useId();
     const [isMuted, setIsMuted] = useState(true);
     const [hasStarted, setHasStarted] = useState(false);
+
+    useAudioFocus(`ad-sidebar-${playerId}`, isMuted, () => setIsMuted(true));
 
     const videoTitle = ad.title || "Pune Property Investor Showcase";
 
