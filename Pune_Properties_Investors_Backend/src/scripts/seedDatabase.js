@@ -412,11 +412,36 @@ async function seedContentSettings() {
         id: String(t.id),
         name: t.name,
         role: t.role,
-        comment: t.quote,
-        quote: t.quote,
+        location: t.location,
+        text: t.text || t.quote || "",
+        quote: t.text || t.quote || "",
+        comment: t.text || t.quote || "",
+        avatarUrl: t.avatarUrl || null,
+        projectName: t.projectName || null,
         rating: t.rating || 5,
         visible: true
     }));
+
+    const existingRows = await query("SELECT COUNT(*) AS cnt FROM testimonials");
+    if (!existingRows?.[0]?.cnt) {
+        for (const t of testimonials) {
+            await query(
+                `INSERT INTO testimonials (name, role, location, rating, text, avatar_url, project_name, display_order, is_active)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                    t.name,
+                    t.role || "Homebuyer",
+                    t.location || "Pune",
+                    Number(t.rating ?? 5),
+                    t.text || t.quote || "",
+                    t.avatarUrl || null,
+                    t.projectName || null,
+                    Number(t.displayOrder ?? 0),
+                    t.isActive !== false ? 1 : 0
+                ]
+            );
+        }
+    }
 
     await query(
         `INSERT INTO settings (section_key, section_data) VALUES ('cms_shorts', ?) ON DUPLICATE KEY UPDATE section_data = VALUES(section_data)`,

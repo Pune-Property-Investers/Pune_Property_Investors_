@@ -1,13 +1,62 @@
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
-import { Star, Quote, Sparkles } from "lucide-react";
+import { Star, Quote } from "lucide-react";
 import { testimonialService } from "../../services/testimonial.service";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./Testimonials.css";
 
+const DEFAULT_TESTIMONIALS = [
+    {
+        id: "default-1",
+        name: "Vikram Malhotra",
+        role: "First-time Homebuyer",
+        location: "Kharadi, Pune",
+        rating: 5,
+        text: "PPI helped us secure our dream 3 BHK in Kharadi with zero brokerage and guided us through transparent builder negotiations. Truly exceptional service.",
+        avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+    },
+    {
+        id: "default-2",
+        name: "Dr. Ananya Deshmukh",
+        role: "Luxury Villa Buyer",
+        location: "Baner, Pune",
+        rating: 5,
+        text: "Their in-depth knowledge of Baner-Balewadi developments and swift loan coordination made the whole buying journey completely stress-free.",
+        avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    },
+    {
+        id: "default-3",
+        name: "Rajesh & Sunita Kulkarni",
+        role: "NRI Property Investor",
+        location: "Hinjewadi, Pune",
+        rating: 5,
+        text: "Investing from Dubai was seamless. The PPI team arranged live video walkthroughs, verified RERA documentation, and provided accurate rental yield projections.",
+        avatarUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
+    },
+    {
+        id: "default-4",
+        name: "Amitesh Sengupta",
+        role: "Tech Entrepreneur",
+        location: "Wakad, Pune",
+        rating: 5,
+        text: "Honest advisory without sales pressure. Got pre-launch pricing and complete assistance right up to registration day.",
+        avatarUrl: "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80",
+    },
+];
+
+function normalizeTestimonial(t) {
+    return {
+        ...t,
+        text: t?.text || t?.quote || t?.comment || "",
+        role: t?.role || t?.designation || "Homebuyer",
+        avatarUrl: t?.avatarUrl || t?.avatar_url || t?.photo || null,
+    };
+}
+
 export default function Testimonials({ previewData, customTestimonials }) {
     const [dbTestimonials, setDbTestimonials] = useState([]);
+    const [isVisible, setIsVisible] = useState(false);
     const sectionRef = useRef(null);
 
     // Fetch live testimonials from MySQL database
@@ -31,32 +80,53 @@ export default function Testimonials({ previewData, customTestimonials }) {
         };
     }, []);
 
-    // Priority: previewData.items > customTestimonials > dbTestimonials > staticTestimonials
+    // Priority: previewData.items > customTestimonials > dbTestimonials > DEFAULT_TESTIMONIALS
     const items = useMemo(() => {
         if (Array.isArray(previewData?.items) && previewData.items.length > 0) {
-            return previewData.items;
+            const normalized = previewData.items.map(normalizeTestimonial).filter((t) => t.name || t.text);
+            if (normalized.length > 0) return normalized;
         }
         if (Array.isArray(customTestimonials) && customTestimonials.length > 0) {
-            return customTestimonials.filter((t) => t.visible !== false);
+            const visible = customTestimonials
+                .filter((t) => t.visible !== false)
+                .map(normalizeTestimonial)
+                .filter((t) => t.name || t.text);
+            if (visible.length > 0) return visible;
         }
         if (dbTestimonials.length > 0) {
-            return dbTestimonials.filter((t) => t.isActive !== false);
+            const active = dbTestimonials
+                .filter((t) => t.isActive !== false)
+                .map(normalizeTestimonial)
+                .filter((t) => t.name || t.text);
+            if (active.length > 0) return active;
         }
-        return [];
+        return DEFAULT_TESTIMONIALS;
     }, [previewData?.items, customTestimonials, dbTestimonials]);
 
     useEffect(() => {
         const section = sectionRef.current;
         if (!section) return;
 
+        const rect = section.getBoundingClientRect();
+        if (rect.top < window.innerHeight) {
+            setIsVisible(true);
+            return;
+        }
+
+        if (typeof IntersectionObserver === "undefined") {
+            setIsVisible(true);
+            return;
+        }
+
         const observer = new IntersectionObserver(
             ([entry]) => {
                 if (entry.isIntersecting) {
-                    section.classList.add("testimonials--visible");
+                    setIsVisible(true);
+                    observer.disconnect();
                 }
             },
             {
-                threshold: 0.05,
+                threshold: 0,
             }
         );
 
@@ -64,11 +134,11 @@ export default function Testimonials({ previewData, customTestimonials }) {
         return () => {
             observer.disconnect();
         };
-    }, []);
+    }, [items.length]);
 
     return (
         <section
-            className="testimonials"
+            className={`testimonials ${isVisible ? "testimonials--visible" : ""}`}
             id="testimonials"
             ref={sectionRef}
         >
