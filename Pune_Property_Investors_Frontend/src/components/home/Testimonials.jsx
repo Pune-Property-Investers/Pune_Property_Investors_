@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo } from "react";
-import { Star, Quote } from "lucide-react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { Star, Quote, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { testimonialService } from "../../services/testimonial.service";
 import { contentService } from "../../services/content.service";
 import HomeSectionHeader from "./HomeSectionHeader";
@@ -20,7 +20,11 @@ export default function Testimonials({ previewData, customTestimonials }) {
     const [cmsTestimonials, setCmsTestimonials] = useState([]);
     const [dbTestimonials, setDbTestimonials] = useState([]);
     const [isVisible, setIsVisible] = useState(false);
+    const [selectedTestimonial, setSelectedTestimonial] = useState(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
     const sectionRef = useRef(null);
+    const trackRef = useRef(null);
 
     // Fetch live testimonials from Admin CMS (/content/testimonials) and MySQL testimonials table
     useEffect(() => {
@@ -120,6 +124,39 @@ export default function Testimonials({ previewData, customTestimonials }) {
         };
     }, [items.length]);
 
+    const updateScrollButtons = useCallback(() => {
+        const track = trackRef.current;
+        if (!track) return;
+        setCanScrollLeft(track.scrollLeft > 4);
+        setCanScrollRight(track.scrollLeft + track.clientWidth < track.scrollWidth - 4);
+    }, []);
+
+    useEffect(() => {
+        updateScrollButtons();
+        window.addEventListener("resize", updateScrollButtons);
+        return () => window.removeEventListener("resize", updateScrollButtons);
+    }, [items.length, updateScrollButtons]);
+
+    useEffect(() => {
+        if (!selectedTestimonial) return undefined;
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape") setSelectedTestimonial(null);
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [selectedTestimonial]);
+
+    const slideTrack = (direction) => {
+        const track = trackRef.current;
+        if (!track) return;
+        const firstCard = track.querySelector(".testimonial-card");
+        const step = firstCard ? firstCard.offsetWidth + 20 : track.clientWidth * 0.8;
+        track.scrollBy({
+            left: direction * step,
+            behavior: "smooth",
+        });
+    };
+
     return (
         <section
             className={`testimonials ${isVisible ? "testimonials--visible" : ""}`}
@@ -137,85 +174,217 @@ export default function Testimonials({ previewData, customTestimonials }) {
                     }
                 />
 
-                {/* TESTIMONIAL CARDS */}
-                <div className="testimonials__grid">
-                    {items.map((testimonial, index) => (
-                        <article
-                            className="testimonial-card testimonials-animate"
-                            key={testimonial.id || index}
-                            style={{ "--card-index": index + 3 }}
+                {/* TESTIMONIAL SINGLE-LINE SLIDER */}
+                <div className="testimonials__slider-wrap">
+                    {canScrollLeft && (
+                        <button
+                            type="button"
+                            className="testimonials__nav-btn testimonials__nav-btn--prev"
+                            onClick={() => slideTrack(-1)}
+                            aria-label="Previous reviews"
                         >
-                            <Quote
-                                className="testimonial-card__quote"
-                                size={32}
-                                aria-hidden="true"
-                            />
+                            <ChevronLeft size={20} />
+                        </button>
+                    )}
 
-                            {/* STAR RATING */}
-                            <div
-                                className="testimonial-card__rating"
-                                aria-label={`${testimonial.rating || 5} out of 5 stars`}
-                                role="img"
-                            >
-                                {Array.from(
-                                    { length: Number(testimonial.rating || 5) },
-                                    (_, starIndex) => (
-                                        <Star
-                                            key={starIndex}
-                                            size={17}
-                                            fill="currentColor"
-                                            aria-hidden="true"
-                                        />
-                                    )
-                                )}
-                            </div>
-
-                            {/* TESTIMONIAL TEXT */}
-                            <p className="testimonial-card__text">
-                                "{testimonial.text}"
-                            </p>
-
-                            {/* CUSTOMER DETAILS */}
-                            <div className="testimonial-card__author">
-                                {testimonial.avatarUrl ? (
-                                    <img
-                                        src={testimonial.avatarUrl}
-                                        alt={testimonial.name}
-                                        className="testimonial-card__avatar-img"
-                                        style={{
-                                            width: 44,
-                                            height: 44,
-                                            borderRadius: "50%",
-                                            objectFit: "cover",
-                                        }}
-                                        onError={(e) => {
-                                            e.currentTarget.style.display = "none";
-                                        }}
-                                    />
-                                ) : (
-                                    <div
-                                        className="testimonial-card__avatar"
+                    <div
+                        className="testimonials__grid"
+                        ref={trackRef}
+                        onScroll={updateScrollButtons}
+                    >
+                        {items.map((testimonial, index) => {
+                            const isLong = (testimonial.text || "").length > 160;
+                            return (
+                                <article
+                                    className="testimonial-card testimonials-animate"
+                                    key={testimonial.id || index}
+                                    style={{ "--card-index": Math.min(index + 1, 6) }}
+                                >
+                                    <Quote
+                                        className="testimonial-card__quote"
+                                        size={32}
                                         aria-hidden="true"
+                                    />
+
+                                    {/* STAR RATING */}
+                                    <div
+                                        className="testimonial-card__rating"
+                                        aria-label={`${testimonial.rating || 5} out of 5 stars`}
+                                        role="img"
                                     >
-                                        {testimonial.name
-                                            ?.charAt(0)
-                                            ?.toUpperCase() || "C"}
+                                        {Array.from(
+                                            { length: Number(testimonial.rating || 5) },
+                                            (_, starIndex) => (
+                                                <Star
+                                                    key={starIndex}
+                                                    size={17}
+                                                    fill="currentColor"
+                                                    aria-hidden="true"
+                                                />
+                                            )
+                                        )}
                                     </div>
-                                )}
 
-                                <div>
-                                    <h3>{testimonial.name}</h3>
+                                    {/* TESTIMONIAL TEXT */}
+                                    <p className="testimonial-card__text">
+                                        &ldquo;{testimonial.text}&rdquo;
+                                    </p>
 
-                                    <span>
-                                        {testimonial.role}
-                                        {testimonial.location ? `, ${testimonial.location}` : ""}
-                                    </span>
-                                </div>
-                            </div>
-                        </article>
-                    ))}
+                                    {isLong && (
+                                        <button
+                                            type="button"
+                                            className="testimonial-card__more-btn"
+                                            onClick={() => setSelectedTestimonial(testimonial)}
+                                        >
+                                            Show more
+                                        </button>
+                                    )}
+
+                                    {/* CUSTOMER DETAILS */}
+                                    <div className="testimonial-card__author">
+                                        {testimonial.avatarUrl ? (
+                                            <img
+                                                src={testimonial.avatarUrl}
+                                                alt={testimonial.name}
+                                                className="testimonial-card__avatar-img"
+                                                style={{
+                                                    width: 44,
+                                                    height: 44,
+                                                    borderRadius: "50%",
+                                                    objectFit: "cover",
+                                                }}
+                                                onError={(e) => {
+                                                    e.currentTarget.style.display = "none";
+                                                }}
+                                            />
+                                        ) : (
+                                            <div
+                                                className="testimonial-card__avatar"
+                                                aria-hidden="true"
+                                            >
+                                                {testimonial.name
+                                                    ?.charAt(0)
+                                                    ?.toUpperCase() || "C"}
+                                            </div>
+                                        )}
+
+                                        <div>
+                                            <h3>{testimonial.name}</h3>
+
+                                            <span>
+                                                {testimonial.role}
+                                                {testimonial.location ? `, ${testimonial.location}` : ""}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+
+                    {canScrollRight && (
+                        <button
+                            type="button"
+                            className="testimonials__nav-btn testimonials__nav-btn--next"
+                            onClick={() => slideTrack(1)}
+                            aria-label="Next reviews"
+                        >
+                            <ChevronRight size={20} />
+                        </button>
+                    )}
                 </div>
             </div>
+
+            {/* FULL REVIEW POPUP MODAL */}
+            {selectedTestimonial && (
+                <div
+                    className="testimonial-modal-backdrop"
+                    onClick={() => setSelectedTestimonial(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Review by ${selectedTestimonial.name}`}
+                >
+                    <div
+                        className="testimonial-modal"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            type="button"
+                            className="testimonial-modal__close"
+                            onClick={() => setSelectedTestimonial(null)}
+                            aria-label="Close review popup"
+                        >
+                            <X size={20} />
+                        </button>
+
+                        <Quote
+                            className="testimonial-card__quote"
+                            size={34}
+                            aria-hidden="true"
+                        />
+
+                        <div
+                            className="testimonial-card__rating"
+                            aria-label={`${selectedTestimonial.rating || 5} out of 5 stars`}
+                            role="img"
+                        >
+                            {Array.from(
+                                { length: Number(selectedTestimonial.rating || 5) },
+                                (_, starIndex) => (
+                                    <Star
+                                        key={starIndex}
+                                        size={18}
+                                        fill="currentColor"
+                                        aria-hidden="true"
+                                    />
+                                )
+                            )}
+                        </div>
+
+                        <p className="testimonial-modal__text">
+                            &ldquo;{selectedTestimonial.text}&rdquo;
+                        </p>
+
+                        <div className="testimonial-card__author">
+                            {selectedTestimonial.avatarUrl ? (
+                                <img
+                                    src={selectedTestimonial.avatarUrl}
+                                    alt={selectedTestimonial.name}
+                                    className="testimonial-card__avatar-img"
+                                    style={{
+                                        width: 44,
+                                        height: 44,
+                                        borderRadius: "50%",
+                                        objectFit: "cover",
+                                    }}
+                                    onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                    }}
+                                />
+                            ) : (
+                                <div
+                                    className="testimonial-card__avatar"
+                                    aria-hidden="true"
+                                >
+                                    {selectedTestimonial.name
+                                        ?.charAt(0)
+                                        ?.toUpperCase() || "C"}
+                                </div>
+                            )}
+
+                            <div>
+                                <h3>{selectedTestimonial.name}</h3>
+                                <span>
+                                    {selectedTestimonial.role}
+                                    {selectedTestimonial.location
+                                        ? `, ${selectedTestimonial.location}`
+                                        : ""}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }
