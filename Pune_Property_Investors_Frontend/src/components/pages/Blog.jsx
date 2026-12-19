@@ -23,6 +23,41 @@ import { articleService } from "../../services/article.service";
 import { resolveAssetUrl } from "../admin/content/ImageUploader";
 import "./Blog.css";
 
+const DEFAULT_HEADER_SLIDES = [
+    {
+        id: "luxury-rebound-high-end-homes",
+        title: "Luxury Rebound: High-End Homes Back in Vogue?",
+        estateName: "The Grand Reserve",
+        estateLocation: "2715 Ash Dr. San Jose, South Dakota 83475",
+        heroImage:
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85",
+    },
+    {
+        id: "pune-expensive-penthouses",
+        title: "Inside Pune's Most Exclusive Penthouses: Architecture & Value",
+        estateName: "Trump Towers & Presidential Suites",
+        estateLocation: "Kalyani Nagar, Pune 411006",
+        heroImage:
+            "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2000&q=85",
+    },
+    {
+        id: "rental-boom-infrastructure",
+        title: "Rental Boom & Infrastructure Corridors: Kharadi to Baner",
+        estateName: "The Riverside Promenade",
+        estateLocation: "Riverside Kharadi, Pune 411014",
+        heroImage:
+            "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=2000&q=85",
+    },
+    {
+        id: "biophilic-sanctuary-living",
+        title: "Biophilic Sanctuary Living: The Rise of Modern Garden Estates",
+        estateName: "Panchshil One North",
+        estateLocation: "Hadapsar South, Pune 411028",
+        heroImage:
+            "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=2000&q=85",
+    },
+];
+
 export default function Blog() {
     const [customSlides, setCustomSlides] = useState([]);
     const [dbArticles, setDbArticles] = useState([]);
@@ -63,19 +98,18 @@ export default function Blog() {
         };
     }, []);
 
-    const activeSlides = useMemo(
-        () =>
-            customSlides.map((s, idx) => ({
-                ...s,
-                id: s.id || `custom-slide-${idx}`,
-                title: s.title || "Pune Real Estate Insights",
-                estateName: s.estateName || "",
-                estateLocation: s.estateLocation || "",
-                heroImage: resolveAssetUrl(s.heroImage),
-                inlineImage: resolveAssetUrl(s.inlineImage || s.heroImage),
-            })),
-        [customSlides]
-    );
+    const activeSlides = useMemo(() => {
+        const source = customSlides.length > 0 ? customSlides : DEFAULT_HEADER_SLIDES;
+        return source.map((s, idx) => ({
+            ...s,
+            id: s.id || `custom-slide-${idx}`,
+            title: s.title || "Pune Real Estate Insights",
+            estateName: s.estateName || "",
+            estateLocation: s.estateLocation || "",
+            heroImage: resolveAssetUrl(s.heroImage),
+            inlineImage: resolveAssetUrl(s.inlineImage || s.heroImage),
+        }));
+    }, [customSlides]);
 
     const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
