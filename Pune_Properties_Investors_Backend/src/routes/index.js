@@ -86,21 +86,166 @@ apiRouter.use("/v1/partner", partnerRoutes);
 apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
     try {
         if (!isDBConnected()) {
-            return renderSuccess(res, { totalProperties: 0, totalProjects: 0, totalLeads: 0, totalArticles: 0, totalJobs: 0 }, "Database disconnected");
+            return renderSuccess(res, {
+                totalProperties: 0,
+                totalProjects: 0,
+                totalLeads: 0,
+                totalArticles: 0,
+                totalJobs: 0,
+                stats: {
+                    totalProperties: 0,
+                    totalLocations: 0,
+                    totalProjects: 0,
+                    totalDevelopers: 0,
+                    newLeads: 0,
+                    totalLeads: 0,
+                    publishedArticles: 0,
+                    totalArticles: 0,
+                    openJobs: 0,
+                    totalJobs: 0,
+                },
+                recentLeads: [],
+                recentProperties: [],
+                activities: [],
+            }, "Database disconnected");
         }
-        const [props, projs, leads, arts, jobs] = await Promise.all([
+
+        const [
+            props,
+            projs,
+            leads,
+            newLeadsRes,
+            arts,
+            pubArtsRes,
+            jobs,
+            openJobsRes,
+            locs,
+            devs,
+            recentLeadsRows,
+            recentPropsRows,
+            recentArtsRows,
+        ] = await Promise.all([
             query("SELECT COUNT(*) as c FROM properties"),
             query("SELECT COUNT(*) as c FROM projects"),
             query("SELECT COUNT(*) as c FROM enquiries"),
+            query("SELECT COUNT(*) as c FROM enquiries WHERE LOWER(COALESCE(status, 'New')) = 'new'"),
             query("SELECT COUNT(*) as c FROM articles"),
-            query("SELECT COUNT(*) as c FROM jobs")
+            query("SELECT COUNT(*) as c FROM articles WHERE LOWER(COALESCE(status, 'Published')) != 'draft'"),
+            query("SELECT COUNT(*) as c FROM jobs"),
+            query("SELECT COUNT(*) as c FROM jobs WHERE LOWER(COALESCE(status, 'Open')) IN ('open', 'active', 'published')"),
+            query("SELECT COUNT(*) as c FROM locations"),
+            query("SELECT COUNT(*) as c FROM developers"),
+            query(
+                `SELECT id, name, phone, property_title, locality, budget, status, follow_up_date, created_at
+                 FROM enquiries
+                 ORDER BY created_at DESC
+                 LIMIT 6`
+            ),
+            query(
+                `SELECT id, title, developer, location, locality, property_type, price, image, status, is_visible, created_at, updated_at
+                 FROM properties
+                 ORDER BY COALESCE(updated_at, created_at) DESC
+                 LIMIT 6`
+            ),
+            query(
+                `SELECT id, title, author, category, status, created_at
+                 FROM articles
+                 ORDER BY id DESC
+                 LIMIT 5`
+            ),
         ]);
+
+        const totalProperties = Number(props?.[0]?.c || 0);
+        const totalProjects = Number(projs?.[0]?.c || 0);
+        const totalLeads = Number(leads?.[0]?.c || 0);
+        const newLeads = Number(newLeadsRes?.[0]?.c || 0);
+        const totalArticles = Number(arts?.[0]?.c || 0);
+        const publishedArticles = Number(pubArtsRes?.[0]?.c || 0);
+        const totalJobs = Number(jobs?.[0]?.c || 0);
+        const openJobs = Number(openJobsRes?.[0]?.c || 0);
+        const totalLocations = Number(locs?.[0]?.c || 0);
+        const totalDevelopers = Number(devs?.[0]?.c || 0);
+
+        const formatDate = (val) => {
+            if (!val) return "";
+            const d = new Date(val);
+            if (Number.isNaN(d.getTime())) return String(val);
+            return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+        };
+
+        const recentLeads = (recentLeadsRows || []).map((l) => ({
+            id: l.id,
+            name: l.name || "Unnamed Lead",
+            phone: l.phone || "—",
+            propertyTitle: l.property_title || "General Enquiry",
+            locality: l.locality || "Pune",
+            budget: l.budget || "Not specified",
+            status: l.status || "New",
+            followUpDate: l.follow_up_date ? formatDate(l.follow_up_date) : null,
+            createdAt: l.created_at,
+        }));
+
+        const recentProperties = (recentPropsRows || []).map((p) => ({
+            id: p.id,
+            title: p.title || "Untitled Property",
+            projectName: p.developer || "",
+            location: p.location || p.locality || "Pune",
+            propertyType: p.property_type || "Apartment",
+            price: p.price || "On Request",
+            priceLabel: p.price || "On Request",
+            image: p.image || "",
+            publicationStatus: p.is_visible === 0 ? "Hidden" : (p.status || "Published"),
+            createdAt: p.created_at,
+        }));
+
+        const activityItems = [
+            ...(recentLeadsRows || []).slice(0, 3).map((l) => ({
+                id: `lead-${l.id}`,
+                action: `New enquiry from ${l.name || "Visitor"}${l.property_title ? ` for ${l.property_title}` : ""}`,
+                actor: "CRM Leads",
+                time: formatDate(l.created_at),
+                sortTs: new Date(l.created_at || 0).getTime(),
+            })),
+            ...(recentArtsRows || []).slice(0, 3).map((a) => ({
+                id: `art-${a.id}`,
+                action: `${a.status === "Draft" ? "Drafted" : "Published"} insight: ${a.title}`,
+                actor: a.author || "PPI Editorial",
+                time: formatDate(a.created_at),
+                sortTs: new Date(a.created_at || 0).getTime(),
+            })),
+            ...(recentPropsRows || []).slice(0, 3).map((p) => ({
+                id: `prop-${p.id}`,
+                action: `Updated property: ${p.title}`,
+                actor: p.developer || "Inventory",
+                time: formatDate(p.updated_at || p.created_at),
+                sortTs: new Date(p.updated_at || p.created_at || 0).getTime(),
+            })),
+        ]
+            .sort((a, b) => b.sortTs - a.sortTs)
+            .slice(0, 6)
+            .map(({ sortTs, ...rest }) => rest);
+
         return renderSuccess(res, {
-            totalProperties: props?.[0]?.c || 0,
-            totalProjects: projs?.[0]?.c || 0,
-            totalLeads: leads?.[0]?.c || 0,
-            totalArticles: arts?.[0]?.c || 0,
-            totalJobs: jobs?.[0]?.c || 0
+            totalProperties,
+            totalProjects,
+            totalLeads,
+            totalArticles,
+            totalJobs,
+            stats: {
+                totalProperties,
+                totalLocations,
+                totalProjects,
+                totalDevelopers,
+                newLeads,
+                totalLeads,
+                publishedArticles,
+                totalArticles,
+                openJobs,
+                totalJobs,
+            },
+            recentLeads,
+            recentProperties,
+            activities: activityItems,
         }, "Dashboard overview retrieved successfully");
     } catch (err) {
         next(err);

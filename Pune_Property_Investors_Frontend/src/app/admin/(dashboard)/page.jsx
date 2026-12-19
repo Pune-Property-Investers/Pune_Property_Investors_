@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import StatCard from "../../../components/admin/common/StatCard";
 import StatusBadge from "../../../components/admin/common/StatusBadge";
+import { resolveAssetUrl } from "../../../components/admin/content/ImageUploader";
 import { contentService } from "../../../services/content.service";
 
 export default function AdminDashboardPage() {
@@ -112,6 +113,13 @@ export default function AdminDashboardPage() {
                                 </tr>
                             </thead>
                             <tbody>
+                                {(overview?.recentLeads || []).length === 0 && (
+                                    <tr>
+                                        <td colSpan={4} style={{ textAlign: "center", padding: "24px 16px", color: "#64748b", fontSize: 13 }}>
+                                            {loading ? "Loading enquiries..." : "No recent enquiries yet."}
+                                        </td>
+                                    </tr>
+                                )}
                                 {(overview?.recentLeads || []).map((lead) => (
                                     <tr key={lead.id}>
                                         <td>
@@ -143,6 +151,11 @@ export default function AdminDashboardPage() {
                         <h2 className="admin-card__title">Recent Activities</h2>
                     </div>
                     <div className="admin-card__body" style={{ padding: "10px 20px" }}>
+                        {(overview?.activities || []).length === 0 && (
+                            <div style={{ padding: "18px 0", textAlign: "center", color: "#64748b", fontSize: 13 }}>
+                                {loading ? "Loading activity..." : "No recent activities yet."}
+                            </div>
+                        )}
                         {(overview?.activities || []).map((act) => (
                             <div
                                 key={act.id}
@@ -206,15 +219,28 @@ export default function AdminDashboardPage() {
                             </tr>
                         </thead>
                         <tbody>
+                            {(overview?.recentProperties || []).length === 0 && (
+                                <tr>
+                                    <td colSpan={5} style={{ textAlign: "center", padding: "24px 16px", color: "#64748b", fontSize: 13 }}>
+                                        {loading ? "Loading properties..." : "No properties found."}
+                                    </td>
+                                </tr>
+                            )}
                             {(overview?.recentProperties || []).map((prop) => (
                                 <tr key={prop.id}>
                                     <td>
                                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                            <img
-                                                src={prop.image}
-                                                alt={prop.title}
-                                                className="admin-thumb"
-                                            />
+                                            {prop.image ? (
+                                                <img
+                                                    src={resolveAssetUrl(prop.image)}
+                                                    alt={prop.title}
+                                                    className="admin-thumb"
+                                                />
+                                            ) : (
+                                                <div className="admin-thumb" style={{ display: "grid", placeItems: "center", background: "#f1f5f9", color: "#94a3b8" }}>
+                                                    <Building2 size={16} />
+                                                </div>
+                                            )}
                                             <div>
                                                 <div style={{ fontWeight: 600 }}>{prop.title}</div>
                                                 <div style={{ fontSize: 12, color: "#64748b" }}>
