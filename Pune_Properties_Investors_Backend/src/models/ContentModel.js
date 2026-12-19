@@ -13,7 +13,8 @@ const KEYS = {
     festivalPopup: "cms_festival_popup",
     shorts: "cms_shorts",
     testimonials: "cms_testimonials",
-    advertisements: "cms_advertisements"
+    advertisements: "cms_advertisements",
+    insightsSlides: "cms_insights_slides"
 };
 
 async function readSetting(sectionKey, defaultValue = null) {
@@ -102,6 +103,16 @@ export const ContentModel = {
     async updateAdvertisements(payload) {
         const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.advertisements) ? payload.advertisements : []);
         await writeSetting(KEYS.advertisements, list);
+        return list;
+    },
+
+    async getInsightsSlides() {
+        return readSetting(KEYS.insightsSlides, []);
+    },
+
+    async updateInsightsSlides(payload) {
+        const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.slides) ? payload.slides : []);
+        await writeSetting(KEYS.insightsSlides, list);
         return list;
     },
 

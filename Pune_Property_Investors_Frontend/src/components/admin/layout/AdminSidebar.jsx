@@ -90,8 +90,7 @@ export const SIDEBAR_GROUPS = [
     {
         title: "Website Content",
         items: [
-            { label: "Homepage & About", href: "/admin/homepage", icon: LayoutTemplate },
-            { label: "Blogs & Magazine", href: "/admin/articles", icon: FileText },
+            { label: "Insights Edits", href: "/admin/insights", icon: FileText },
             { label: "PPI Reels", href: "/admin/property-reels", icon: Film },
             { label: "PPI Shorts", href: "/admin/shorts", icon: Film },
             { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },

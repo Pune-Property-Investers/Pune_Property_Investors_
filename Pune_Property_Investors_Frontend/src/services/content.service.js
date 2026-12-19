@@ -79,6 +79,17 @@ export const contentService = {
         });
     },
 
+    async listInsightsSlides() {
+        return apiRequest("/content/insights-slides");
+    },
+
+    async saveInsightsSlides(slides) {
+        return apiRequest("/content/insights-slides/bulk", {
+            method: "PUT",
+            body: JSON.stringify({ slides }),
+        });
+    },
+
     async getFestivalPopup() {
         return apiRequest("/content/festival-popup");
     },

@@ -100,6 +100,24 @@ export const updateAdvertisements = async (req, res, next) => {
     }
 };
 
+export const getInsightsSlides = async (req, res, next) => {
+    try {
+        const data = await ContentModel.getInsightsSlides();
+        return renderSuccess(res, data, "Insights slides retrieved successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const updateInsightsSlides = async (req, res, next) => {
+    try {
+        const data = await ContentModel.updateInsightsSlides(req.body);
+        return renderSuccess(res, data, "Insights slides updated successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const getPublicContent = async (req, res, next) => {
     try {
         const data = await ContentModel.getPublicContent(req.query.scope);

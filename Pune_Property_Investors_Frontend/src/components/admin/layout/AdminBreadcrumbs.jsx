@@ -13,6 +13,7 @@ const LABELS = {
     leads: "CRM / Leads",
     careers: "Careers",
     articles: "Blogs & Magazine",
+    insights: "Insights Edits",
     news: "News",
     "property-reels": "PPI Reels",
     shorts: "PPI Shorts",

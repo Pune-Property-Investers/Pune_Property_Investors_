@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
     Calendar,
@@ -26,6 +26,9 @@ import {
 } from "react-icons/fa6";
 import Header from "../layouts/Header";
 import Footer from "../layouts/Footer";
+import { contentService } from "../../services/content.service";
+import { articleService } from "../../services/article.service";
+import { resolveAssetUrl } from "../admin/content/ImageUploader";
 import "./Blog.css";
 
 // Slideshow of Trending Vlogs / Luxury Real Estate Features
@@ -403,19 +406,76 @@ const EDITORS_CHOICE_ARTICLES = {
 };
 
 export default function Blog() {
+    const [customSlides, setCustomSlides] = useState([]);
+    const [dbArticles, setDbArticles] = useState([]);
+
+    useEffect(() => {
+        let isMounted = true;
+        contentService
+            .listInsightsSlides()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted && Array.isArray(list)) {
+                    const visible = list.filter((s) => s.visible !== false && (s.heroImage || s.title));
+                    if (visible.length > 0) setCustomSlides(visible);
+                }
+            })
+            .catch(() => { });
+
+        articleService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted && Array.isArray(list)) {
+                    const published = list.filter((a) => a.status !== "Draft");
+                    if (published.length > 0) setDbArticles(published);
+                }
+            })
+            .catch(() => { });
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const activeSlides = useMemo(() => {
+        if (customSlides.length > 0) {
+            return customSlides.map((s, idx) => ({
+                ...s,
+                id: s.id || `custom-slide-${idx}`,
+                title: s.title || "Pune Real Estate Insights",
+                estateName: s.estateName || "Pune Property Investors",
+                estateLocation: s.estateLocation || "Pune",
+                heroImage: resolveAssetUrl(s.heroImage),
+                inlineImage: resolveAssetUrl(s.inlineImage || s.heroImage),
+                sections:
+                    Array.isArray(s.sections) && s.sections.length > 0
+                        ? s.sections
+                        : TRENDING_VLOG_SLIDES[0].sections,
+            }));
+        }
+        return TRENDING_VLOG_SLIDES;
+    }, [customSlides]);
+
     // Slideshow state
     const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
 
-    const currentArticle = TRENDING_VLOG_SLIDES[currentSlideIndex];
+    useEffect(() => {
+        if (currentSlideIndex >= activeSlides.length) {
+            setCurrentSlideIndex(0);
+        }
+    }, [activeSlides.length, currentSlideIndex]);
+
+    const currentArticle = activeSlides[currentSlideIndex] || activeSlides[0];
 
     const nextSlide = () => {
-        setCurrentSlideIndex((prev) => (prev + 1) % TRENDING_VLOG_SLIDES.length);
+        setCurrentSlideIndex((prev) => (prev + 1) % activeSlides.length);
     };
 
     const prevSlide = () => {
         setCurrentSlideIndex(
-            (prev) => (prev - 1 + TRENDING_VLOG_SLIDES.length) % TRENDING_VLOG_SLIDES.length
+            (prev) => (prev - 1 + activeSlides.length) % activeSlides.length
         );
     };
 
@@ -433,15 +493,15 @@ export default function Blog() {
 
     // Auto-advance slideshow continuously (pauses while modal is open or user prefers reduced motion)
     useEffect(() => {
-        if (isPaused || showLearnMoreModal) return;
+        if (isPaused || showLearnMoreModal || activeSlides.length <= 1) return;
         if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
             return;
         }
         const timer = setInterval(() => {
-            setCurrentSlideIndex((prev) => (prev + 1) % TRENDING_VLOG_SLIDES.length);
+            setCurrentSlideIndex((prev) => (prev + 1) % activeSlides.length);
         }, 3500);
         return () => clearInterval(timer);
-    }, [isPaused, showLearnMoreModal, currentSlideIndex]);
+    }, [isPaused, showLearnMoreModal, currentSlideIndex, activeSlides.length]);
 
     // Track intersection of article sections to highlight active Table of Contents item
     useEffect(() => {
@@ -525,7 +585,20 @@ export default function Blog() {
         }
     };
 
-    const currentArticles = EDITORS_CHOICE_ARTICLES[selectedCategory] || [];
+    const currentArticles = useMemo(() => {
+        if (dbArticles.length > 0) {
+            return dbArticles.map((a) => ({
+                id: a.id || a.slug,
+                slug: a.slug,
+                title: a.title,
+                date: a.publishDate || a.createdAt?.slice(0, 10) || "Recent",
+                readTime: "4 mins read",
+                excerpt: a.excerpt || "",
+                image: resolveAssetUrl(a.image) || HIGHLIGHTS_FEATURED.image,
+            }));
+        }
+        return EDITORS_CHOICE_ARTICLES[selectedCategory] || [];
+    }, [dbArticles, selectedCategory]);
 
     return (
         <div className="dream-blog-page">
@@ -537,7 +610,7 @@ export default function Blog() {
                 {/* ============================================================== */}
                 <section className="dream-hero-section">
                     <div className="dream-hero-media">
-                        {TRENDING_VLOG_SLIDES.map((slide, idx) => (
+                        {activeSlides.map((slide, idx) => (
                             <div
                                 key={slide.id}
                                 className={`dream-hero-slide ${idx === currentSlideIndex ? "active" : ""
@@ -609,7 +682,7 @@ export default function Blog() {
 
                                 {/* Slideshow Dots & Counter */}
                                 <div className="dream-slides-progress-strip">
-                                    {TRENDING_VLOG_SLIDES.map((_, idx) => (
+                                    {activeSlides.map((_, idx) => (
                                         <button
                                             key={idx}
                                             type="button"
@@ -620,7 +693,7 @@ export default function Blog() {
                                         />
                                     ))}
                                     <span className="dream-slide-counter">
-                                        0{currentSlideIndex + 1} / 0{TRENDING_VLOG_SLIDES.length}
+                                        {String(currentSlideIndex + 1).padStart(2, "0")} / {String(activeSlides.length).padStart(2, "0")}
                                     </span>
                                 </div>
                             </div>

@@ -11,6 +11,8 @@ import {
     updateTestimonials,
     getAdvertisements,
     updateAdvertisements,
+    getInsightsSlides,
+    updateInsightsSlides,
     getPublicContent,
     publishSection,
     retrieveSection,
@@ -43,5 +45,9 @@ router.put("/testimonials/bulk", verifyToken, requireAdmin, updateTestimonials);
 router.get("/advertisements", getAdvertisements);
 router.put("/advertisements", verifyToken, requireAdmin, updateAdvertisements);
 router.put("/advertisements/bulk", verifyToken, requireAdmin, updateAdvertisements);
+
+router.get("/insights-slides", getInsightsSlides);
+router.put("/insights-slides", verifyToken, requireAdmin, updateInsightsSlides);
+router.put("/insights-slides/bulk", verifyToken, requireAdmin, updateInsightsSlides);
 
 export default router;
