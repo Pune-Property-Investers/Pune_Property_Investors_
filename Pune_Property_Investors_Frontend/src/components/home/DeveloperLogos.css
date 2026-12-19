@@ -85,13 +85,13 @@
     align-items: center;
     gap: 32px;
     width: max-content;
-    animation: developer-move-left 70s linear infinite;
+    animation: developer-move-left 100s linear infinite;
     will-change: transform;
 }
 
 .developer-track--reverse {
     animation-name: developer-move-right;
-    animation-duration: 75s;
+    animation-duration: 105s;
 }
 
 .developer-track-window:hover .developer-track {
@@ -192,11 +192,11 @@
 
     .developer-track {
         gap: 10px;
-        animation-duration: 55s;
+        animation-duration: 80s;
     }
 
     .developer-track--reverse {
-        animation-duration: 60s;
+        animation-duration: 85s;
     }
 
     .developer-logo-card {
@@ -247,11 +247,11 @@
 
     .developer-track {
         gap: 8px;
-        animation-duration: 45s;
+        animation-duration: 65s;
     }
 
     .developer-track--reverse {
-        animation-duration: 50s;
+        animation-duration: 70s;
     }
 
     .developer-logo-card {

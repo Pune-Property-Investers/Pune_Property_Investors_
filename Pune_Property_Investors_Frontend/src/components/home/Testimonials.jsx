@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Star, Quote, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { testimonialService } from "../../services/testimonial.service";
 import { contentService } from "../../services/content.service";
@@ -296,95 +297,98 @@ export default function Testimonials({ previewData, customTestimonials }) {
             </div>
 
             {/* FULL REVIEW POPUP MODAL */}
-            {selectedTestimonial && (
-                <div
-                    className="testimonial-modal-backdrop"
-                    onClick={() => setSelectedTestimonial(null)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={`Review by ${selectedTestimonial.name}`}
-                >
+            {selectedTestimonial &&
+                typeof document !== "undefined" &&
+                createPortal(
                     <div
-                        className="testimonial-modal"
-                        onClick={(e) => e.stopPropagation()}
+                        className="testimonial-modal-backdrop"
+                        onClick={() => setSelectedTestimonial(null)}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`Review by ${selectedTestimonial.name}`}
                     >
-                        <button
-                            type="button"
-                            className="testimonial-modal__close"
-                            onClick={() => setSelectedTestimonial(null)}
-                            aria-label="Close review popup"
-                        >
-                            <X size={20} />
-                        </button>
-
-                        <Quote
-                            className="testimonial-card__quote"
-                            size={34}
-                            aria-hidden="true"
-                        />
-
                         <div
-                            className="testimonial-card__rating"
-                            aria-label={`${selectedTestimonial.rating || 5} out of 5 stars`}
-                            role="img"
+                            className="testimonial-modal"
+                            onClick={(e) => e.stopPropagation()}
                         >
-                            {Array.from(
-                                { length: Number(selectedTestimonial.rating || 5) },
-                                (_, starIndex) => (
-                                    <Star
-                                        key={starIndex}
-                                        size={18}
-                                        fill="currentColor"
-                                        aria-hidden="true"
+                            <button
+                                type="button"
+                                className="testimonial-modal__close"
+                                onClick={() => setSelectedTestimonial(null)}
+                                aria-label="Close review popup"
+                            >
+                                <X size={20} />
+                            </button>
+
+                            <Quote
+                                className="testimonial-card__quote"
+                                size={34}
+                                aria-hidden="true"
+                            />
+
+                            <div
+                                className="testimonial-card__rating"
+                                aria-label={`${selectedTestimonial.rating || 5} out of 5 stars`}
+                                role="img"
+                            >
+                                {Array.from(
+                                    { length: Number(selectedTestimonial.rating || 5) },
+                                    (_, starIndex) => (
+                                        <Star
+                                            key={starIndex}
+                                            size={18}
+                                            fill="currentColor"
+                                            aria-hidden="true"
+                                        />
+                                    )
+                                )}
+                            </div>
+
+                            <p className="testimonial-modal__text">
+                                &ldquo;{selectedTestimonial.text}&rdquo;
+                            </p>
+
+                            <div className="testimonial-card__author">
+                                {selectedTestimonial.avatarUrl ? (
+                                    <img
+                                        src={selectedTestimonial.avatarUrl}
+                                        alt={selectedTestimonial.name}
+                                        className="testimonial-card__avatar-img"
+                                        style={{
+                                            width: 44,
+                                            height: 44,
+                                            borderRadius: "50%",
+                                            objectFit: "cover",
+                                        }}
+                                        onError={(e) => {
+                                            e.currentTarget.style.display = "none";
+                                        }}
                                     />
-                                )
-                            )}
-                        </div>
+                                ) : (
+                                    <div
+                                        className="testimonial-card__avatar"
+                                        aria-hidden="true"
+                                    >
+                                        {selectedTestimonial.name
+                                            ?.charAt(0)
+                                            ?.toUpperCase() || "C"}
+                                    </div>
+                                )}
 
-                        <p className="testimonial-modal__text">
-                            &ldquo;{selectedTestimonial.text}&rdquo;
-                        </p>
-
-                        <div className="testimonial-card__author">
-                            {selectedTestimonial.avatarUrl ? (
-                                <img
-                                    src={selectedTestimonial.avatarUrl}
-                                    alt={selectedTestimonial.name}
-                                    className="testimonial-card__avatar-img"
-                                    style={{
-                                        width: 44,
-                                        height: 44,
-                                        borderRadius: "50%",
-                                        objectFit: "cover",
-                                    }}
-                                    onError={(e) => {
-                                        e.currentTarget.style.display = "none";
-                                    }}
-                                />
-                            ) : (
-                                <div
-                                    className="testimonial-card__avatar"
-                                    aria-hidden="true"
-                                >
-                                    {selectedTestimonial.name
-                                        ?.charAt(0)
-                                        ?.toUpperCase() || "C"}
+                                <div>
+                                    <h3>{selectedTestimonial.name}</h3>
+                                    <span>
+                                        {selectedTestimonial.role}
+                                        {selectedTestimonial.location
+                                            ? `, ${selectedTestimonial.location}`
+                                            : ""}
+                                    </span>
                                 </div>
-                            )}
-
-                            <div>
-                                <h3>{selectedTestimonial.name}</h3>
-                                <span>
-                                    {selectedTestimonial.role}
-                                    {selectedTestimonial.location
-                                        ? `, ${selectedTestimonial.location}`
-                                        : ""}
-                                </span>
                             </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                    </div>,
+                    document.body
+                )}
         </section>
     );
 }
