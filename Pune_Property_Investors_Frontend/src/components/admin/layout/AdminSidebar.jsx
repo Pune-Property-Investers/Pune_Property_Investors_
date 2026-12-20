@@ -89,6 +89,7 @@ export const SIDEBAR_GROUPS = [
             { label: "PPI Shorts", href: "/admin/shorts", icon: Film },
             { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
             { label: "Advertisements", href: "/admin/advertisements", icon: Megaphone },
+            { label: "Popup Ad", href: "/admin/popup-ad", icon: Megaphone },
             { label: "Festival Popup", href: "/admin/festival-popup", icon: Sparkles },
         ],
     },

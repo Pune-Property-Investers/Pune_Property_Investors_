@@ -19,6 +19,7 @@ const LABELS = {
     shorts: "PPI Shorts",
     testimonials: "Testimonials",
     advertisements: "Advertisements",
+    "popup-ad": "Popup Ad",
     "festival-popup": "Festival Offer Popup",
     media: "Media Library",
     homepage: "Homepage & About Editor",
