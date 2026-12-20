@@ -64,12 +64,6 @@ export const SIDEBAR_GROUPS = [
         ],
     },
     {
-        title: "Project Management",
-        items: [
-            { label: "All Projects", href: "/admin/projects", icon: FolderKanban },
-        ],
-    },
-    {
         title: "Developer Management",
         items: [
             { label: "Developers", href: "/admin/developers", icon: BriefcaseBusiness },
