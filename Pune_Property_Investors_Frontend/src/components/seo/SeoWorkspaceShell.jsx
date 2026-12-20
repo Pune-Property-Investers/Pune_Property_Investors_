@@ -184,6 +184,14 @@ export default function SeoWorkspaceShell({ children }) {
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                        <a
+                            href="/PPI_SEO_Workspace_User_Manual.pdf"
+                            download="PPI_SEO_Workspace_User_Manual.pdf"
+                            className="seo-btn seo-btn--outline seo-btn--sm"
+                            style={{ textDecoration: "none" }}
+                        >
+                            User Manual (PDF)
+                        </a>
                         <Link href="/" target="_blank" className="seo-btn seo-btn--outline seo-btn--sm" style={{ textDecoration: "none" }}>
                             View Live Site
                         </Link>

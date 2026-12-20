@@ -131,34 +131,34 @@ apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res,
             recentPropsRows,
             recentArtsRows,
         ] = await Promise.all([
-            query("SELECT COUNT(*) as c FROM properties"),
-            query("SELECT COUNT(*) as c FROM projects"),
-            query("SELECT COUNT(*) as c FROM enquiries"),
-            query("SELECT COUNT(*) as c FROM enquiries WHERE LOWER(COALESCE(status, 'New')) = 'new'"),
-            query("SELECT COUNT(*) as c FROM articles"),
-            query("SELECT COUNT(*) as c FROM articles WHERE LOWER(COALESCE(status, 'Published')) != 'draft'"),
-            query("SELECT COUNT(*) as c FROM jobs"),
-            query("SELECT COUNT(*) as c FROM jobs WHERE LOWER(COALESCE(status, 'Open')) IN ('open', 'active', 'published')"),
-            query("SELECT COUNT(*) as c FROM locations"),
-            query("SELECT COUNT(*) as c FROM developers"),
+            query("SELECT COUNT(*) as c FROM properties").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM projects").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM enquiries").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM enquiries WHERE LOWER(COALESCE(status, 'New')) = 'new'").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM articles").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM articles WHERE LOWER(COALESCE(status, 'Published')) != 'draft'").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM jobs").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM jobs WHERE LOWER(COALESCE(status, 'Open')) IN ('open', 'active', 'published')").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM localities").catch(() => [{ c: 0 }]),
+            query("SELECT COUNT(*) as c FROM developers").catch(() => [{ c: 0 }]),
             query(
                 `SELECT id, name, phone, property_title, locality, budget, status, follow_up_date, created_at
                  FROM enquiries
                  ORDER BY created_at DESC
                  LIMIT 6`
-            ),
+            ).catch(() => []),
             query(
                 `SELECT id, title, developer, location, locality, property_type, price, image, status, is_visible, created_at, updated_at
                  FROM properties
                  ORDER BY COALESCE(updated_at, created_at) DESC
                  LIMIT 6`
-            ),
+            ).catch(() => []),
             query(
                 `SELECT id, title, author, category, status, created_at
                  FROM articles
                  ORDER BY id DESC
                  LIMIT 5`
-            ),
+            ).catch(() => []),
         ]);
 
         const totalProperties = Number(props?.[0]?.c || 0);
