@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, Eye, EyeOff, Youtube, Trash2 } from "lucide-react";
+import { Save, Eye, EyeOff, Trash2 } from "lucide-react";
+import { FaYoutube } from "react-icons/fa";
 import { advertisementPopupService } from "../../../services/advertisementPopup.service";
 import { extractYouTubeId } from "../../../lib/youtube";
 import { useToast } from "../../../context/ToastContext";
@@ -118,7 +119,7 @@ export default function PopupAdManager() {
                 <form className="admin-card" onSubmit={handleSave}>
                     <div className="admin-card__header">
                         <h3 className="admin-card__title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                            <Youtube size={18} color="#dc2626" /> YouTube Popup Ad Settings
+                            <FaYoutube size={18} color="#dc2626" /> YouTube Popup Ad Settings
                         </h3>
                     </div>
 
