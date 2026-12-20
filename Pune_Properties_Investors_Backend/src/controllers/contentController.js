@@ -118,6 +118,24 @@ export const updateInsightsSlides = async (req, res, next) => {
     }
 };
 
+export const getPageBackgrounds = async (req, res, next) => {
+    try {
+        const data = await ContentModel.getPageBackgrounds();
+        return renderSuccess(res, data, "Page backgrounds retrieved successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const updatePageBackgrounds = async (req, res, next) => {
+    try {
+        const data = await ContentModel.updatePageBackgrounds(req.body);
+        return renderSuccess(res, data, "Page backgrounds updated successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const getPublicContent = async (req, res, next) => {
     try {
         const data = await ContentModel.getPublicContent(req.query.scope);

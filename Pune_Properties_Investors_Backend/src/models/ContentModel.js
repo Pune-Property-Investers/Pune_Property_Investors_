@@ -14,7 +14,8 @@ const KEYS = {
     shorts: "cms_shorts",
     testimonials: "cms_testimonials",
     advertisements: "cms_advertisements",
-    insightsSlides: "cms_insights_slides"
+    insightsSlides: "cms_insights_slides",
+    pageBackgrounds: "cms_page_backgrounds"
 };
 
 async function readSetting(sectionKey, defaultValue = null) {
@@ -114,6 +115,21 @@ export const ContentModel = {
         const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.slides) ? payload.slides : []);
         await writeSetting(KEYS.insightsSlides, list);
         return list;
+    },
+
+    async getPageBackgrounds() {
+        return readSetting(KEYS.pageBackgrounds, { career: "", insights: "", about: "" });
+    },
+
+    async updatePageBackgrounds(payload) {
+        const current = (await readSetting(KEYS.pageBackgrounds, {})) || {};
+        const updated = {
+            career: payload?.career !== undefined ? String(payload.career || "") : (current.career || ""),
+            insights: payload?.insights !== undefined ? String(payload.insights || "") : (current.insights || ""),
+            about: payload?.about !== undefined ? String(payload.about || "") : (current.about || ""),
+        };
+        await writeSetting(KEYS.pageBackgrounds, updated);
+        return updated;
     },
 
     async getPublicContent(scope = "all") {

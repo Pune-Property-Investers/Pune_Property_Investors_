@@ -26,6 +26,8 @@ import { FaWhatsapp } from "react-icons/fa6";
 import Header from "../layouts/Header";
 import Footer from "../layouts/Footer";
 import { usePublishedCms } from "../../services/liveContent";
+import { contentService } from "../../services/content.service";
+import { resolveAssetUrl } from "../admin/content/ImageUploader";
 import "./About.css";
 
 const basePath =
@@ -175,6 +177,17 @@ export default function AboutPage() {
     const published = usePublishedCms("about");
     const aboutData = published?.homepage?.about || null;
     const [activeOfficeTab, setActiveOfficeTab] = useState(0);
+    const [customHeroBg, setCustomHeroBg] = useState("");
+
+    useEffect(() => {
+        contentService
+            .getPageBackgrounds()
+            .then((res) => {
+                const data = res?.data || res;
+                if (data?.about) setCustomHeroBg(resolveAssetUrl(data.about));
+            })
+            .catch(() => {});
+    }, []);
 
     const statsRef = useRef(null);
     const [statsStarted, setStatsStarted] = useState(false);
@@ -229,7 +242,7 @@ export default function AboutPage() {
                 <section className="about-hero">
                     <div className="about-hero__bg-wrap">
                         <Image
-                            src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85"
+                            src={customHeroBg || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85"}
                             alt="Luxury Pune Real Estate Architecture"
                             fill
                             priority

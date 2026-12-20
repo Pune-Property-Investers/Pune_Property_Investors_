@@ -33,6 +33,8 @@ import {
 import { FaWhatsapp } from "react-icons/fa6";
 import Header from "../layouts/Header";
 import Footer from "../layouts/Footer";
+import { contentService } from "../../services/content.service";
+import { resolveAssetUrl } from "../admin/content/ImageUploader";
 import { careerService } from "../../services/career.service";
 import "./Career.css";
 
@@ -277,6 +279,18 @@ export default function Career() {
     }, [statsStarted]);
 
     // Filters
+    const [customHeroBg, setCustomHeroBg] = useState("");
+
+    useEffect(() => {
+        contentService
+            .getPageBackgrounds()
+            .then((res) => {
+                const data = res?.data || res;
+                if (data?.career) setCustomHeroBg(resolveAssetUrl(data.career));
+            })
+            .catch(() => {});
+    }, []);
+
     const [selectedDepartment, setSelectedDepartment] = useState("All");
     const [selectedLocation, setSelectedLocation] = useState("All");
     const [searchQuery, setSearchQuery] = useState("");
@@ -440,7 +454,7 @@ export default function Career() {
                 <section className="career-hero">
                     <div className="career-hero__bg-wrap">
                         <Image
-                            src={getAssetPath("/images/career-hero-bg.jpg")}
+                            src={customHeroBg || getAssetPath("/images/career-hero-bg.jpg")}
                             alt="Join Pune Property Investors Advisory Team"
                             fill
                             priority
