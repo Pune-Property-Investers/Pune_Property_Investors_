@@ -263,8 +263,8 @@ export default function AdvertisementSidebar({ customAds }) {
 
     const resolvedAds = useMemo(() => {
         if (Array.isArray(customAds) && customAds.length > 0) return customAds;
-        if (fetchedAds.length > 0) return fetchedAds;
         if (Array.isArray(published?.advertisements) && published.advertisements.length > 0) return published.advertisements;
+        if (fetchedAds.length > 0) return fetchedAds;
         return [];
     }, [customAds, fetchedAds, published?.advertisements]);
 
