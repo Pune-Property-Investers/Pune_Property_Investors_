@@ -1,0 +1,1471 @@
+{
+  "mode": "APPLY",
+  "timestamp": "2026-12-19T13:09:18.155Z",
+  "source_schema_version": "ppi-property-enrichment-review-v1",
+  "total_review_records": 215,
+  "developer_evidence_records": 39,
+  "matched_live_ids": 215,
+  "unmatched_ids": [],
+  "duplicate_property_ids_in_source": [],
+  "registrations_staged": 321,
+  "towers_staged": 633,
+  "exact_variants_staged": 2329,
+  "evidence_rows_staged": 129,
+  "deduplicated_variants_skipped": 1,
+  "conflicts_flagged": [
+    {
+      "property_id": "ppi-neco-park-central-kharadi",
+      "property_name": "Neco Park Central",
+      "issues": [
+        "Conflicting developer and secondary phase tower/units data; reconcile registrations",
+        "Existing area is zero / missing, not a real unit area",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "1797679097936",
+      "property_name": "IBZ – iLife Business Zone",
+      "issues": [
+        "Commercial project incorrectly labelled 2 BHK in export",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "1796559148652",
+      "property_name": "BramhaCorp August Towers Phase 2",
+      "issues": [
+        "Location and BHK conflict; phase-specific identity required",
+        "Floor-plan artwork missing in original export",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "1796737410013",
+      "property_name": "ONE Suites",
+      "issues": [
+        "Commercial project; do not create BHK configurations",
+        "Existing area is zero / missing, not a real unit area",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-que-101-dhanori",
+      "property_name": "QUE 101",
+      "issues": [
+        "QUE 101 duplicate name in inventory; verify Dhanori identity",
+        "Existing area is zero / missing, not a real unit area",
+        "Existing BHK unknown",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "1796710290603",
+      "property_name": "Samarth Nagar Phase II",
+      "issues": [
+        "Alternative sources place project in Wadgaon Sheri; verify exact RERA",
+        "Existing area is zero / missing, not a real unit area",
+        "Existing BHK unknown",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "1796714787358",
+      "property_name": "Triton Residency",
+      "issues": [
+        "Alternative source places project in Wadgaon Sheri; check exact identity",
+        "Existing area is zero / missing, not a real unit area",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-codename-childhood-undri",
+      "property_name": "Mauli Dreams Asmita - Codename Childhood",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-mayuri-adhinathpuram-undri",
+      "property_name": "Mayuri Adhinathpuram",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-rohan-abhilasha-phase-3-wagholi",
+      "property_name": "Rohan Abhilasha Phase 3",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-ganga-vasant-handewadi",
+      "property_name": "Ganga Vasant",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-grace-pallacio-lohegaon",
+      "property_name": "Grace Pallacio",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-ram-green-hive-plus-fursungi",
+      "property_name": "Ram Green Hive Plus",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-provident-kenvista-kondhwa",
+      "property_name": "Provident Kenvista",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-rohan-abhilasha-phase-4-wagholi",
+      "property_name": "Rohan Abhilasha Phase 4",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-bansall-amara-keshav-nagar",
+      "property_name": "Bansall Amara",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-gagan-myra-kondhwa",
+      "property_name": "Gagan Myra",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-godrej-aqua-vista-keshav-nagar",
+      "property_name": "Godrej Aqua Vista",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-gulmohar-skypark-dhanori",
+      "property_name": "Gulmohar Skypark",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "1796714371843",
+      "property_name": "Shanti Shikhar",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-shriram-skypark-charholi-budruk",
+      "property_name": "Shriram Skypark",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-vasant-bahar-wanowrie",
+      "property_name": "Vasant Bahar",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-riddhi-siddhi-zoa-keshav-nagar",
+      "property_name": "Riddhi Siddhi ZOA",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-laxmi-emerald-lohegaon",
+      "property_name": "Laxmi Emerald",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-palacio-mundhwa",
+      "property_name": "Kumar Palacio",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-nivasa-enchante-lohegaon",
+      "property_name": "Nivasa Enchante",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-memar-elara-kondhwa",
+      "property_name": "Memar Elara",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-anshul-unity-towers-handewadi",
+      "property_name": "Anshul Unity Towers",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-dynamic-grandeur-iconic-undri",
+      "property_name": "Dynamic Grandeur Iconic",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-vtp-euphoria-manjri",
+      "property_name": "VTP Euphoria",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-titan-towers-undri",
+      "property_name": "Venkatesh The Titan Towers",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-wellwisher-abode-kondhwa",
+      "property_name": "Wellwisher Abode",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-nivasa-ananya-lohegaon",
+      "property_name": "Nivasa Ananya",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-yash-grecia-dhanori",
+      "property_name": "Yash Grecia",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-skyrise-skyscape-dhanori",
+      "property_name": "Skyrise Skyscape",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-mindspace-residency-lohegaon",
+      "property_name": "Mindspace Residency",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-dhanlaxmi-evana-homes-manjri",
+      "property_name": "Dhanlaxmi Evana Homes",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-purva-emerald-bay-keshav-nagar",
+      "property_name": "Purva Emerald Bay",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-majestique-rhythm-county-handewadi",
+      "property_name": "Majestique Rhythm County",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-anshul-medora-wagholi",
+      "property_name": "Anshul Medora",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-gagan-micasaa-wagholi",
+      "property_name": "Gagan Micasaa",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-ravima-newton-homes-royal-hadapsar",
+      "property_name": "Ravima Newton Homes Royal",
+      "issues": [
+        "Newton Homes Royal and Newton Homes must not be merged",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-prospera-hadapsar",
+      "property_name": "Kumar Prospera",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-element-77-wagholi",
+      "property_name": "Riswadkar Element 77",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-dosti-greenscapes-hadapsar",
+      "property_name": "Dosti Greenscapes",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-sai-asspire-handewadi",
+      "property_name": "Maanvi Sai Asspire",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-divine-newquay-nibm",
+      "property_name": "Divine Newquay",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-gandharv-leela-hadapsar",
+      "property_name": "Gandharv Leela",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-tulsi-vrindavan-wagholi",
+      "property_name": "Yashodha Tulsi Vrindavan",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-lighthouse-handewadi",
+      "property_name": "Kumar Codename Lighthouse",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-balaji-kanchanpuram-wagholi",
+      "property_name": "Balaji Kanchanpuram",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kohinoor-viva-pixel-phase-ii-dhanori",
+      "property_name": "Kohinoor Viva Pixel Phase II",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-38-divine-kondhwa",
+      "property_name": "38 Divine",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-sankla-east-world-manjri",
+      "property_name": "Sankla East World",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-bramhacorp-hues-of-sky-camp",
+      "property_name": "BramhaCorp Hues of Sky",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-ng-rathi-nandanvan-vishrantwadi",
+      "property_name": "NG Rathi Nandanvan",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-placida-hadapsar",
+      "property_name": "Kumar Placida",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-goodwill-metropolis-east-lohegaon",
+      "property_name": "Goodwill Metropolis East",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-sukhwani-verde-undri",
+      "property_name": "Sukhwani Verde",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-mahalaxmi-elegance-undri",
+      "property_name": "Mahalaxmi Elegance",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-shriram-nyra-charholi",
+      "property_name": "Shriram Nyra",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-krishna-austin-vishrantwadi",
+      "property_name": "Krishna Austin",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-arv-richvue-keshav-nagar",
+      "property_name": "ARV Richvue",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-birla-evam-manjri",
+      "property_name": "Birla Evam",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-joyville-hadapsar-annexe",
+      "property_name": "Shapoorji Pallonji Joyvilla Celestia",
+      "issues": [
+        "Export uses Joyvilla spelling and Ready to Move; verify actual phase/status",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-trustfort-icon-koregaon-park",
+      "property_name": "Trustfort Icon",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "1796734691848",
+      "property_name": "Majestique Evolvus",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-209-hadapsar",
+      "property_name": "209 Hadapsar",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-kosmic-kourtyard-wagholi",
+      "property_name": "Triaa Kosmic Kourtyard",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-raheja-sterling-nibm",
+      "property_name": "Raheja Sterling",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-prithvi-nibm",
+      "property_name": "Kumar Prithvi",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-adani-atelier-greens-koregaon-park",
+      "property_name": "Adani Atelier Greens",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-nyati-esteban-3-undri",
+      "property_name": "Nyati Esteban III",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-akshar-altorios-2-hadapsar",
+      "property_name": "Akshar Altorios 2.0",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-one-aretha-dhanori",
+      "property_name": "One Aretha",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-redision-royal-kondhwa",
+      "property_name": "Redision Royal",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-eternia-2-ghorpadi",
+      "property_name": "Kundan Eternia 2.0",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-esbee-mizura-manjri",
+      "property_name": "Esbee Mizura Residences",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-ganga-genesia-nibm",
+      "property_name": "Ganga Genesia",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-kakade-paradise-wanowrie",
+      "property_name": "Kakade Paradise",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-the-astria-shewalewadi",
+      "property_name": "The Astria",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-goodwill-elate-residences-undri",
+      "property_name": "Guddwill Elate Residences",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-magnacity-manjri",
+      "property_name": "Kumar Magnacity",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-purva-atmosphere-keshav-nagar",
+      "property_name": "Purva Atmosphere",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-shriram-superstar-undri",
+      "property_name": "Shriram The Spectrum",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-yashodha-east-rise-wagholi",
+      "property_name": "Yashodha East Rise",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-goodwill-elements-lohegaon",
+      "property_name": "Choice Goodwill Elements",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-shreeram-euphoria-lohegaon",
+      "property_name": "Shreeram Euphoria",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-ram-india-foresta-nibm",
+      "property_name": "Ram India Foresta",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-venkatesh-vanaya-kharadi",
+      "property_name": "Venkatesh Vanaya",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-bramha-skycity-dhanori",
+      "property_name": "Bramha Skycity",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-esbee-the-quest-wagholi",
+      "property_name": "Esbee The Quest",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-ravima-newton-homes-mundhwa",
+      "property_name": "Ravima Newton Homes",
+      "issues": [
+        "Newton Homes Mundhwa and Newton Homes Hadapsar must not be merged",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "1796560160308",
+      "property_name": "Bramha The Collection",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-triaa-nesterra-lohegaon",
+      "property_name": "Triaa Nesterra",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kakkad-kailash-kutir-phase-2-wanowrie",
+      "property_name": "Kakkad Kailash Kutir Phase 2",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kp-supernova-nibm",
+      "property_name": "Kanifnath KP Supernova",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-holystico-astrana-hadapsar",
+      "property_name": "Holystico Astrana",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-tru-meadows-kondhwa",
+      "property_name": "TRU Meadows",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-gulmohar-esteban-keshav-nagar",
+      "property_name": "Gulmohar Esteban",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-rucha-skygaze-keshav-nagar",
+      "property_name": "Rucha Skygaze",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-ganga-new-town-dhanori",
+      "property_name": "Ganga New Town",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-nyati-era-dhanori",
+      "property_name": "Nyati Era",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-kohinoor-viva-pixel-phase-i-dhanori",
+      "property_name": "Kohinoor Viva Pixel Phase I",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-magarpatta-nova-residency-mundhwa",
+      "property_name": "Magarpatta Nova Residency",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-divine-garden-lohegaon",
+      "property_name": "Divine Garden",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-eastern-front-mundhwa",
+      "property_name": "Eastern Front",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kolte-patil-springshire-wagholi",
+      "property_name": "Kolte Patil Springshire",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-silver-astra-hadapsar",
+      "property_name": "Silver Astra",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-parc-residences-hadapsar",
+      "property_name": "Kumar Parc Residences",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-iconic-ilife-4-lohegaon",
+      "property_name": "Iconic iLife 4",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-mittal-sun-garnet-keshav-nagar",
+      "property_name": "Mittal Sun Garnet",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-parkland-homes-ghorpadi",
+      "property_name": "Parkland Homes",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-ganga-sampatti-wanowrie",
+      "property_name": "Ganga Sampatti",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-unique-prestigia-lohegaon",
+      "property_name": "Unique Prestigia",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-vrindavan-heights-hadapsar",
+      "property_name": "Kwality Vrindavan Heights",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-raheja-galaxy-nibm",
+      "property_name": "Raheja Galaxy",
+      "issues": [
+        "Raheja Galaxy marketed name may cover individually registered towers",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-gagan-avencia-phase-ii-kharadi",
+      "property_name": "Gagan Avencia Phase II",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-global-riverfront-koregaon-park",
+      "property_name": "Global Riverfront",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-belmont-skydale-lohegaon",
+      "property_name": "Belmont Skydale",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-karma-vibe-keshav-nagar",
+      "property_name": "Karma Vibe",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-osian-almanova-mundhwa",
+      "property_name": "Osian Almanova",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-avinea-hadapsar",
+      "property_name": "Vyom Avinea",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "1796892553479",
+      "property_name": "QUE 101",
+      "issues": [
+        "QUE 101 duplicate, Kharadi record not established by results which point to Dhanori; no merge",
+        "Existing BHK unknown",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "1797664070328",
+      "property_name": "VTP Cygnus",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-anshul-birds-nest-koregaon-park",
+      "property_name": "Anshul Birds Nest",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-54-flores-drive-hadapsar",
+      "property_name": "54 Flores Drive",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-aura-aiwa-undri",
+      "property_name": "Ranawat Aura Aiwa",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "1797662379780",
+      "property_name": "31 Palma Drive",
+      "issues": [
+        "Do not confuse 31 Palma Drive and Palm Drive",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-bluegrass-residences-kalyani-nagar",
+      "property_name": "Bluegrass Residences",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-shapoorji-tree-clouds-hadapsar",
+      "property_name": "Shapoorji Pallonji Tree Clouds",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-ganga-imperia-nibm",
+      "property_name": "Ganga Imperia",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-ganga-avanta-mundhwa",
+      "property_name": "Ganga Avanta",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-mantra-mayfair-mundhwa",
+      "property_name": "Mantra Mayfair Residences",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-the-reserve-koregaon-park",
+      "property_name": "The Reserve",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-prasun-adara-kharadi",
+      "property_name": "Prasun Adara",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-kumar-prism-hadapsar",
+      "property_name": "Kumar Prism",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-duville-avira-koregaon-park",
+      "property_name": "Duville Avira",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-godrej-skyline-koregaon-park",
+      "property_name": "Godrej Skyline",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-shapoorji-wildernest-shewalewadi",
+      "property_name": "Wildernest at SP Kingstown",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-triaa-rezo-nibm",
+      "property_name": "TRIAA Rezo",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-ambar-zenith-viman-nagar",
+      "property_name": "Ambar Zenith",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-supreme-towers-koregaon-park",
+      "property_name": "Supreme Towers",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-envogue-1-mundhwa",
+      "property_name": "Tayal Envogue 1",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-skyi-5-racecourse-camp",
+      "property_name": "SKYi 5 Racecourse",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-the-hyphen-nibm",
+      "property_name": "Aswani The Hyphen",
+      "issues": [
+        "Potentially distinct Hyphen/Aswani projects; reconcile RERA identity",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "1796708823679",
+      "property_name": "Nyati Evoque",
+      "issues": [
+        "Existing BHK unknown"
+      ]
+    },
+    {
+      "property_id": "ppi-pristine-kyra-viman-nagar",
+      "property_name": "Pristine Kyra",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-raheja-aurum-nibm",
+      "property_name": "Raheja Aurum",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "ppi-the-ark-nibm",
+      "property_name": "The Ark Voyage to the Stars",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-prasun-ekaanta-viman-nagar",
+      "property_name": "Prasun Ekaanta",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-tribeca-the-everett-lullanagar",
+      "property_name": "Tribeca The Everett",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-gera-sky-villas-kharadi",
+      "property_name": "Gera GreensVille Sky Villas",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-marvel-bounty-hadapsar",
+      "property_name": "Marvel Bounty",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "ppi-magarpatta-nova-elegance-mundhwa",
+      "property_name": "Magarpatta Nova Elegance",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "1796736141097",
+      "property_name": "Marvel Aquanas",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export"
+      ]
+    },
+    {
+      "property_id": "ppi-raheja-helios-nibm",
+      "property_name": "Raheja Helios",
+      "issues": [
+        "Helios is marketed under Raheja Galaxy; link only phase-specific registrations",
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete",
+        "No exact-title RERA mirror registration extracted; use sources to establish phase"
+      ]
+    },
+    {
+      "property_id": "ppi-lodha-one-bund-garden",
+      "property_name": "Lodha One",
+      "issues": [
+        "Existing BHK unknown",
+        "Floor-plan artwork missing in original export",
+        "Exact BHK-by-carpet layouts still incomplete"
+      ]
+    },
+    {
+      "property_id": "1796550119095",
+      "property_name": "Ganga Platinum",
+      "issues": [
+        "Existing 2 & 3 BHK conflicts with developer 3.5 & 4.5 BHK",
+        "Existing area is zero / missing, not a real unit area",
+        "Floor-plan artwork missing in original export",
+        "Multiple registrations: phase land areas may overlap; never sum blindly"
+      ]
+    },
+    {
+      "property_id": "1796561287120",
+      "property_name": "Mantra Melange",
+      "issues": [
+        "RERA number incorrectly in existing BHK field; developer brochure and webpage floor count discrepancy",
+        "Existing area is zero / missing, not a real unit area",
+        "Floor-plan artwork missing in original export"
+      ]
+    }
+  ],
+  "missing_primary_fields": 51,
+  "failed_rows": []
+}
