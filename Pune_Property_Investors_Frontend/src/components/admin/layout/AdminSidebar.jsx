@@ -85,6 +85,7 @@ export const SIDEBAR_GROUPS = [
         title: "Website Content",
         items: [
             { label: "Insights Edits", href: "/admin/insights", icon: FileText },
+            { label: "Pre Lunched Project", href: "/admin/pre-launched-projects", icon: Sparkles },
             { label: "PPI Reels", href: "/admin/property-reels", icon: Film },
             { label: "PPI Shorts", href: "/admin/shorts", icon: Film },
             { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },

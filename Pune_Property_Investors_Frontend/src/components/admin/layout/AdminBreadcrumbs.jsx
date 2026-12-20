@@ -14,6 +14,7 @@ const LABELS = {
     careers: "Careers",
     articles: "Blogs & Magazine",
     insights: "Insights Edits",
+    "pre-launched-projects": "Pre Lunched Project",
     news: "News",
     "property-reels": "PPI Reels",
     shorts: "PPI Shorts",
