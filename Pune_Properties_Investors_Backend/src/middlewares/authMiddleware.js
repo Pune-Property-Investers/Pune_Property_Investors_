@@ -10,6 +10,12 @@ if (process.env.NODE_ENV === "production" && !process.env.JWT_SECRET) {
     console.warn("⚠️ SECURITY WARNING: JWT_SECRET environment variable is not set in production. Set a strong secret in Hostinger!");
 }
 
+function normalizeRole(rawRole) {
+    const cleaned = String(rawRole || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+    if (cleaned === "SUPERADMIN") return "SUPER_ADMIN";
+    return cleaned;
+}
+
 /**
  * Middleware: Verify Bearer JWT Token & active session state.
  */
@@ -57,16 +63,17 @@ export const verifyToken = async (req, res, next) => {
                     ? JSON.parse(dbUser.assigned_locations || "[]")
                     : (dbUser.assigned_locations || []);
 
+                const normalizedRole = normalizeRole(dbUser.role);
                 req.user = {
                     ...decoded,
                     id: dbUser.id,
                     name: dbUser.name,
                     email: dbUser.email,
-                    role: dbUser.role,
+                    role: normalizedRole,
                     status: dbUser.status || "active",
                     assignedLocations: Array.isArray(parsedLocs) ? parsedLocs : [],
                     dailyTarget: Number(dbUser.daily_target || 5),
-                    permissions: resolveUserPermissions(dbUser.role, parsedPerms),
+                    permissions: resolveUserPermissions(normalizedRole, parsedPerms),
                 };
                 return next();
             } catch {

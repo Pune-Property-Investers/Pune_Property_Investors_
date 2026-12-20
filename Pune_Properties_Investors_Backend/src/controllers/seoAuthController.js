@@ -9,6 +9,12 @@ import { resolveUserPermissions, SEO_ROLES } from "../config/seoPermissions.js";
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
+function normalizeRole(rawRole) {
+    const cleaned = String(rawRole || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+    if (cleaned === "SUPERADMIN") return "SUPER_ADMIN";
+    return cleaned;
+}
+
 const ALLOWED_SEO_ROLES = new Set([
     SEO_ROLES.SUPER_ADMIN,
     SEO_ROLES.ADMIN,
@@ -63,8 +69,9 @@ export const seoLogin = async (req, res) => {
             return renderError(res, "Account temporarily locked due to multiple failed login attempts. Try again later.", 429);
         }
 
-        if (!ALLOWED_SEO_ROLES.has(user.role)) {
-            return renderError(res, "You are not authorized to access the SEO Workspace.", 403);
+        const normalizedRole = normalizeRole(user.role);
+        if (!ALLOWED_SEO_ROLES.has(normalizedRole)) {
+            return renderError(res, `You are not authorized to access the SEO Workspace (role: ${user.role || "none"}).`, 403);
         }
 
         const isMatch = await bcrypt.compare(password, user.password_hash);
@@ -88,14 +95,14 @@ export const seoLogin = async (req, res) => {
 
         const parsedPerms = typeof user.permissions === "string" ? JSON.parse(user.permissions || "null") : user.permissions;
         const parsedLocs = typeof user.assigned_locations === "string" ? JSON.parse(user.assigned_locations || "[]") : (user.assigned_locations || []);
-        const permissions = resolveUserPermissions(user.role, parsedPerms);
+        const permissions = resolveUserPermissions(normalizedRole, parsedPerms);
 
         const token = jwt.sign(
             {
                 id: user.id,
                 email: user.email,
                 name: user.name,
-                role: user.role,
+                role: normalizedRole,
                 scope: "seo",
                 tokenVersion: Number(user.token_version || 1),
             },
@@ -103,7 +110,7 @@ export const seoLogin = async (req, res) => {
             { expiresIn: "24h" }
         );
 
-        await recordAuthActivity({ userId: user.id, email: user.email, role: user.role, action: "seo_login_success", details: { scope: "seo" }, ip: req.ip });
+        await recordAuthActivity({ userId: user.id, email: user.email, role: normalizedRole, action: "seo_login_success", details: { scope: "seo" }, ip: req.ip });
 
         return renderSuccess(
             res,
@@ -113,7 +120,7 @@ export const seoLogin = async (req, res) => {
                     id: user.id,
                     name: user.name,
                     email: user.email,
-                    role: user.role,
+                    role: normalizedRole,
                     scope: "seo",
                     permissions,
                     assignedLocations: Array.isArray(parsedLocs) ? parsedLocs : [],
