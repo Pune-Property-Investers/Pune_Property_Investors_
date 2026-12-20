@@ -1,5 +1,6 @@
 import "./env.js";
 import mysql from "mysql2/promise";
+import { initializeSeoSchema } from "./seoSchema.js";
 
 let pool = null;
 let isConnected = false;
@@ -1111,6 +1112,8 @@ async function initializeSchema() {
                 // Column or index already exists; ignore safely
             }
         }
+
+        await initializeSeoSchema(pool);
 
         console.log("🛡️ MySQL schema verified (all required tables ready, no auto-seeding).");
     } catch (err) {

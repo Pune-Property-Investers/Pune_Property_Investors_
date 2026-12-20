@@ -27,6 +27,8 @@ import contentRoutes from "./contentRoutes.js";
 import uploadRoutes from "./uploadRoutes.js";
 import crmRoutes from "./crmRoutes.js";
 import partnerRoutes from "./partnerRoutes.js";
+import seoRoutes from "./seoRoutes.js";
+import seoTeamRoutes from "./seoTeamRoutes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
@@ -82,6 +84,8 @@ apiRouter.use("/content", contentRoutes);
 apiRouter.use("/uploads", uploadRoutes);
 apiRouter.use("/crm", crmRoutes);
 apiRouter.use("/v1/partner", partnerRoutes);
+apiRouter.use("/seo", seoRoutes);
+apiRouter.use("/admin/seo-team", seoTeamRoutes);
 
 apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
     try {

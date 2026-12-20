@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import PropertyDetails from "../../../components/pages/PropertyDetails";
+import PublishedSeoRenderer from "../../../components/seo/PublishedSeoRenderer";
 import { fetchAllPropertiesFromApi, findProperty } from "../../../lib/propertyUtils";
+import { fetchPublishedSeo, resolvePublishedMetadata } from "../../../lib/seoResolver";
 
 type PageProps = {
     params: Promise<{ slug: string }>;
@@ -49,7 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         "Pune Property Investors",
     ].filter(Boolean) as string[];
 
-    return {
+    return resolvePublishedMetadata(`/properties/${slug}`, {
         title: `${title} | Pune Property Investors`,
         description,
         keywords,
@@ -61,12 +63,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             description,
             images: images[0] ? [{ url: images[0] }] : [],
         },
-    };
+    });
 }
 
 export default async function PropertySlugPage({ params }: PageProps) {
     const { slug } = await params;
-    const property = await findProperty(slug);
+    const [property, initialSeo] = await Promise.all([
+        findProperty(slug),
+        fetchPublishedSeo(`/properties/${slug}`),
+    ]);
 
     const jsonLd = property
         ? {
@@ -100,6 +105,7 @@ export default async function PropertySlugPage({ params }: PageProps) {
                 />
             )}
             <PropertyDetails propertySlug={slug} />
+            <PublishedSeoRenderer urlPath={`/properties/${slug}`} initialSeo={initialSeo} />
         </>
     );
 }

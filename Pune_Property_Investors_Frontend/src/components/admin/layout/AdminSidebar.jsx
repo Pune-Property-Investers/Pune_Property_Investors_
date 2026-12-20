@@ -119,6 +119,7 @@ export const SIDEBAR_GROUPS = [
     {
         title: "Settings",
         items: [
+            { label: "SEO Team Management", href: "/admin/seo-team", icon: Users },
             { label: "Website & SEO Settings", href: "/admin/settings", icon: Settings },
         ],
     },

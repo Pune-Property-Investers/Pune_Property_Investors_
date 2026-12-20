@@ -22,6 +22,7 @@ const LABELS = {
     "festival-popup": "Festival Offer Popup",
     media: "Media Library",
     homepage: "Homepage & About Editor",
+    "seo-team": "SEO Team Management",
     settings: "Settings",
 };
 
