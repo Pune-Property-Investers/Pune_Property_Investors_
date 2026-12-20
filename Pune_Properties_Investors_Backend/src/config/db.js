@@ -221,6 +221,7 @@ export const query = async (sql, params = []) => {
 };
 
 export const isDBConnected = () => isConnected;
+export const getPool = () => pool;
 
 /**
  * Active MySQL health check for /health endpoint
