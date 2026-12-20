@@ -6,6 +6,7 @@ export async function initializeSeoSchema(pool) {
     if (!pool) return;
 
     const adminColumnMigrations = [
+        "ALTER TABLE admins MODIFY COLUMN role VARCHAR(50) NOT NULL DEFAULT 'SEO'",
         "ALTER TABLE admins ADD COLUMN status ENUM('active', 'inactive') NOT NULL DEFAULT 'active'",
         "ALTER TABLE admins ADD COLUMN permissions JSON NULL",
         "ALTER TABLE admins ADD COLUMN assigned_locations JSON NULL",
