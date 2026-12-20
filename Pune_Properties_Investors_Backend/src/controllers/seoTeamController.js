@@ -5,7 +5,7 @@ import { query } from "../config/db.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 import { ALL_SEO_PERMISSIONS, resolveUserPermissions, SEO_ROLES } from "../config/seoPermissions.js";
 
-const VALID_TEAM_ROLES = new Set([SEO_ROLES.SEO_MANAGER, SEO_ROLES.SEO_EXECUTIVE, SEO_ROLES.ADMIN, SEO_ROLES.SUPER_ADMIN]);
+const VALID_TEAM_ROLES = new Set([SEO_ROLES.SEO, SEO_ROLES.SEO_MANAGER, SEO_ROLES.SEO_EXECUTIVE]);
 
 function sanitizeTeamMember(row) {
     const parsedPerms = typeof row.permissions === "string" ? JSON.parse(row.permissions || "null") : row.permissions;
@@ -40,7 +40,8 @@ export const listSeoTeam = async (req, res) => {
                    (SELECT COUNT(*) FROM seo_tasks t WHERE t.assigned_to = a.id AND t.status IN ('completed', 'published', 'approved')) AS completed_tasks_count,
                    (SELECT COUNT(*) FROM seo_pages p WHERE p.assigned_to = a.id) AS assigned_pages_count
             FROM admins a
-            ORDER BY FIELD(a.role, 'SUPER_ADMIN', 'ADMIN', 'SEO_MANAGER', 'SEO_EXECUTIVE'), a.created_at DESC
+            WHERE UPPER(REPLACE(TRIM(COALESCE(a.role, '')), ' ', '_')) NOT IN ('SUPER_ADMIN', 'ADMIN', 'SUPERADMIN')
+            ORDER BY a.created_at DESC
         `);
 
         return renderSuccess(
@@ -61,7 +62,7 @@ export const listSeoTeam = async (req, res) => {
  */
 export const createSeoMember = async (req, res) => {
     try {
-        let { name, email, password, role = SEO_ROLES.SEO_EXECUTIVE, permissions = null, assignedLocations = [], dailyTarget = 5 } = req.body;
+        let { name, email, password, role = SEO_ROLES.SEO, permissions = null, assignedLocations = [], dailyTarget = 5 } = req.body;
 
         if (!name || !email || !password || password.length < 8) {
             return renderError(res, "Name, valid email, and password (min 8 characters) are required", 400);

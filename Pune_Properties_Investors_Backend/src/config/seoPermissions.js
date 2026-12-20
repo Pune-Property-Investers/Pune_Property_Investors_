@@ -5,6 +5,7 @@
 export const SEO_ROLES = {
     SUPER_ADMIN: "SUPER_ADMIN",
     ADMIN: "ADMIN",
+    SEO: "SEO",
     SEO_MANAGER: "SEO_MANAGER",
     SEO_EXECUTIVE: "SEO_EXECUTIVE",
 };
@@ -47,50 +48,9 @@ export const ALL_SEO_PERMISSIONS = [
 export const ROLE_PERMISSION_DEFAULTS = {
     SUPER_ADMIN: [...ALL_SEO_PERMISSIONS],
     ADMIN: [...ALL_SEO_PERMISSIONS],
-    SEO_MANAGER: [
-        "seo.dashboard.view",
-        "seo.pages.view",
-        "seo.pages.edit_draft",
-        "seo.pages.edit_url_canonical",
-        "seo.pages.edit_indexing",
-        "seo.pages.submit",
-        "seo.pages.approve",
-        "seo.pages.publish",
-        "seo.pages.restore_revision",
-        "seo.content.edit",
-        "seo.keywords.manage",
-        "seo.blogs.edit_draft",
-        "seo.blogs.publish",
-        "seo.media.edit",
-        "seo.templates.manage",
-        "seo.bulk.execute",
-        "seo.internal_links.manage",
-        "seo.audits.run",
-        "seo.audits.view",
-        "seo.redirects.manage",
-        "seo.sitemap.manage",
-        "seo.schema.manage",
-        "seo.analytics.view",
-        "seo.leads_aggregate.view",
-        "seo.tasks.view",
-        "seo.tasks.manage",
-        "seo.team.view",
-        "seo.reports.export",
-    ],
-    SEO_EXECUTIVE: [
-        "seo.dashboard.view",
-        "seo.pages.view",
-        "seo.pages.edit_draft",
-        "seo.pages.submit",
-        "seo.content.edit",
-        "seo.keywords.manage",
-        "seo.blogs.edit_draft",
-        "seo.media.edit",
-        "seo.internal_links.manage",
-        "seo.audits.view",
-        "seo.analytics.view",
-        "seo.tasks.view",
-    ],
+    SEO: [...ALL_SEO_PERMISSIONS],
+    SEO_MANAGER: [...ALL_SEO_PERMISSIONS],
+    SEO_EXECUTIVE: [...ALL_SEO_PERMISSIONS],
 };
 
 export function resolveUserPermissions(role, customPermissions = null) {
@@ -110,7 +70,15 @@ export function resolveUserPermissions(role, customPermissions = null) {
 
 export function hasSeoPermission(user, permission) {
     if (!user) return false;
-    if (user.role === SEO_ROLES.SUPER_ADMIN || user.role === SEO_ROLES.ADMIN) return true;
+    if (
+        user.role === SEO_ROLES.SUPER_ADMIN ||
+        user.role === SEO_ROLES.ADMIN ||
+        user.role === SEO_ROLES.SEO ||
+        user.role === SEO_ROLES.SEO_MANAGER ||
+        user.role === SEO_ROLES.SEO_EXECUTIVE
+    ) {
+        return true;
+    }
     const perms = Array.isArray(user.permissions)
         ? user.permissions
         : resolveUserPermissions(user.role, user.permissions);

@@ -18,6 +18,7 @@ function normalizeRole(rawRole) {
 const ALLOWED_SEO_ROLES = new Set([
     SEO_ROLES.SUPER_ADMIN,
     SEO_ROLES.ADMIN,
+    SEO_ROLES.SEO,
     SEO_ROLES.SEO_MANAGER,
     SEO_ROLES.SEO_EXECUTIVE,
 ]);

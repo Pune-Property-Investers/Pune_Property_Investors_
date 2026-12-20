@@ -118,6 +118,7 @@ export const requireSeoWorkspace = (req, res, next) => {
     const allowed = new Set([
         SEO_ROLES.SUPER_ADMIN,
         SEO_ROLES.ADMIN,
+        SEO_ROLES.SEO,
         SEO_ROLES.SEO_MANAGER,
         SEO_ROLES.SEO_EXECUTIVE,
     ]);
