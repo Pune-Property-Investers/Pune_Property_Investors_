@@ -253,12 +253,6 @@ export default function AboutPage() {
                     </div>
 
                     <div className="container about-hero__content">
-                        <div className="about-hero__breadcrumbs">
-                            <Link href="/">Home</Link>
-                            <span>/</span>
-                            <span className="current">About Us</span>
-                        </div>
-
                         <h1 className="about-hero__title">
                             Architecting Trust in <em>Pune&apos;s Prime Real Estate.</em>
                         </h1>
