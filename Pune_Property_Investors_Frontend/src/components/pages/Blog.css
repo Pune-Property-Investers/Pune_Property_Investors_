@@ -335,9 +335,13 @@
    ========================================================================== */
 .dream-left-column {
     display: grid;
-    grid-template-columns: 210px 1fr;
-    gap: 36px;
+    grid-template-columns: 1fr;
+    gap: 24px;
     align-items: flex-start;
+}
+
+.dream-article-body {
+    scroll-margin-top: 90px;
 }
 
 /* Sticky Left Rail */

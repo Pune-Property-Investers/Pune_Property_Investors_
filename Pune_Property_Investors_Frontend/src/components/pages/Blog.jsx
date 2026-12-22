@@ -179,10 +179,12 @@ export default function Blog() {
     const handleSelectArticle = (article) => {
         setSelectedArticleId(article.id || article.slug);
         if (typeof window !== "undefined") {
-            const readerEl = document.getElementById("insights-article-reader");
-            if (readerEl) {
-                readerEl.scrollIntoView({ behavior: "smooth", block: "start" });
-            }
+            setTimeout(() => {
+                const articleEl = document.getElementById("insights-active-article");
+                if (articleEl) {
+                    articleEl.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            }, 50);
         }
     };
 
@@ -341,80 +343,10 @@ export default function Blog() {
                         </div>
                     ) : (
                         <div className="dream-master-layout">
-                            {/* LEFT COLUMN: Share + Newsletter + Active Article Reader */}
+                            {/* LEFT COLUMN: Full-Width Article Reader */}
                             <div className="dream-left-column">
-                                <aside className="dream-left-rail">
-                                    <div className="dream-share-box">
-                                        <span className="dream-share-label">Share Article</span>
-                                        <div className="dream-share-icons">
-                                            <button
-                                                type="button"
-                                                className="dream-social-btn"
-                                                aria-label="Share on X"
-                                                onClick={() => handleShare("twitter")}
-                                            >
-                                                <FaXTwitter size={14} />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="dream-social-btn"
-                                                aria-label="Share on Pinterest"
-                                                onClick={() => handleShare("pinterest")}
-                                            >
-                                                <FaPinterestP size={14} />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="dream-social-btn"
-                                                aria-label="Share on Facebook"
-                                                onClick={() => handleShare("facebook")}
-                                            >
-                                                <FaFacebookF size={14} />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="dream-social-btn"
-                                                aria-label="Share on LinkedIn"
-                                                onClick={() => handleShare("linkedin")}
-                                            >
-                                                <FaLinkedinIn size={14} />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div className="dream-newsletter-box">
-                                        <h4 className="dream-newsletter-title">
-                                            Subscribe to Our Newsletter
-                                        </h4>
-                                        <p className="dream-newsletter-sub">
-                                            Get the latest news and updates delivered straight to your inbox.
-                                        </p>
-
-                                        {subscribed ? (
-                                            <div className="dream-newsletter-success">
-                                                <CheckCircle2 size={18} />
-                                                <span>Thank you for subscribing!</span>
-                                            </div>
-                                        ) : (
-                                            <form onSubmit={handleNewsletterSubmit} className="dream-newsletter-form">
-                                                <input
-                                                    type="email"
-                                                    required
-                                                    placeholder="Enter Your Email"
-                                                    value={emailInput}
-                                                    onChange={(e) => setEmailInput(e.target.value)}
-                                                    className="dream-newsletter-input"
-                                                />
-                                                <button type="submit" className="dream-newsletter-btn">
-                                                    <Send size={14} /> Subscribe
-                                                </button>
-                                            </form>
-                                        )}
-                                    </div>
-                                </aside>
-
                                 {selectedArticle && (
-                                    <article className="dream-article-body">
+                                    <article className="dream-article-body" id="insights-active-article">
                                         <section className="dream-article-section">
                                             <div style={{ fontSize: 13, color: "#64748b", marginBottom: 10 }}>
                                                 {selectedArticle.category && <span>{selectedArticle.category}</span>}
@@ -438,6 +370,44 @@ export default function Blog() {
                                                 }}
                                             />
                                         </section>
+
+                                        <div className="dream-share-box" style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid #e2e8f0" }}>
+                                            <span className="dream-share-label">Share Article</span>
+                                            <div className="dream-share-icons">
+                                                <button
+                                                    type="button"
+                                                    className="dream-social-btn"
+                                                    aria-label="Share on X"
+                                                    onClick={() => handleShare("twitter")}
+                                                >
+                                                    <FaXTwitter size={14} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="dream-social-btn"
+                                                    aria-label="Share on Pinterest"
+                                                    onClick={() => handleShare("pinterest")}
+                                                >
+                                                    <FaPinterestP size={14} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="dream-social-btn"
+                                                    aria-label="Share on Facebook"
+                                                    onClick={() => handleShare("facebook")}
+                                                >
+                                                    <FaFacebookF size={14} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="dream-social-btn"
+                                                    aria-label="Share on LinkedIn"
+                                                    onClick={() => handleShare("linkedin")}
+                                                >
+                                                    <FaLinkedinIn size={14} />
+                                                </button>
+                                            </div>
+                                        </div>
                                     </article>
                                 )}
                             </div>
