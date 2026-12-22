@@ -115,20 +115,20 @@
 
 .about-hero__title {
     font-family: var(--font-serif), "Playfair Display", Georgia, serif;
-    font-size: clamp(2.3rem, 4.4vw, 3.8rem);
+    font-size: clamp(1.5rem, 2.8vw, 2.45rem);
     font-weight: 700;
     color: #ffffff;
-    line-height: 1.15;
-    max-width: 920px;
+    line-height: 1.2;
+    max-width: 1120px;
     margin: 0 0 45px;
     letter-spacing: -0.02em;
     text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
 }
 
 .about-hero__title em {
-    font-style: italic;
-    color: #D4AF37;
-    font-weight: 600;
+    font-style: normal;
+    color: #14B8A6;
+    font-weight: 700;
 }
 
 .about-hero__subtitle {

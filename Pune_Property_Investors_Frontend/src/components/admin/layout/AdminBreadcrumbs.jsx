@@ -14,14 +14,18 @@ const LABELS = {
     careers: "Careers",
     articles: "Blogs & Magazine",
     insights: "Insights Edits",
+    "main-background": "Main Background Image",
+    "pre-launched-projects": "Pre Lunched Project",
     news: "News",
     "property-reels": "PPI Reels",
     shorts: "PPI Shorts",
     testimonials: "Testimonials",
     advertisements: "Advertisements",
+    "popup-ad": "Popup Ad",
     "festival-popup": "Festival Offer Popup",
     media: "Media Library",
     homepage: "Homepage & About Editor",
+    "seo-team": "SEO Team Management",
     settings: "Settings",
 };
 

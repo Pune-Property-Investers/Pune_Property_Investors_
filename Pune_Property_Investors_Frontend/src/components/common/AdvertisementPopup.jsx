@@ -133,7 +133,7 @@ function AdvertisementPopup({ customAds }) {
         if (isDismissed || shortsList.length === 0) return undefined;
 
         const configuredDelay = Number(popupConfig?.delaySeconds);
-        const delayMs = Math.max(12, Number.isFinite(configuredDelay) ? configuredDelay : 12) * 1000;
+        const delayMs = Math.max(1, Number.isFinite(configuredDelay) ? configuredDelay : 3) * 1000;
         const timer = setTimeout(() => {
             setHasStayedDelay(true);
         }, delayMs);

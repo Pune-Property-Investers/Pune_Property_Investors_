@@ -60,6 +60,7 @@ const DEFAULT_HEADER_SLIDES = [
 
 export default function Blog() {
     const [customSlides, setCustomSlides] = useState([]);
+    const [customHeroBg, setCustomHeroBg] = useState("");
     const [dbArticles, setDbArticles] = useState([]);
     const [selectedArticleId, setSelectedArticleId] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -69,9 +70,14 @@ export default function Blog() {
         Promise.allSettled([
             contentService.listInsightsSlides(),
             articleService.list(),
+            contentService.getPageBackgrounds(),
         ])
-            .then(([slidesRes, articlesRes]) => {
+            .then(([slidesRes, articlesRes, bgRes]) => {
                 if (!isMounted) return;
+                if (bgRes.status === "fulfilled") {
+                    const bgData = bgRes.value?.data || bgRes.value;
+                    if (bgData?.insights) setCustomHeroBg(resolveAssetUrl(bgData.insights));
+                }
                 if (slidesRes.status === "fulfilled") {
                     const list = Array.isArray(slidesRes.value) ? slidesRes.value : slidesRes.value?.data;
                     if (Array.isArray(list)) {
@@ -106,10 +112,10 @@ export default function Blog() {
             title: s.title || "Pune Real Estate Insights",
             estateName: s.estateName || "",
             estateLocation: s.estateLocation || "",
-            heroImage: resolveAssetUrl(s.heroImage),
+            heroImage: resolveAssetUrl(s.heroImage) || customHeroBg,
             inlineImage: resolveAssetUrl(s.inlineImage || s.heroImage),
         }));
-    }, [customSlides]);
+    }, [customSlides, customHeroBg]);
 
     const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);

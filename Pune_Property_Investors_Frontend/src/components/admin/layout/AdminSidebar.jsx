@@ -64,12 +64,6 @@ export const SIDEBAR_GROUPS = [
         ],
     },
     {
-        title: "Project Management",
-        items: [
-            { label: "All Projects", href: "/admin/projects", icon: FolderKanban },
-        ],
-    },
-    {
         title: "Developer Management",
         items: [
             { label: "Developers", href: "/admin/developers", icon: BriefcaseBusiness },
@@ -91,10 +85,13 @@ export const SIDEBAR_GROUPS = [
         title: "Website Content",
         items: [
             { label: "Insights Edits", href: "/admin/insights", icon: FileText },
+            { label: "Main Background Image", href: "/admin/main-background", icon: ImageIcon },
+            { label: "Pre Lunched Project", href: "/admin/pre-launched-projects", icon: Sparkles },
             { label: "PPI Reels", href: "/admin/property-reels", icon: Film },
             { label: "PPI Shorts", href: "/admin/shorts", icon: Film },
             { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
             { label: "Advertisements", href: "/admin/advertisements", icon: Megaphone },
+            { label: "Popup Ad", href: "/admin/popup-ad", icon: Megaphone },
             { label: "Festival Popup", href: "/admin/festival-popup", icon: Sparkles },
         ],
     },
@@ -119,6 +116,7 @@ export const SIDEBAR_GROUPS = [
     {
         title: "Settings",
         items: [
+            { label: "SEO Team Management", href: "/admin/seo-team", icon: Users },
             { label: "Website & SEO Settings", href: "/admin/settings", icon: Settings },
         ],
     },

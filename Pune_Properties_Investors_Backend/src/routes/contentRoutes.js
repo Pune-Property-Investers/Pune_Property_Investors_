@@ -13,6 +13,8 @@ import {
     updateAdvertisements,
     getInsightsSlides,
     updateInsightsSlides,
+    getPageBackgrounds,
+    updatePageBackgrounds,
     getPublicContent,
     publishSection,
     retrieveSection,
@@ -49,5 +51,8 @@ router.put("/advertisements/bulk", verifyToken, requireAdmin, updateAdvertisemen
 router.get("/insights-slides", getInsightsSlides);
 router.put("/insights-slides", verifyToken, requireAdmin, updateInsightsSlides);
 router.put("/insights-slides/bulk", verifyToken, requireAdmin, updateInsightsSlides);
+
+router.get("/page-backgrounds", getPageBackgrounds);
+router.put("/page-backgrounds", verifyToken, requireAdmin, updatePageBackgrounds);
 
 export default router;

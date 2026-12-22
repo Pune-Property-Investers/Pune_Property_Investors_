@@ -136,8 +136,8 @@
 .career-hero__title em,
 .career-hero__title .career-hero__title-accent {
     display: block;
-    font-style: italic;
-    color: #D4AF37;
+    font-style: normal;
+    color: #14B8A6;
     font-weight: 600;
     margin-top: 6px;
 }
@@ -287,8 +287,8 @@
 }
 
 .career-section-heading em {
-    font-style: italic;
-    color: #D4AF37;
+    font-style: normal;
+    color: #0E948A;
     font-weight: 600;
 }
 

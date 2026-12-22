@@ -90,6 +90,17 @@ export const contentService = {
         });
     },
 
+    async getPageBackgrounds() {
+        return apiRequest("/content/page-backgrounds");
+    },
+
+    async savePageBackgrounds(payload) {
+        return apiRequest("/content/page-backgrounds", {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
     async getFestivalPopup() {
         return apiRequest("/content/festival-popup");
     },
