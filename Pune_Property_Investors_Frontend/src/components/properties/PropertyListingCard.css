@@ -115,15 +115,15 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    max-width: calc(100% - 82px);
+    max-width: calc(100% - 70px);
     background: rgba(30, 41, 59, 0.78);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.16);
     color: #ffffff;
     border-radius: 9999px;
-    padding: 7px 15px;
-    font-size: 12px;
+    padding: 4px 10px;
+    font-size: 10.5px;
     font-weight: 600;
     letter-spacing: 0.15px;
     line-height: 1.2;
@@ -137,9 +137,10 @@
 
 .explore-overlay-card__rera-text {
     color: #ffffff;
-    font-size: 13px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.35px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
 }
 
 .explore-overlay-card__rera-sep {
@@ -174,7 +175,7 @@
 .explore-overlay-card__zero-brok-box {
     display: inline-flex;
     align-items: flex-start;
-    height: 13px;
+    height: 12px;
     overflow: hidden;
 }
 
@@ -188,9 +189,11 @@
 .explore-overlay-card__zero-brok {
     display: flex;
     align-items: center;
-    flex: 0 0 13px;
-    height: 13px;
-    line-height: 13px;
+    flex: 0 0 12px;
+    height: 12px;
+    line-height: 12px;
+    font-size: 10.5px;
+    white-space: nowrap;
     color: #ffffff;
     font-weight: 700;
     white-space: nowrap;
