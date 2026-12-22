@@ -14,16 +14,17 @@ export function normalizeLocationText(text) {
 
 export function getPropertyLocationSearchText(property) {
     if (!property) return "";
+    const primaryLocation = [property.locality, property.location].filter(Boolean).join(" ").trim();
+    if (primaryLocation) {
+        return normalizeLocationText(primaryLocation);
+    }
     return normalizeLocationText(
         [
-            property.locality,
-            property.location,
             property.city,
             property.title,
             property.name,
             property.projectName,
             property.slug ? String(property.slug).replace(/-/g, " ") : "",
-            property.description,
         ]
             .filter(Boolean)
             .join(" ")

@@ -67,6 +67,8 @@ export default function PropertiesManager() {
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("all");
     const [search, setSearch] = useState("");
+    const [locationFilter, setLocationFilter] = useState("");
+    const [sortByLocation, setSortByLocation] = useState(false);
 
     const [modalOpen, setModalOpen] = useState(false);
     const [showPreviewPane, setShowPreviewPane] = useState(true);
@@ -114,14 +116,29 @@ export default function PropertiesManager() {
         return { total: items.length, shown, unshown };
     }, [items]);
 
+    const locationOptions = useMemo(() => {
+        const set = new Set();
+        items.forEach((it) => {
+            const loc = String(it.locality || it.location || "").trim();
+            if (loc) set.add(loc);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b));
+    }, [items]);
+
     const filteredItems = useMemo(() => {
-        return sortedItems.filter((item) => {
+        const list = sortedItems.filter((item) => {
             if (activeTab === "Buy" && item.purpose !== "Buy") return false;
             if (activeTab === "Rent" && item.purpose !== "Rent") return false;
             if (activeTab === "Commercial" && item.purpose !== "Commercial" && item.propertyType !== "Commercial") return false;
             if (activeTab === "featured" && !item.featured) return false;
             if (activeTab === "draft" && (item.status || "Published") !== "Draft") return false;
             if (activeTab === "hidden" && item.isVisible !== false) return false;
+
+            if (locationFilter.trim()) {
+                const locQ = locationFilter.trim().toLowerCase();
+                const locHay = `${item.locality || ""} ${item.location || ""} ${item.city || ""}`.toLowerCase();
+                if (!locHay.includes(locQ)) return false;
+            }
 
             if (search.trim()) {
                 const q = search.toLowerCase();
@@ -133,7 +150,19 @@ export default function PropertiesManager() {
             }
             return true;
         });
-    }, [sortedItems, activeTab, search]);
+
+        if (sortByLocation || locationFilter.trim()) {
+            return [...list].sort((a, b) => {
+                const locA = String(a.locality || a.location || "").toLowerCase();
+                const locB = String(b.locality || b.location || "").toLowerCase();
+                const cmp = locA.localeCompare(locB);
+                if (cmp !== 0) return cmp;
+                return (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0);
+            });
+        }
+
+        return list;
+    }, [sortedItems, activeTab, search, locationFilter, sortByLocation]);
 
     const handleToggleVisibility = async (row) => {
         const nextVisible = row.isVisible === false;
@@ -725,6 +754,68 @@ export default function PropertiesManager() {
                         {tab.label}
                     </button>
                 ))}
+            </div>
+
+            <div
+                style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 10,
+                    marginBottom: 14,
+                    padding: "10px 14px",
+                    background: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 10,
+                }}
+            >
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#334155" }}>
+                    Location Filter:
+                </span>
+                <input
+                    className="admin-input"
+                    list="admin-property-locations"
+                    style={{ maxWidth: 240 }}
+                    placeholder="Type or select location (e.g. Kharadi)..."
+                    value={locationFilter}
+                    onChange={(e) => setLocationFilter(e.target.value)}
+                />
+                <datalist id="admin-property-locations">
+                    {locationOptions.map((loc) => (
+                        <option key={loc} value={loc} />
+                    ))}
+                </datalist>
+
+                <select
+                    className="admin-input"
+                    style={{ maxWidth: 200 }}
+                    value={locationFilter}
+                    onChange={(e) => setLocationFilter(e.target.value)}
+                >
+                    <option value="">All Locations</option>
+                    {locationOptions.map((loc) => (
+                        <option key={loc} value={loc}>{loc}</option>
+                    ))}
+                </select>
+
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#334155", cursor: "pointer" }}>
+                    <input
+                        type="checkbox"
+                        checked={sortByLocation}
+                        onChange={(e) => setSortByLocation(e.target.checked)}
+                    />
+                    Sort by Location (A–Z)
+                </label>
+
+                {locationFilter && (
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--outline admin-btn--sm"
+                        onClick={() => setLocationFilter("")}
+                    >
+                        Clear Location
+                    </button>
+                )}
             </div>
 
             <DataTable
