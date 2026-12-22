@@ -112,7 +112,7 @@ export default function Blog() {
             title: s.title || "Pune Real Estate Insights",
             estateName: s.estateName || "",
             estateLocation: s.estateLocation || "",
-            heroImage: customHeroBg || resolveAssetUrl(s.heroImage),
+            heroImage: resolveAssetUrl(s.heroImage) || customHeroBg,
             inlineImage: resolveAssetUrl(s.inlineImage || s.heroImage),
         }));
     }, [customSlides, customHeroBg]);
