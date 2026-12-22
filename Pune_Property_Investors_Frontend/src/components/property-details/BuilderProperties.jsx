@@ -22,7 +22,59 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import { newLaunchService } from "../../services/newLaunch.service";
 import { featuredProjectService } from "../../services/featuredProject.service";
+import { propertyService } from "../../services/property.service";
 import "./BuilderProperties.css";
+
+function normalizeBuilderKey(name) {
+    return String(name || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\b(group|realty|reality|developers?|development|developments|properties|property|builders?|buildcon|buildtech|constructions?|construction|limited|ltd|llp|pvt|private|india|inc|corp|corporation|macrotech|associates|housing|spaces|landmarks?|ventures?|infratech|infrastructure|estates?|homes?)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function isSameBuilder(candidateDev, targetDev) {
+    const rawC = String(candidateDev || "").trim().toLowerCase();
+    const rawT = String(targetDev || "").trim().toLowerCase();
+    if (!rawC || !rawT) return false;
+    if (rawC === rawT) return true;
+
+    const normC = normalizeBuilderKey(rawC);
+    const normT = normalizeBuilderKey(rawT);
+    if (!normC || !normT) return false;
+    if (normC === normT) return true;
+
+    // Require strong token match (never match generic short words)
+    if (normT.length >= 4 && normC.includes(normT)) return true;
+    if (normC.length >= 4 && normT.includes(normC)) return true;
+    return false;
+}
+
+function formatPropertyPrice(item) {
+    if (item?.priceLabel) return item.priceLabel;
+    const raw = item?.price;
+    if (raw === null || raw === undefined || raw === "") return "Price on request";
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) return String(raw);
+    if (num >= 10000000) return `₹${(num / 10000000).toFixed(2).replace(/\.?0+$/, "")} Cr`;
+    if (num >= 100000) return `₹${(num / 100000).toFixed(2).replace(/\.?0+$/, "")} L`;
+    return `₹${num.toLocaleString("en-IN")}`;
+}
+
+function formatBhkConfig(item) {
+    if (item?.configuration) return item.configuration;
+    if (Array.isArray(item?.bhk) && item.bhk.length > 0) {
+        const joined = item.bhk.filter(Boolean).join(", ");
+        if (!joined) return "Residential";
+        return /bhk/i.test(joined) ? joined : `${joined} BHK`;
+    }
+    if (item?.bhk && String(item.bhk).trim()) {
+        const s = String(item.bhk).trim();
+        return /bhk/i.test(s) ? s : `${s} BHK`;
+    }
+    return item?.propertyType || "Residential";
+}
 
 const WHATSAPP_NUMBER = "917019707070";
 
@@ -336,108 +388,140 @@ export default function BuilderProperties({ property, onEnquire }) {
 
     const [activeTab, setActiveTab] = useState("All");
     const [logoFailed, setLogoFailed] = useState(false);
+    const [apiProperties, setApiProperties] = useState([]);
     const [apiNewLaunches, setApiNewLaunches] = useState([]);
     const [apiProjects, setApiProjects] = useState([]);
+    const [loadingProjects, setLoadingProjects] = useState(true);
     const trackRef = useRef(null);
 
     useEffect(() => {
         let isMounted = true;
         Promise.all([
+            propertyService.list().catch(() => []),
             newLaunchService.list().catch(() => []),
             featuredProjectService.list().catch(() => []),
-        ]).then(([nl, fp]) => {
-            if (!isMounted) return;
-            setApiNewLaunches(Array.isArray(nl) ? nl : nl?.data || []);
-            setApiProjects(Array.isArray(fp) ? fp : fp?.data || []);
-        });
+        ])
+            .then(([props, nl, fp]) => {
+                if (!isMounted) return;
+                setApiProperties(Array.isArray(props) ? props : props?.data || []);
+                setApiNewLaunches(Array.isArray(nl) ? nl : nl?.data || []);
+                setApiProjects(Array.isArray(fp) ? fp : fp?.data || []);
+            })
+            .finally(() => {
+                if (isMounted) setLoadingProjects(false);
+            });
         return () => {
             isMounted = false;
         };
     }, []);
 
-    const currentId = String(property.id);
+    const currentId = String(property.id || "");
+    const currentSlug = String(property.slug || "").toLowerCase();
+    const targetDeveloper = String(property.developer || property.builder || builderProfile.name || "").trim();
 
-    // Collect candidate projects by this developer or top Pune developers from backend
+    // STRICTLY filter ONLY this particular builder's own real properties/projects (no random padding!)
     const matched = useMemo(() => {
-        const devPool = [];
+        const seenTitles = new Set();
+        const result = [];
 
-        apiNewLaunches.forEach((item) => {
-            if (String(item.id) !== currentId) {
-                devPool.push({
-                    id: `nl-${item.id}`,
-                    title: item.name || item.title,
-                    developer: item.developer || rawDeveloper,
-                    location: item.location,
-                    configuration: item.configuration,
-                    price: item.price,
-                    area: item.area,
-                    possession: item.possession || "Under Construction",
-                    status: item.possession || "Under Construction",
-                    rera: item.rera || item.reraNumber || "RERA Approved",
-                    image: item.image || item.imageUrl,
-                    slug: item.slug || String(item.name || item.id).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-                });
+        const pushIfMatch = (candidate, isCurrentCheck = true) => {
+            if (!candidate || !candidate.title) return;
+            if (isCurrentCheck) {
+                if (candidate.rawId && String(candidate.rawId) === currentId) return;
+                if (currentSlug && candidate.slug && String(candidate.slug).toLowerCase() === currentSlug) return;
             }
+            if (!isSameBuilder(candidate.developer, targetDeveloper)) return;
+            const titleKey = String(candidate.title).trim().toLowerCase();
+            if (seenTitles.has(titleKey)) return;
+            seenTitles.add(titleKey);
+            result.push(candidate);
+        };
+
+        // 1. Primary source: live `properties` table (always opens cleanly at /properties/[slug])
+        apiProperties.forEach((item) => {
+            if (item.isVisible === false || item.is_visible === 0) return;
+            pushIfMatch({
+                id: `prop-${item.id}`,
+                rawId: item.id,
+                source: "property",
+                title: item.title || item.name,
+                developer: item.developer || item.builder || "",
+                location: item.location || item.locality || "Pune",
+                configuration: formatBhkConfig(item),
+                price: formatPropertyPrice(item),
+                area: item.area || "",
+                possession: item.possession || item.status || "Under Construction",
+                status: item.status || item.possession || "Under Construction",
+                rera: item.rera || item.reraNumber || item.reraId || "",
+                image: item.image || (Array.isArray(item.images) && item.images[0]) || "",
+                slug: item.slug || String(item.id),
+                href: `/properties/${item.slug || item.id}`,
+            });
+        });
+
+        // 2. Secondary sources: new_launch_projects & featured_projects (same builder only, deduplicated)
+        // Use search URL if not present in `properties` table so clicking never shows "Property Not Found"
+        apiNewLaunches.forEach((item) => {
+            const name = item.name || item.title;
+            pushIfMatch({
+                id: `nl-${item.id}`,
+                rawId: item.id,
+                source: "new_launch",
+                title: name,
+                developer: item.developer || "",
+                location: item.location || "Pune",
+                configuration: item.configuration || "2 & 3 BHK",
+                price: formatPropertyPrice(item),
+                area: item.area || "",
+                possession: item.possession || "Under Construction",
+                status: item.possession || "Under Construction",
+                rera: item.rera || item.reraNumber || "",
+                image: item.image || item.imageUrl || "",
+                slug: item.slug || String(name || item.id).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+                href: `/properties?project=${encodeURIComponent(name || "")}`,
+            });
         });
 
         apiProjects.forEach((item) => {
-            if (String(item.id) !== currentId) {
-                devPool.push({
-                    id: `pj-${item.id}`,
-                    title: item.name || item.title,
-                    developer: item.developer,
-                    location: item.location,
-                    configuration: item.configuration,
-                    price: item.price,
-                    area: item.area,
-                    possession: item.possession || item.status || "Under Construction",
-                    status: item.possession || item.status || "Under Construction",
-                    rera: item.reraId || "RERA Approved",
-                    image: item.image || item.imageUrl,
-                    slug: item.slug || String(item.name || item.id).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-                });
-            }
+            const name = item.name || item.title;
+            pushIfMatch({
+                id: `pj-${item.id}`,
+                rawId: item.id,
+                source: "featured_project",
+                title: name,
+                developer: item.developer || "",
+                location: item.location || "Pune",
+                configuration: item.configuration || "Residential",
+                price: formatPropertyPrice(item),
+                area: item.area || "",
+                possession: item.possession || item.status || "Under Construction",
+                status: item.possession || item.status || "Under Construction",
+                rera: item.reraId || "",
+                image: item.image || item.imageUrl || "",
+                slug: item.slug || String(name || item.id).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+                href: `/properties?project=${encodeURIComponent(name || "")}`,
+            });
         });
 
-        const cleanDev = builderProfile.name.toLowerCase();
-        let matches = devPool.filter(
-            (p) =>
-                (p.developer || "").toLowerCase().includes(cleanDev) ||
-                cleanDev.includes((p.developer || "").toLowerCase())
-        );
+        return result;
+    }, [apiProperties, apiNewLaunches, apiProjects, targetDeveloper, currentId, currentSlug]);
 
-        if (matches.length < 6) {
-            const remaining = devPool.filter(
-                (p) => !matches.some((m) => m.title === p.title)
-            );
-            matches = [...matches, ...remaining].slice(0, 8);
-        } else {
-            matches = matches.slice(0, 8);
-        }
-
-        return matches;
-    }, [apiNewLaunches, apiProjects, builderProfile.name, rawDeveloper, currentId]);
-
-    // Filter projects based on active tab
+    // Filter projects strictly based on active tab (zero fake fallbacks!)
     const filteredProjects = useMemo(() => {
         if (activeTab === "All") return matched;
         if (activeTab === "Ongoing") {
-            const list = matched.filter(
-                (p) =>
-                    /under|construction|ongoing|2026|2027|2028|2029|2030/i.test(
-                        p.possession || ""
-                    )
+            return matched.filter((p) =>
+                /under|construction|ongoing|launch|2026|2027|2028|2029|2030/i.test(
+                    `${p.status || ""} ${p.possession || ""}`
+                )
             );
-            return list.length > 0 ? list : matched.slice(0, 4);
         }
         if (activeTab === "Delivered") {
-            const list = matched.filter(
-                (p) =>
-                    /ready|delivered|completed|immediate/i.test(
-                        p.possession || ""
-                    )
+            return matched.filter((p) =>
+                /ready|delivered|completed|immediate/i.test(
+                    `${p.status || ""} ${p.possession || ""}`
+                )
             );
-            return list.length > 0 ? list : matched.slice(2, 6);
         }
         return matched;
     }, [matched, activeTab]);
@@ -615,7 +699,8 @@ export default function BuilderProperties({ property, onEnquire }) {
                 </div>
             </div>
 
-            {/* 4. PROJECTS BY BUILDER SECTION WITH TABS */}
+            {/* 4. PROJECTS BY BUILDER SECTION — Hidden completely when this builder has no other properties */}
+            {(loadingProjects || matched.length > 0) && (
             <div className="builder-properties__projects-block">
                 <div className="builder-projects__header">
                     <div>
@@ -666,77 +751,94 @@ export default function BuilderProperties({ property, onEnquire }) {
                 </div>
 
                 {/* Horizontal Scroll Track */}
-                <div
-                    className="builder-properties__track"
-                    ref={trackRef}
-                    tabIndex={0}
-                    role="region"
-                    aria-label={`Projects by ${builderProfile.name}`}
-                >
-                    {filteredProjects.map((item, idx) => {
-                        const itemUrl = `/properties/${item.slug || item.id}`;
+                {loadingProjects ? (
+                    <p style={{ padding: "18px 0", color: "#64748b", fontSize: 14 }}>
+                        Loading projects by {builderProfile.name}...
+                    </p>
+                ) : filteredProjects.length === 0 ? (
+                    <p style={{ padding: "18px 0", color: "#64748b", fontSize: 14 }}>
+                        No {activeTab.toLowerCase()} properties listed for {builderProfile.name}.
+                    </p>
+                ) : (
+                    <div
+                        className="builder-properties__track"
+                        ref={trackRef}
+                        tabIndex={0}
+                        role="region"
+                        aria-label={`Projects by ${builderProfile.name}`}
+                    >
+                        {filteredProjects.map((item, idx) => {
+                            const itemUrl = item.href || `/properties/${item.slug || item.id}`;
 
-                        return (
-                            <article className="builder-card" key={idx}>
-                                <Link href={itemUrl} className="builder-card__link">
-                                    <img
-                                        src={item.image}
-                                        alt={item.title}
-                                        className="builder-card__image"
-                                        loading="lazy"
-                                    />
-
-                                    {/* Top Badges */}
-                                    <div className="builder-card__badges">
-                                        {item.rera && (
-                                            <span className="builder-card__badge builder-card__badge--rera">
-                                                <ShieldCheck size={12} />
-                                                {item.rera}
-                                            </span>
+                            return (
+                                <article className="builder-card" key={item.id || idx}>
+                                    <Link href={itemUrl} className="builder-card__link">
+                                        {item.image && (
+                                            <img
+                                                src={item.image}
+                                                alt={item.title}
+                                                className="builder-card__image"
+                                                loading="lazy"
+                                            />
                                         )}
-                                        {item.status && (
-                                            <span className="builder-card__badge builder-card__badge--status">
-                                                {item.status}
-                                            </span>
-                                        )}
-                                    </div>
 
-                                    {/* Dark Gradient Overlay with content at the bottom */}
-                                    <div className="builder-card__overlay">
-                                        <div className="builder-card__bottom">
-                                            <p className="builder-card__location">
-                                                <MapPin size={13} className="text-gold" />
-                                                <span>{item.location}</span>
-                                            </p>
+                                        {/* Top Badges */}
+                                        <div className="builder-card__badges">
+                                            {item.rera && (
+                                                <span className="builder-card__badge builder-card__badge--rera">
+                                                    <ShieldCheck size={12} />
+                                                    {item.rera}
+                                                </span>
+                                            )}
+                                            {item.status && (
+                                                <span className="builder-card__badge builder-card__badge--status">
+                                                    {item.status}
+                                                </span>
+                                            )}
+                                        </div>
 
-                                            <div className="builder-card__title-row">
-                                                <h3 className="builder-card__title">
-                                                    {item.title}
-                                                </h3>
-                                                <div className="builder-card__price-tag">
-                                                    {item.price}
+                                        {/* Dark Gradient Overlay with content at the bottom */}
+                                        <div className="builder-card__overlay">
+                                            <div className="builder-card__bottom">
+                                                <p className="builder-card__location">
+                                                    <MapPin size={13} className="text-gold" />
+                                                    <span>{item.location}</span>
+                                                </p>
+
+                                                <div className="builder-card__title-row">
+                                                    <h3 className="builder-card__title">
+                                                        {item.title}
+                                                    </h3>
+                                                    <div className="builder-card__price-tag">
+                                                        {item.price}
+                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            <div className="builder-card__specs">
-                                                <div className="builder-spec">
-                                                    <BedDouble size={14} />
-                                                    <span>{item.configuration || "2 & 3 BHK"}</span>
-                                                </div>
-                                                <span className="builder-spec__dot">•</span>
-                                                <div className="builder-spec">
-                                                    <Ruler size={14} />
-                                                    <span>{formatArea(item.area)}</span>
+                                                <div className="builder-card__specs">
+                                                    <div className="builder-spec">
+                                                        <BedDouble size={14} />
+                                                        <span>{item.configuration || "2 & 3 BHK"}</span>
+                                                    </div>
+                                                    {item.area && (
+                                                        <>
+                                                            <span className="builder-spec__dot">•</span>
+                                                            <div className="builder-spec">
+                                                                <Ruler size={14} />
+                                                                <span>{formatArea(item.area)}</span>
+                                                            </div>
+                                                        </>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </Link>
-                            </article>
-                        );
-                    })}
-                </div>
+                                    </Link>
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
+            )}
         </section>
     );
 }
