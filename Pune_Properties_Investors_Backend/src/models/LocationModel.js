@@ -1,5 +1,38 @@
 import { query } from "../config/db.js";
 
+function normalizeLocationText(text) {
+    return String(text || "")
+        .toLowerCase()
+        .replace(/charholi/g, "charoli")
+        .replace(/hinjawadi/g, "hinjewadi")
+        .replace(/kondhwa/g, "kondwa")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function matchesLocationFilter(property, locationFilter) {
+    if (!locationFilter || locationFilter === "all") return true;
+    const target = normalizeLocationText(locationFilter);
+    if (!target) return true;
+
+    const searchable = normalizeLocationText(
+        [
+            property.locality,
+            property.location,
+            property.city,
+            property.title,
+            property.slug ? String(property.slug).replace(/-/g, " ") : "",
+            property.description,
+        ]
+            .filter(Boolean)
+            .join(" ")
+    );
+    if (searchable.includes(target)) return true;
+
+    const tokens = target.split(/\s+/).filter(Boolean);
+    return tokens.length > 1 && tokens.every((t) => searchable.includes(t));
+}
+
 function mapRowToLocality(row) {
     if (!row) return null;
     const count = Number(row.property_count ?? row.propertyCount ?? 0);
@@ -36,18 +69,22 @@ function mapRowToLocality(row) {
     };
 }
 
-const LOCALITY_COUNT_SELECT = `
-    SELECT l.*, (
-        SELECT COUNT(*)
-        FROM properties p
-        WHERE (p.status IS NULL OR p.status != 'Draft')
-          AND (
-            LOWER(COALESCE(p.locality, '')) = LOWER(l.name)
-            OR LOWER(COALESCE(p.location, '')) LIKE CONCAT('%', LOWER(COALESCE(NULLIF(l.search_location, ''), l.name)), '%')
-          )
-    ) AS property_count
-    FROM localities l
-`;
+const LOCALITY_COUNT_SELECT = `SELECT l.* FROM localities l`;
+
+async function attachExactPropertyCounts(rows) {
+    if (!Array.isArray(rows) || rows.length === 0) return [];
+    const props = await query(
+        `SELECT locality, location, city, title, slug, description
+         FROM properties
+         WHERE (status IS NULL OR status != 'Draft')
+           AND COALESCE(is_visible, 1) = 1`
+    );
+    return rows.map((row) => {
+        const target = (row.search_location || "").trim() || row.name;
+        const count = (props || []).filter((p) => matchesLocationFilter(p, target)).length;
+        return mapRowToLocality({ ...row, property_count: count });
+    });
+}
 
 export const LocationModel = {
     async list(filters = {}) {
@@ -70,7 +107,7 @@ export const LocationModel = {
         sql += " ORDER BY l.updated_at DESC, l.created_at DESC, l.id DESC";
 
         const rows = await query(sql, params);
-        return (rows || []).map(mapRowToLocality);
+        return attachExactPropertyCounts(rows);
     },
 
     async getById(idOrSlug) {
@@ -78,7 +115,8 @@ export const LocationModel = {
             `${LOCALITY_COUNT_SELECT} WHERE l.id = ? OR l.slug = ? LIMIT 1`,
             [idOrSlug, idOrSlug]
         );
-        return rows && rows.length > 0 ? mapRowToLocality(rows[0]) : null;
+        const mapped = await attachExactPropertyCounts(rows);
+        return mapped.length > 0 ? mapped[0] : null;
     },
 
     async create(payload) {

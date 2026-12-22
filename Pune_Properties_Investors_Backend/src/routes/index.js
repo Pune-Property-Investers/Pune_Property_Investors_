@@ -135,7 +135,7 @@ apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res,
             query("SELECT COUNT(*) as c FROM articles WHERE LOWER(COALESCE(status, 'Published')) != 'draft'"),
             query("SELECT COUNT(*) as c FROM jobs"),
             query("SELECT COUNT(*) as c FROM jobs WHERE LOWER(COALESCE(status, 'Open')) IN ('open', 'active', 'published')"),
-            query("SELECT COUNT(*) as c FROM locations"),
+            query("SELECT COUNT(*) as c FROM localities"),
             query("SELECT COUNT(*) as c FROM developers"),
             query(
                 `SELECT id, name, phone, property_title, locality, budget, status, follow_up_date, created_at

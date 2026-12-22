@@ -1,6 +1,6 @@
 {
-  "mode": "APPLY",
-  "timestamp": "2026-12-19T13:09:18.155Z",
+  "mode": "DRY_RUN",
+  "timestamp": "2026-12-22T09:30:01.866Z",
   "source_schema_version": "ppi-property-enrichment-review-v1",
   "total_review_records": 215,
   "developer_evidence_records": 39,

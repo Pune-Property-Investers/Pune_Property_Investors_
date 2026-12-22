@@ -24,7 +24,6 @@ import {
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { featuredPropertyService } from "../../services/featuredProperty.service";
 import { responsiveMedia } from "../../lib/responsiveMedia";
-import { useAudioFocus } from "../../lib/audioCoordinator";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
@@ -425,6 +424,10 @@ export function FeaturedPropertyCard({
             ? project.siteImages
             : [{ url: project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-site-elevation.jpg", label: project.name }];
 
+    const posterUrl =
+        normalizeFeaturedMediaUrl(project.thumbnail || project.thumbnailUrl) ||
+        `${basePath}/images/mantra-magnus-shorts-thumb.jpg`;
+
     return (
         <div className="pune-project-slide">
             <div className="pune-project-card">
@@ -454,11 +457,13 @@ export function FeaturedPropertyCard({
                                     onLoad={() => setVideoLoaded(true)}
                                 />
                                 {!videoLoaded && (
-                                    <div className="pune-project-stage__loading-cover" aria-hidden="true">
-                                        <span className="pune-project-stage__loading-name">{displayPropertyName}</span>
-                                        {project.location && (
-                                            <span className="pune-project-stage__loading-loc">{project.location}</span>
-                                        )}
+                                    <div className="pune-project-stage__loading-cover" aria-hidden="true" style={{ padding: 0, overflow: "hidden" }}>
+                                        <img
+                                            src={posterUrl}
+                                            alt={displayPropertyName}
+                                            className="pune-project-stage__poster-img"
+                                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                                        />
                                     </div>
                                 )}
                             </>
@@ -467,6 +472,7 @@ export function FeaturedPropertyCard({
                                 <video
                                     key={directVideoUrl}
                                     src={directVideoUrl}
+                                    poster={posterUrl}
                                     autoPlay
                                     muted={isMuted}
                                     loop
@@ -478,11 +484,13 @@ export function FeaturedPropertyCard({
                                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                                 />
                                 {!videoLoaded && (
-                                    <div className="pune-project-stage__loading-cover" aria-hidden="true">
-                                        <span className="pune-project-stage__loading-name">{displayPropertyName}</span>
-                                        {project.location && (
-                                            <span className="pune-project-stage__loading-loc">{project.location}</span>
-                                        )}
+                                    <div className="pune-project-stage__loading-cover" aria-hidden="true" style={{ padding: 0, overflow: "hidden" }}>
+                                        <img
+                                            src={posterUrl}
+                                            alt={displayPropertyName}
+                                            className="pune-project-stage__poster-img"
+                                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                                        />
                                     </div>
                                 )}
                             </>
@@ -491,16 +499,32 @@ export function FeaturedPropertyCard({
                                 type="button"
                                 className="pune-project-stage__poster"
                                 onClick={onPlay}
-                                aria-label={`Play walkthrough for ${displayPropertyName}`}
+                                aria-label={`Play walkthrough for ${project.name}`}
                             >
                                 <img
-                                    src={normalizeFeaturedMediaUrl(project.thumbnail || project.thumbnailUrl) || "/images/mantra-magnus-shorts-thumb.jpg"}
+                                    src={posterUrl}
                                     alt={displayPropertyName}
                                     className="pune-project-stage__poster-img"
                                     loading="lazy"
+                                    onLoad={(e) => {
+                                        if (
+                                            resolvedYtId &&
+                                            e.currentTarget.naturalWidth <= 120 &&
+                                            e.currentTarget.naturalHeight <= 90 &&
+                                            !e.currentTarget.dataset.ytFallback
+                                        ) {
+                                            e.currentTarget.dataset.ytFallback = "hq";
+                                            e.currentTarget.src = `https://i.ytimg.com/vi/${resolvedYtId}/hqdefault.jpg`;
+                                        }
+                                    }}
+                                    onError={(e) => {
+                                        if (resolvedYtId && !e.currentTarget.dataset.ytFallback) {
+                                            e.currentTarget.dataset.ytFallback = "hq";
+                                            e.currentTarget.src = `https://i.ytimg.com/vi/${resolvedYtId}/hqdefault.jpg`;
+                                        }
+                                    }}
                                 />
                                 <div className="pune-project-stage__poster-overlay">
-                                    <span className="pune-project-stage__loading-name">{displayPropertyName}</span>
                                     <div className="pune-project-stage__poster-play">
                                         <Play size={28} fill="#ffffff" color="#ffffff" />
                                     </div>
@@ -672,7 +696,6 @@ export default function FeaturedProperties({ previewData }) {
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
-    useAudioFocus("featured-properties", isMuted, () => setIsMuted(true));
     const [playingProjectId, setPlayingProjectId] = useState(null);
     const [isFullSize, setIsFullSize] = useState(true);
     const [likedProjects, setLikedProjects] = useState({});
