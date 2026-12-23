@@ -664,7 +664,13 @@ export function FeaturedPropertyCard({
 function resolvePropertyDetailsHref(project, allProperties) {
     const rawSlug = String(project?.propertySlug || project?.slug || "").trim();
     const rawName = String(project?.name || project?.title || "").trim();
-    const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const norm = (s) =>
+        String(s || "")
+            .toLowerCase()
+            .replace(/['’]s\b/g, "")
+            .replace(/['’]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
 
     if (Array.isArray(allProperties) && allProperties.length > 0) {
         let matched = null;
