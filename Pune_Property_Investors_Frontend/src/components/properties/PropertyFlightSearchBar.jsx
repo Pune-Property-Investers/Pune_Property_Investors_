@@ -15,6 +15,7 @@ import {
     Check,
     ArrowUpDown,
 } from "lucide-react";
+import { locationService } from "../../services/location.service";
 import "./PropertyFlightSearchBar.css";
 
 const POPULAR_PUNE_LOCALITIES = [
@@ -243,12 +244,40 @@ export default function PropertyFlightSearchBar({
             ? "Property Type"
             : PROPERTY_TYPE_OPTIONS.find((t) => t.value === selectedCategory)?.label || selectedCategory;
 
-    // Filtered localities for Area popup
+    // Filtered localities for Area popup (uses the 22 localities from Admin -> Locations)
+    const [dbLocalities, setDbLocalities] = useState([]);
+
+    useEffect(() => {
+        let mounted = true;
+        locationService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (mounted && Array.isArray(list) && list.length > 0) {
+                    setDbLocalities(list);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const localityOptions = useMemo(() => {
+        if (dbLocalities.length > 0) {
+            const names = Array.from(
+                new Set(dbLocalities.map((l) => String(l.name || l.title || "").trim()).filter(Boolean))
+            ).sort((a, b) => a.localeCompare(b));
+            return ["All Pune", ...names];
+        }
+        return POPULAR_PUNE_LOCALITIES;
+    }, [dbLocalities]);
+
     const filteredLocalities = useMemo(() => {
-        if (!areaSearch.trim()) return POPULAR_PUNE_LOCALITIES;
+        if (!areaSearch.trim()) return localityOptions;
         const q = areaSearch.toLowerCase().trim();
-        return POPULAR_PUNE_LOCALITIES.filter((l) => l.toLowerCase().includes(q));
-    }, [areaSearch]);
+        return localityOptions.filter((l) => l.toLowerCase().includes(q));
+    }, [areaSearch, localityOptions]);
 
     return (
         <div

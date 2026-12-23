@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { getPropertyBhkValues } from "../../lib/propertyBhk";
 import { matchesLocationFilter } from "../../lib/propertyLocation";
+import { locationService } from "../../services/location.service";
 import {
     SlidersHorizontal,
     RotateCcw,
@@ -115,7 +116,24 @@ function PropertyFilters({
     });
 
     // Search input values for each dropdown
+    const [dbLocalities, setDbLocalities] = useState([]);
     const [locationSearch, setLocationSearch] = useState("");
+
+    useEffect(() => {
+        let mounted = true;
+        locationService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (mounted && Array.isArray(list) && list.length > 0) {
+                    setDbLocalities(list);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            mounted = false;
+        };
+    }, []);
     const [projectSearch, setProjectSearch] = useState("");
     const [bhkSearch, setBhkSearch] = useState("");
     const [typeSearch, setTypeSearch] = useState("");
@@ -131,15 +149,18 @@ function PropertyFilters({
         onFilterChange(key, value);
     };
 
-    // Merge predefined Pune localities with any dynamic ones from dataset
+    // Use only the localities configured in Admin -> Locations (fallback to PUNE_LOCALITIES if unavailable)
     const allLocations = useMemo(() => {
-        const set = new Set(PUNE_LOCALITIES);
-        properties.forEach((p) => {
-            const loc = (p.locality || p.location || "").split(",")[0].trim();
-            if (loc) set.add(loc);
-        });
-        return Array.from(set).sort((a, b) => a.localeCompare(b));
-    }, [properties]);
+        if (dbLocalities.length > 0) {
+            const set = new Set();
+            dbLocalities.forEach((loc) => {
+                const name = String(loc.name || loc.title || "").trim();
+                if (name) set.add(name);
+            });
+            return Array.from(set).sort((a, b) => a.localeCompare(b));
+        }
+        return [...PUNE_LOCALITIES].sort((a, b) => a.localeCompare(b));
+    }, [dbLocalities]);
 
     // Calculate dynamic counts of properties per locality using the same matcher as BuyProperties
     const locationCounts = useMemo(() => {
