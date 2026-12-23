@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles, Search, X } from "lucide-react";
 import { locationService } from "../../services/location.service";
+import { propertyService } from "../../services/property.service";
+import { matchesLocationFilter } from "../../lib/propertyLocation";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./BrowseLocations.css";
 
@@ -256,35 +258,60 @@ function LocalitySpotlightCard({ location, position = "top", isLive = false }) {
 export default function BrowseLocations({ customLocations, previewData }) {
     const [isPaused, setIsPaused] = useState(false);
     const [fetchedLocations, setFetchedLocations] = useState(null);
+    const [allProperties, setAllProperties] = useState([]);
+    const [propertiesLoaded, setPropertiesLoaded] = useState(false);
     const [isLive, setIsLive] = useState(false);
 
     useEffect(() => {
         let isCancelled = false;
-        locationService
-            .list()
-            .then((data) => {
-                if (!isCancelled && Array.isArray(data) && data.length > 0) {
-                    setFetchedLocations(data);
+        Promise.allSettled([locationService.list(), propertyService.list()]).then(
+            ([locRes, propRes]) => {
+                if (isCancelled) return;
+                if (locRes.status === "fulfilled" && Array.isArray(locRes.value) && locRes.value.length > 0) {
+                    setFetchedLocations(locRes.value);
                     setIsLive(true);
                 }
-            })
-            .catch(() => {
-                // Keep static fallback
-            });
+                if (propRes.status === "fulfilled") {
+                    const propList = Array.isArray(propRes.value)
+                        ? propRes.value
+                        : propRes.value?.data;
+                    if (Array.isArray(propList)) {
+                        setAllProperties(propList);
+                        setPropertiesLoaded(true);
+                    }
+                }
+            }
+        );
         return () => {
             isCancelled = true;
         };
     }, []);
 
-    // Prioritize live MySQL database records as single source of truth!
-    const activeLocations =
-        Array.isArray(fetchedLocations) && fetchedLocations.length > 0
-            ? fetchedLocations
-            : (Array.isArray(previewData?.items) && previewData.items.length > 0
-                ? previewData.items
-                : (Array.isArray(customLocations) && customLocations.length > 0
-                    ? customLocations
-                    : []));
+    // Prioritize live MySQL database records as single source of truth, and compute
+    // actual property counts dynamically so card numbers match the filtered listings.
+    const activeLocations = useMemo(() => {
+        const baseLocations =
+            Array.isArray(fetchedLocations) && fetchedLocations.length > 0
+                ? fetchedLocations
+                : (Array.isArray(previewData?.items) && previewData.items.length > 0
+                    ? previewData.items
+                    : (Array.isArray(customLocations) && customLocations.length > 0
+                        ? customLocations
+                        : []));
+
+        if (!propertiesLoaded) return baseLocations;
+
+        return baseLocations.map((loc) => {
+            const target = loc.searchLocation || loc.name || "";
+            const count = target
+                ? allProperties.filter((p) => matchesLocationFilter(p, target)).length
+                : 0;
+            return {
+                ...loc,
+                listingsCount: count === 1 ? "1 Property" : `${count} Properties`,
+            };
+        });
+    }, [fetchedLocations, previewData?.items, customLocations, allProperties, propertiesLoaded]);
 
     // Live search filter query
     const [searchQuery, setSearchQuery] = useState("");
