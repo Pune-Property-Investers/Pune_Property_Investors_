@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
     ArrowLeft,
     ArrowRight,
@@ -179,6 +179,7 @@ import { isBackendConfigured } from "../../services/api";
  */
 function PropertyDetails({ propertyId, propertySlug }) {
     const params = useParams();
+    const router = useRouter();
     const identifier = propertyId || propertySlug || params?.id || params?.slug;
     const cachedProperty = propertyService.getCachedById(identifier);
     const [apiProperty, setApiProperty] = useState(cachedProperty);
@@ -202,7 +203,20 @@ function PropertyDetails({ propertyId, propertySlug }) {
 
     const property = apiProperty;
 
-    if (!property && loadingApi) {
+    useEffect(() => {
+        if (!loadingApi && !property) {
+            const rawText = String(identifier || "")
+                .replace(/-/g, " ")
+                .trim();
+            router.replace(
+                rawText && !/^\d+$/.test(rawText)
+                    ? `/properties?project=${encodeURIComponent(rawText)}`
+                    : "/properties"
+            );
+        }
+    }, [loadingApi, property, identifier, router]);
+
+    if (!property) {
         return (
             <>
                 <Header transparentAtTop={true} showFilterChips={false} />
@@ -221,51 +235,6 @@ function PropertyDetails({ propertyId, propertySlug }) {
                         <div style={{ height: "20px", width: "40%", borderRadius: "8px", background: "#f1f5f9" }} />
                     </div>
                 </main>
-                <Footer />
-            </>
-        );
-    }
-
-    if (!property) {
-        return (
-            <>
-                <Header transparentAtTop={true} showFilterChips={false} />
-
-                <PageHeroBanner
-                    title="Property"
-                    titleAccent="Not Found"
-                    eyebrow="PROPERTY ADVISORY"
-                    description="We couldn't find this property. It may have been sold, archived, or the link may be incorrect."
-                    breadcrumbs={[
-                        { label: "Home", href: "/" },
-                        { label: "Buy Properties", href: "/buy" },
-                        { label: "Not Found" },
-                    ]}
-                />
-
-                <main className="property-details__not-found">
-                    <Home size={44} strokeWidth={1.5} />
-
-                    <span className="property-details__eyebrow">
-                        PROPERTY NOT AVAILABLE
-                    </span>
-
-                    <h1>Property Not Found</h1>
-
-                    <p>
-                        We couldn't find this property. It may have been
-                        removed or the link may be incorrect.
-                    </p>
-
-                    <Link
-                        href="/buy"
-                        className="property-details__back-button"
-                    >
-                        <ArrowLeft size={17} />
-                        Browse Verified Properties
-                    </Link>
-                </main>
-
                 <Footer />
             </>
         );

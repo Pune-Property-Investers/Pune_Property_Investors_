@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { newLaunchService } from "../../services/newLaunch.service";
 import { developerService } from "../../services/developer.service";
+import { propertyService } from "../../services/property.service";
+import { resolvePropertyDetailsHref } from "../../lib/propertyUtils";
 import { responsiveMedia } from "../../lib/responsiveMedia";
 import "./NewLaunchProjects.css";
 
@@ -51,6 +53,7 @@ export function NewLaunchProjectCard({
     onPrev,
     onNext,
     disableLink = false,
+    detailsHref,
 }) {
     if (!project) return null;
     const rawList =
@@ -208,7 +211,7 @@ export function NewLaunchProjectCard({
                             </span>
                         ) : (
                             <Link
-                                href={project.link || `/properties/${project.slug || project.id}`}
+                                href={detailsHref || project.link || `/properties/${project.slug || project.id}`}
                                 className="nl-card-view-details-btn"
                             >
                                 <span>View Details</span>
@@ -365,19 +368,27 @@ export const newLaunchProjects = [
 export default function NewLaunchProjects({ previewData }) {
     const [fetchedProjects, setFetchedProjects] = useState(null);
     const [developers, setDevelopers] = useState([]);
+    const [allProperties, setAllProperties] = useState([]);
+    const [propertiesLoaded, setPropertiesLoaded] = useState(false);
 
     useEffect(() => {
         let isCancelled = false;
         Promise.all([
             newLaunchService.list().catch(() => null),
             developerService.list().catch(() => []),
-        ]).then(([data, devList]) => {
+            propertyService.list().catch(() => null),
+        ]).then(([data, devList, propsRes]) => {
             if (!isCancelled) {
                 if (Array.isArray(data) && data.length > 0) {
                     setFetchedProjects(data);
                 }
                 if (Array.isArray(devList)) {
                     setDevelopers(devList);
+                }
+                if (propsRes) {
+                    const propList = Array.isArray(propsRes) ? propsRes : propsRes?.data;
+                    setAllProperties(Array.isArray(propList) ? propList : []);
+                    setPropertiesLoaded(true);
                 }
             }
         });
@@ -569,6 +580,7 @@ export default function NewLaunchProjects({ previewData }) {
                                     developerLogoSize={project.developerLogoSize}
                                     onPrev={handlePrev}
                                     onNext={handleNext}
+                                    detailsHref={resolvePropertyDetailsHref(project, allProperties, propertiesLoaded)}
                                 />
                             );
                         })}

@@ -91,3 +91,58 @@ export function getPropertyCategory(property: any): PropertyCategory {
     }
     return "residential";
 }
+
+export function resolvePropertyDetailsHref(
+    item: any,
+    allProperties: PropertyItem[] = [],
+    propertiesLoaded = false
+): string {
+    const rawSlug = String(item?.propertySlug || item?.slug || "").trim();
+    const rawName = String(item?.name || item?.title || "").trim();
+    const norm = (s: any) =>
+        String(s || "")
+            .toLowerCase()
+            .replace(/['’]s\b/g, "")
+            .replace(/['’]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+
+    if (Array.isArray(allProperties) && allProperties.length > 0) {
+        let matched: PropertyItem | undefined;
+        if (rawSlug) {
+            matched = allProperties.find(
+                (p) => p?.slug && String(p.slug).trim().toLowerCase() === rawSlug.toLowerCase()
+            );
+        }
+        if (!matched && rawName) {
+            const lowerName = rawName.toLowerCase();
+            matched = allProperties.find((p) =>
+                [p?.name, p?.title, p?.projectName].some(
+                    (v) => v && String(v).trim().toLowerCase() === lowerName
+                )
+            );
+        }
+        if (!matched && (rawName || rawSlug)) {
+            const targetNorm = norm(rawName || rawSlug);
+            if (targetNorm) {
+                matched = allProperties.find((p) => {
+                    const candidates = [p?.title, p?.name, p?.projectName].map(norm).filter(Boolean);
+                    return candidates.some(
+                        (c) => c === targetNorm || c.includes(targetNorm) || targetNorm.includes(c)
+                    );
+                });
+            }
+        }
+        if (matched) {
+            if (matched.slug) return `/properties/${encodeURIComponent(matched.slug)}`;
+            if (matched.id) return `/property/${encodeURIComponent(String(matched.id))}`;
+        }
+        if (propertiesLoaded) {
+            const queryText = rawName || rawSlug.replace(/-/g, " ");
+            return queryText ? `/properties?project=${encodeURIComponent(queryText)}` : "/properties";
+        }
+    }
+
+    if (rawSlug) return `/properties/${encodeURIComponent(rawSlug)}`;
+    return rawName ? `/properties?project=${encodeURIComponent(rawName)}` : "/properties";
+}
