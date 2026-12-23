@@ -31,6 +31,43 @@ import "./FeaturedProperties.css";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
 
+const CUSTOM_VIDEO_THUMBNAILS = {
+    "unique-uni-89": "/images/unique-uni-89-video-thumb.jpg",
+    "kolte-patil-springshire": "/images/kolte-patil-springshire-video-thumb.jpg",
+    "purple-park-eden": "/images/purple-park-eden-video-thumb.jpg",
+    "pristine-o2-world": "/images/pristine-o2-world-video-thumb.jpg",
+    "pride-world-city": "/images/pride-world-city-video-thumb.jpg",
+    "gera-island-of-joy": "/images/gera-island-of-joy-video-thumb.jpg",
+    "duville-riverdale-grand": "/images/duville-riverdale-grand-video-thumb.jpg",
+    "godrej-aqua-vista": "/images/godrej-aqua-vista-video-thumb.jpg",
+    "belmont-skydale": "/images/belmont-skydale-video-thumb.jpg",
+};
+
+function resolveCustomVideoThumbnail(project) {
+    if (!project) return "";
+    const candidates = [project.slug, project.propertySlug, project.name, project.title]
+        .filter(Boolean)
+        .map((v) =>
+            String(v)
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")
+        );
+
+    for (const c of candidates) {
+        if (CUSTOM_VIDEO_THUMBNAILS[c]) {
+            return `${basePath}${CUSTOM_VIDEO_THUMBNAILS[c]}`;
+        }
+    }
+    const joined = candidates.join(" ");
+    for (const [key, path] of Object.entries(CUSTOM_VIDEO_THUMBNAILS)) {
+        if (joined.includes(key)) {
+            return `${basePath}${path}`;
+        }
+    }
+    return "";
+}
+
 function normalizeFeaturedMediaUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
     const trimmed = rawUrl.trim();
@@ -427,6 +464,7 @@ export function FeaturedPropertyCard({
             : [{ url: project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-site-elevation.jpg", label: project.name }];
 
     const posterUrl =
+        resolveCustomVideoThumbnail(project) ||
         normalizeFeaturedMediaUrl(project.thumbnail || project.thumbnailUrl) ||
         `${basePath}/images/mantra-magnus-shorts-thumb.jpg`;
 
