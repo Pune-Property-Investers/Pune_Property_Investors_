@@ -103,8 +103,6 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
         const search = searchParams?.get("search") || searchParams?.get("q") || searchParams?.get("project");
         if (loc) {
             setFilters((prev) => ({ ...prev, location: loc }));
-        } else if (search && search !== "true") {
-            setFilters((prev) => ({ ...prev, location: search }));
         }
         if (search && search !== "true") {
             setSearchQuery(search);
