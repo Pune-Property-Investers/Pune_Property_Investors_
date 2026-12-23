@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { featuredPropertyService } from "../../services/featuredProperty.service";
+import { propertyService } from "../../services/property.service";
 import { responsiveMedia } from "../../lib/responsiveMedia";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
@@ -407,6 +408,7 @@ export function FeaturedPropertyCard({
     onNextProject,
     onWhatsApp,
     disableLink = false,
+    detailsHref,
 }) {
     const [videoLoaded, setVideoLoaded] = useState(false);
     const rawVideoUrl = project?.youtubeUrl || project?.videoUrl || "";
@@ -638,7 +640,12 @@ export function FeaturedPropertyCard({
                                     </span>
                                 ) : (
                                     <Link
-                                        href={`/properties?project=${encodeURIComponent(project.name || project.title || "")}`}
+                                        href={
+                                            detailsHref ||
+                                            (project?.propertySlug || project?.slug
+                                                ? `/properties/${encodeURIComponent(project.propertySlug || project.slug)}`
+                                                : `/properties?project=${encodeURIComponent(project.name || project.title || "")}`)
+                                        }
                                         className="pune-action-details-link"
                                     >
                                         <span>View Details</span>
@@ -654,8 +661,50 @@ export function FeaturedPropertyCard({
     );
 }
 
+function resolvePropertyDetailsHref(project, allProperties) {
+    const rawSlug = String(project?.propertySlug || project?.slug || "").trim();
+    const rawName = String(project?.name || project?.title || "").trim();
+    const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+    if (Array.isArray(allProperties) && allProperties.length > 0) {
+        let matched = null;
+        if (rawSlug) {
+            matched = allProperties.find(
+                (p) => p?.slug && String(p.slug).trim().toLowerCase() === rawSlug.toLowerCase()
+            );
+        }
+        if (!matched && rawName) {
+            const lowerName = rawName.toLowerCase();
+            matched = allProperties.find((p) =>
+                [p?.name, p?.title, p?.projectName].some(
+                    (v) => v && String(v).trim().toLowerCase() === lowerName
+                )
+            );
+        }
+        if (!matched && (rawName || rawSlug)) {
+            const targetNorm = norm(rawName || rawSlug);
+            if (targetNorm) {
+                matched = allProperties.find((p) => {
+                    const candidates = [p?.title, p?.name, p?.projectName].map(norm).filter(Boolean);
+                    return candidates.some(
+                        (c) => c === targetNorm || c.includes(targetNorm) || targetNorm.includes(c)
+                    );
+                });
+            }
+        }
+        if (matched) {
+            if (matched.slug) return `/properties/${encodeURIComponent(matched.slug)}`;
+            if (matched.id) return `/property/${encodeURIComponent(matched.id)}`;
+        }
+    }
+
+    if (rawSlug) return `/properties/${encodeURIComponent(rawSlug)}`;
+    return `/properties?project=${encodeURIComponent(rawName)}`;
+}
+
 export default function FeaturedProperties({ previewData }) {
     const [fetchedProperties, setFetchedProperties] = useState([]);
+    const [allProperties, setAllProperties] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState(null);
 
@@ -665,10 +714,24 @@ export default function FeaturedProperties({ previewData }) {
             try {
                 setIsLoading(true);
                 setLoadError(null);
-                const res = await featuredPropertyService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted) {
+                const [featuredRes, propsRes] = await Promise.allSettled([
+                    featuredPropertyService.list(),
+                    propertyService.list(),
+                ]);
+                if (!isMounted) return;
+                if (featuredRes.status === "fulfilled") {
+                    const list = Array.isArray(featuredRes.value)
+                        ? featuredRes.value
+                        : featuredRes.value?.data;
                     setFetchedProperties(Array.isArray(list) ? list : []);
+                } else {
+                    throw featuredRes.reason;
+                }
+                if (propsRes.status === "fulfilled") {
+                    const propList = Array.isArray(propsRes.value)
+                        ? propsRes.value
+                        : propsRes.value?.data;
+                    setAllProperties(Array.isArray(propList) ? propList : []);
                 }
             } catch (err) {
                 console.error("Failed to load featured properties from DB:", err);
@@ -940,6 +1003,7 @@ export default function FeaturedProperties({ previewData }) {
                                 onPrevProject={handlePrevProject}
                                 onNextProject={handleNextProject}
                                 onWhatsApp={handleWhatsApp}
+                                detailsHref={resolvePropertyDetailsHref(project, allProperties)}
                             />
                         ))}
                     </div>
