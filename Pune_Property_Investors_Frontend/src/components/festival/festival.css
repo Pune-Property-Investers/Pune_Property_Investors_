@@ -11,19 +11,19 @@
 }
 
 .ppi-festival-layer--snow {
-    z-index: 950;
+    z-index: 9990;
 }
 
 .ppi-festival-layer--santa {
-    z-index: 960;
+    z-index: 9995;
 }
 
 .ppi-festival-layer--gifts {
-    z-index: 965;
+    z-index: 9996;
 }
 
 .ppi-festival-layer--cursor {
-    z-index: 980;
+    z-index: 9998;
 }
 
 .ppi-santa-carrier {
@@ -99,6 +99,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .ppi-festival-layer,
     .ppi-footer-snow-canvas,
     .ppi-snow-cap::before {

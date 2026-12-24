@@ -81,6 +81,7 @@ export default function SantaFlyover({
 }) {
     const containerRef = useRef(null);
     const carrierRef = useRef(null);
+    const imgRef = useRef(null);
     const [assetSrc, setAssetSrc] = useState(() =>
         resolveFestivalAssetUrl(santaConfig?.assetUrl, "/images/festival/Christmas.gif")
     );
@@ -129,8 +130,13 @@ export default function SantaFlyover({
         const startFlight = () => {
             if (isUnmounted) return;
             const carrier = carrierRef.current;
+            const imgEl = imgRef.current;
             if (!carrier) {
                 scheduleNextFlight(false);
+                return;
+            }
+            if (imgEl && (!imgEl.complete || imgEl.naturalWidth === 0)) {
+                delayTimer = setTimeout(startFlight, 350);
                 return;
             }
 
@@ -312,11 +318,11 @@ export default function SantaFlyover({
                 }}
             >
                 <img
+                    ref={imgRef}
                     src={assetSrc}
                     alt=""
                     className="ppi-santa-sprite"
                     draggable={false}
-                    decoding="async"
                     onError={() => {
                         const fallback = resolveFestivalAssetUrl("/images/festival/Christmas.gif");
                         if (fallback && assetSrc !== fallback) {
