@@ -21,10 +21,12 @@ import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
 import { propertyService } from "../../services/property.service.js";
+import { locationService } from "../../services/location.service";
 import { usePublishedCms } from "../../services/liveContent";
 import { matchesBhkFilter } from "../../lib/propertyBhk";
 import { matchesPriceFilter, getSortablePrice } from "../../lib/propertyPrice";
 import { matchesLocationFilter, normalizeLocationText } from "../../lib/propertyLocation";
+import { classifyPropertySearch } from "../../lib/propertySearch";
 import "./BuyProperties.css";
 
 const DEFAULT_FILTERS = {
@@ -39,20 +41,28 @@ const DEFAULT_FILTERS = {
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const published = usePublishedCms("buy");
     const [dbProjects, setDbProjects] = useState([]);
+    const [dbLocalities, setDbLocalities] = useState([]);
     const [isLoadingDb, setIsLoadingDb] = useState(true);
 
     useEffect(() => {
         let isMounted = true;
-        propertyService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbProjects(list);
+        Promise.allSettled([propertyService.list(), locationService.list()])
+            .then(([propRes, locRes]) => {
+                if (!isMounted) return;
+                if (propRes.status === "fulfilled") {
+                    const list = Array.isArray(propRes.value) ? propRes.value : propRes.value?.data;
+                    if (Array.isArray(list) && list.length > 0) {
+                        setDbProjects(list);
+                    }
                 }
-            })
-            .catch((err) => {
-                console.error("Failed to load properties from DB:", err);
+                if (locRes.status === "fulfilled") {
+                    const locList = Array.isArray(locRes.value) ? locRes.value : locRes.value?.data;
+                    if (Array.isArray(locList)) {
+                        setDbLocalities(
+                            locList.map((l) => String(l.name || l.title || "").trim()).filter(Boolean)
+                        );
+                    }
+                }
             })
             .finally(() => {
                 if (isMounted) setIsLoadingDb(false);
@@ -100,14 +110,41 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     // Sync filters and search box if searchParams change dynamically
     useEffect(() => {
         const loc = searchParams?.get("location");
-        const search = searchParams?.get("search") || searchParams?.get("q") || searchParams?.get("project");
+        const proj = searchParams?.get("project");
+        const search = searchParams?.get("search") || searchParams?.get("q");
         if (loc) {
             setFilters((prev) => ({ ...prev, location: loc }));
         }
-        if (search && search !== "true") {
-            setSearchQuery(search);
+        if (proj && proj !== "true") {
+            setSearchQuery(proj);
+        } else if (search && search !== "true") {
+            const classified = classifyPropertySearch(search, dbLocalities, sourceProperties);
+            if (!loc && classified.type === "location") {
+                setFilters((prev) => ({ ...prev, location: classified.value }));
+                setSearchQuery("");
+            } else if (classified.type === "bhk") {
+                setFilters((prev) => ({ ...prev, bhk: classified.value }));
+                setSearchQuery("");
+            } else {
+                setSearchQuery(search);
+            }
         }
-    }, [searchParams]);
+    }, [searchParams, dbLocalities, sourceProperties]);
+
+    const handleSmartSearchSubmit = useCallback(() => {
+        const q = String(searchQuery || "").trim();
+        if (!q) return;
+        const classified = classifyPropertySearch(q, dbLocalities, sourceProperties);
+        if (classified.type === "location") {
+            setFilters((prev) => ({ ...prev, location: classified.value }));
+            setSearchQuery("");
+        } else if (classified.type === "bhk") {
+            setFilters((prev) => ({ ...prev, bhk: classified.value }));
+            setSearchQuery("");
+        } else {
+            setSearchQuery(q);
+        }
+    }, [searchQuery, dbLocalities, sourceProperties]);
 
     // Scroll and focus on search input ("Search location, builder, or project...")
     const scrollToSearchSection = useCallback(() => {
@@ -328,50 +365,70 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             });
         }
 
-        // Search by property, project, builder, or locality.
-        const query = normalizeLocationText(searchQuery);
+        // Smart search: classify query into location, BHK, developer, or property name
+        const trimmedQuery = String(searchQuery || "").trim();
+        const query = normalizeLocationText(trimmedQuery);
 
         if (query) {
-            const exactMatches = properties.filter((property) => {
-                const titleVal = String(property.title || "").trim().toLowerCase();
-                const nameVal = String(property.name || "").trim().toLowerCase();
-                const slugVal = String(property.slug || "").trim().toLowerCase();
-                const devVal = String(property.developer || "").trim().toLowerCase();
-                const brandVal = String(property.brandName || "").trim().toLowerCase();
-                return (
-                    titleVal === query ||
-                    nameVal === query ||
-                    slugVal === query ||
-                    devVal === query ||
-                    brandVal === query
+            const classified = classifyPropertySearch(trimmedQuery, dbLocalities, sourceProperties);
+
+            if (classified.type === "location") {
+                properties = properties.filter((property) =>
+                    matchesLocationFilter(property, classified.value)
                 );
-            });
-
-            if (exactMatches.length > 0) {
-                properties = exactMatches;
-            } else {
-                const tokens = query.split(/\s+/).filter(Boolean);
+            } else if (classified.type === "bhk") {
+                properties = properties.filter((property) =>
+                    matchesBhkFilter(property, classified.value)
+                );
+            } else if (classified.type === "developer") {
+                const devTokens = query.split(/\s+/).filter(Boolean);
                 properties = properties.filter((property) => {
-                    const searchableText = normalizeLocationText(
-                        [
-                            property.title,
-                            property.name,
-                            property.projectName,
-                            property.developer,
-                            property.brandName,
-                            property.location,
-                            property.locality,
-                            property.city,
-                            property.propertyType,
-                            property.slug ? String(property.slug).replace(/-/g, " ") : "",
-                            property.description,
-                        ]
-                            .filter(Boolean)
-                            .join(" ")
+                    const devText = normalizeLocationText(
+                        [property.developer, property.brandName].filter(Boolean).join(" ")
                     );
-
-                    return searchableText.includes(query) || tokens.every((t) => searchableText.includes(t));
+                    return (
+                        devText.includes(query) ||
+                        (devTokens.length > 0 && devTokens.every((t) => devText.includes(t)))
+                    );
                 });
+            } else {
+                const exactMatches = properties.filter((property) => {
+                    const titleVal = String(property.title || "").trim().toLowerCase();
+                    const nameVal = String(property.name || "").trim().toLowerCase();
+                    const slugVal = String(property.slug || "").trim().toLowerCase();
+                    const devVal = String(property.developer || "").trim().toLowerCase();
+                    const brandVal = String(property.brandName || "").trim().toLowerCase();
+                    return (
+                        titleVal === query ||
+                        nameVal === query ||
+                        slugVal === query ||
+                        devVal === query ||
+                        brandVal === query
+                    );
+                });
+
+                if (exactMatches.length > 0) {
+                    properties = exactMatches;
+                } else {
+                    const tokens = query.split(/\s+/).filter(Boolean);
+                    properties = properties.filter((property) => {
+                        const searchableText = normalizeLocationText(
+                            [
+                                property.title,
+                                property.name,
+                                property.projectName,
+                                property.developer,
+                                property.brandName,
+                                property.propertyType,
+                                property.slug ? String(property.slug).replace(/-/g, " ") : "",
+                            ]
+                                .filter(Boolean)
+                                .join(" ")
+                        );
+
+                        return searchableText.includes(query) || tokens.every((t) => searchableText.includes(t));
+                    });
+                }
             }
         }
 
@@ -391,7 +448,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
         }
 
         return properties;
-    }, [filters, searchQuery, sourceProperties]);
+    }, [filters, searchQuery, sourceProperties, dbLocalities]);
 
     return (
         <div className="buy-properties-page">
@@ -411,6 +468,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                     onFilterChange={handleFilterChange}
                                     searchQuery={searchQuery}
                                     onSearchQueryChange={setSearchQuery}
+                                    onSearchSubmit={handleSmartSearchSubmit}
                                     onOpenFilterDrawer={() => setMobileFiltersOpen(true)}
                                     totalResults={filteredProperties.length}
                                     showBack={true}

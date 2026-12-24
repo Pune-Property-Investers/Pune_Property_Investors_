@@ -20,9 +20,11 @@ import { FaWhatsapp } from "react-icons/fa";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import PropertyFilters from "../properties/PropertyFilters";
 import { propertyService } from "../../services/property.service";
+import { locationService } from "../../services/location.service";
 import { settingsService } from "../../services/settings.service";
 import { isBackendConfigured } from "../../services/api";
 import { normalizeThemeColor } from "../../lib/colorUtils";
+import { classifyPropertySearch } from "../../lib/propertySearch";
 import "./Header.css";
 
 function Link(props) {
@@ -239,12 +241,33 @@ function Header({
         }
     };
 
+    const [dbLocalities, setDbLocalities] = useState([]);
+
+    useEffect(() => {
+        let isMounted = true;
+        locationService
+            .list()
+            .then((res) => {
+                const list = Array.isArray(res) ? res : res?.data;
+                if (isMounted && Array.isArray(list)) {
+                    setDbLocalities(list.map((l) => String(l.name || l.title || "").trim()).filter(Boolean));
+                }
+            })
+            .catch(() => {});
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
     const handleSearchSubmit = (e) => {
         e.preventDefault();
         const q = (searchQuery || "").trim();
         if (q) {
-            if (isKnownLocality(q)) {
-                router.push(`/buy?location=${encodeURIComponent(q)}&search=${encodeURIComponent(q)}#property-search`);
+            const classified = classifyPropertySearch(q, dbLocalities);
+            if (classified.type === "location") {
+                router.push(`/buy?location=${encodeURIComponent(classified.value)}#property-search`);
+            } else if (classified.type === "bhk") {
+                router.push(`/buy?bhk=${encodeURIComponent(classified.value)}#property-search`);
             } else {
                 router.push(`/buy?search=${encodeURIComponent(q)}#property-search`);
             }
