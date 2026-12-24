@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import FestivalProvider from "../components/festival/FestivalProvider";
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -135,7 +136,7 @@ export default function RootLayout({
                         })
                     }}
                 />
-                {children}
+                <FestivalProvider>{children}</FestivalProvider>
             </body>
         </html>
     );

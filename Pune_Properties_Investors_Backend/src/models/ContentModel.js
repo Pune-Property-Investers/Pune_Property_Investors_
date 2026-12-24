@@ -15,7 +15,59 @@ const KEYS = {
     testimonials: "cms_testimonials",
     advertisements: "cms_advertisements",
     insightsSlides: "cms_insights_slides",
-    pageBackgrounds: "cms_page_backgrounds"
+    pageBackgrounds: "cms_page_backgrounds",
+    festivalCelebration: "cms_festival_celebration"
+};
+
+const DEFAULT_FESTIVAL_CELEBRATION = {
+    enabled: true,
+    forceActive: false,
+    festivalType: "christmas",
+    festivalName: "Christmas Celebration",
+    startAt: "2026-12-25T00:00:00+05:30",
+    endAt: "2026-12-26T00:00:00+05:30",
+    timezone: "Asia/Kolkata",
+    scope: "all",
+    mobileAnimations: true,
+    santa: {
+        enabled: true,
+        assetUrl: "/images/festival/santa_clean.webp",
+        fallbackUrl: "/images/festival/santa_clean.gif",
+        desktopWidth: 220,
+        tabletWidth: 175,
+        mobileWidth: 130,
+        flightSpeed: 1,
+        minDelaySec: 20,
+        maxDelaySec: 45,
+        randomDirection: true,
+        floatingIntensity: 1,
+        goldenTrail: true,
+    },
+    gifts: {
+        enabled: true,
+        countPerFlight: 7,
+        size: 24,
+        fallingSpeed: 1,
+        sparkleIntensity: 1,
+    },
+    snowfall: {
+        enabled: true,
+        intensity: "medium",
+        flakeSize: 1,
+        fallingSpeed: 1,
+        windIntensity: 1,
+        footerAccumulation: true,
+        containerAccumulation: true,
+        maxAccumulationHeight: 28,
+        meltingSpeed: 1,
+    },
+    cursorSnowball: {
+        enabled: true,
+        size: 14,
+        particleCount: 11,
+        durationMs: 600,
+        mobileTouch: true,
+    },
 };
 
 async function readSetting(sectionKey, defaultValue = null) {
@@ -137,6 +189,86 @@ export const ContentModel = {
                 : (Array.isArray(current.careerSubImages) ? current.careerSubImages : []),
         };
         await writeSetting(KEYS.pageBackgrounds, updated);
+        return updated;
+    },
+
+    async getFestivalCelebration() {
+        const stored = await readSetting(KEYS.festivalCelebration, null);
+        if (!stored || typeof stored !== "object") {
+            return DEFAULT_FESTIVAL_CELEBRATION;
+        }
+        return {
+            ...DEFAULT_FESTIVAL_CELEBRATION,
+            ...stored,
+            santa: { ...DEFAULT_FESTIVAL_CELEBRATION.santa, ...(stored.santa || {}) },
+            gifts: { ...DEFAULT_FESTIVAL_CELEBRATION.gifts, ...(stored.gifts || {}) },
+            snowfall: { ...DEFAULT_FESTIVAL_CELEBRATION.snowfall, ...(stored.snowfall || {}) },
+            cursorSnowball: { ...DEFAULT_FESTIVAL_CELEBRATION.cursorSnowball, ...(stored.cursorSnowball || {}) },
+        };
+    },
+
+    async updateFestivalCelebration(payload = {}) {
+        const current = await this.getFestivalCelebration();
+        const clampNum = (v, min, max, fallback) => {
+            const n = Number(v);
+            return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+        };
+        const updated = {
+            enabled: payload.enabled !== undefined ? Boolean(payload.enabled) : current.enabled,
+            forceActive: payload.forceActive !== undefined ? Boolean(payload.forceActive) : Boolean(current.forceActive),
+            festivalType: String(payload.festivalType || current.festivalType || "christmas").slice(0, 40),
+            festivalName: String(payload.festivalName ?? current.festivalName ?? "Christmas Celebration").slice(0, 120),
+            startAt: String(payload.startAt || current.startAt || DEFAULT_FESTIVAL_CELEBRATION.startAt),
+            endAt: String(payload.endAt || current.endAt || DEFAULT_FESTIVAL_CELEBRATION.endAt),
+            timezone: String(payload.timezone || current.timezone || "Asia/Kolkata"),
+            scope: payload.scope === "homepage" ? "homepage" : "all",
+            mobileAnimations: payload.mobileAnimations !== undefined ? Boolean(payload.mobileAnimations) : current.mobileAnimations,
+            santa: {
+                enabled: payload.santa?.enabled !== undefined ? Boolean(payload.santa.enabled) : current.santa.enabled,
+                assetUrl: String(payload.santa?.assetUrl ?? current.santa.assetUrl ?? "/images/festival/santa_clean.webp"),
+                fallbackUrl: String(payload.santa?.fallbackUrl ?? current.santa.fallbackUrl ?? "/images/festival/santa_clean.gif"),
+                desktopWidth: clampNum(payload.santa?.desktopWidth, 120, 360, current.santa.desktopWidth),
+                tabletWidth: clampNum(payload.santa?.tabletWidth, 100, 280, current.santa.tabletWidth),
+                mobileWidth: clampNum(payload.santa?.mobileWidth, 80, 220, current.santa.mobileWidth),
+                flightSpeed: clampNum(payload.santa?.flightSpeed, 0.4, 2.5, current.santa.flightSpeed),
+                minDelaySec: clampNum(payload.santa?.minDelaySec, 3, 180, current.santa.minDelaySec),
+                maxDelaySec: clampNum(payload.santa?.maxDelaySec, 5, 300, current.santa.maxDelaySec),
+                randomDirection: payload.santa?.randomDirection !== undefined ? Boolean(payload.santa.randomDirection) : current.santa.randomDirection,
+                floatingIntensity: clampNum(payload.santa?.floatingIntensity, 0, 2.5, current.santa.floatingIntensity),
+                goldenTrail: payload.santa?.goldenTrail !== undefined ? Boolean(payload.santa.goldenTrail) : current.santa.goldenTrail,
+            },
+            gifts: {
+                enabled: payload.gifts?.enabled !== undefined ? Boolean(payload.gifts.enabled) : current.gifts.enabled,
+                countPerFlight: clampNum(payload.gifts?.countPerFlight, 1, 15, current.gifts.countPerFlight),
+                size: clampNum(payload.gifts?.size, 14, 48, current.gifts.size),
+                fallingSpeed: clampNum(payload.gifts?.fallingSpeed, 0.4, 2.5, current.gifts.fallingSpeed),
+                sparkleIntensity: clampNum(payload.gifts?.sparkleIntensity, 0, 2.5, current.gifts.sparkleIntensity),
+            },
+            snowfall: {
+                enabled: payload.snowfall?.enabled !== undefined ? Boolean(payload.snowfall.enabled) : current.snowfall.enabled,
+                intensity: ["low", "medium", "high"].includes(payload.snowfall?.intensity)
+                    ? payload.snowfall.intensity
+                    : current.snowfall.intensity,
+                flakeSize: clampNum(payload.snowfall?.flakeSize, 0.5, 2.5, current.snowfall.flakeSize),
+                fallingSpeed: clampNum(payload.snowfall?.fallingSpeed, 0.4, 2.5, current.snowfall.fallingSpeed),
+                windIntensity: clampNum(payload.snowfall?.windIntensity, 0, 2.5, current.snowfall.windIntensity),
+                footerAccumulation: payload.snowfall?.footerAccumulation !== undefined ? Boolean(payload.snowfall.footerAccumulation) : current.snowfall.footerAccumulation,
+                containerAccumulation: payload.snowfall?.containerAccumulation !== undefined ? Boolean(payload.snowfall.containerAccumulation) : current.snowfall.containerAccumulation,
+                maxAccumulationHeight: clampNum(payload.snowfall?.maxAccumulationHeight, 10, 45, current.snowfall.maxAccumulationHeight),
+                meltingSpeed: clampNum(payload.snowfall?.meltingSpeed, 0.2, 3, current.snowfall.meltingSpeed),
+            },
+            cursorSnowball: {
+                enabled: payload.cursorSnowball?.enabled !== undefined ? Boolean(payload.cursorSnowball.enabled) : current.cursorSnowball.enabled,
+                size: clampNum(payload.cursorSnowball?.size, 8, 28, current.cursorSnowball.size),
+                particleCount: clampNum(payload.cursorSnowball?.particleCount, 6, 20, current.cursorSnowball.particleCount),
+                durationMs: clampNum(payload.cursorSnowball?.durationMs, 350, 1000, current.cursorSnowball.durationMs),
+                mobileTouch: payload.cursorSnowball?.mobileTouch !== undefined ? Boolean(payload.cursorSnowball.mobileTouch) : current.cursorSnowball.mobileTouch,
+            },
+        };
+        if (updated.santa.maxDelaySec < updated.santa.minDelaySec) {
+            updated.santa.maxDelaySec = updated.santa.minDelaySec;
+        }
+        await writeSetting(KEYS.festivalCelebration, updated);
         return updated;
     },
 

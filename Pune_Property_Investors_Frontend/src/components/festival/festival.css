@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Festival Celebration System — Decorative Layers & Container Snow Caps
+   All overlay layers are strictly pointer-events: none and non-layout-shifting.
+   ========================================================================== */
+
+.ppi-festival-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.ppi-festival-layer--snow {
+    z-index: 950;
+}
+
+.ppi-festival-layer--santa {
+    z-index: 960;
+}
+
+.ppi-festival-layer--gifts {
+    z-index: 965;
+}
+
+.ppi-festival-layer--cursor {
+    z-index: 980;
+}
+
+.ppi-santa-carrier {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    will-change: transform;
+    transform-origin: center center;
+}
+
+.ppi-santa-sprite {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.22));
+}
+
+/* Footer snow canvas sits inside the footer without adding layout height */
+.ppi-footer-snow-canvas {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 44px;
+    pointer-events: none;
+    z-index: 6;
+    display: block;
+}
+
+/* Container Top-Edge Snow Accumulation (3–8px irregular cap, zero layout shift) */
+.ppi-snow-cap {
+    position: relative;
+}
+
+.ppi-snow-cap::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: 0;
+    right: 0;
+    height: var(--ppi-snow-height, 6px);
+    pointer-events: none;
+    z-index: 12;
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+    opacity: var(--ppi-snow-opacity, 0);
+    transition: opacity 1.8s ease;
+    background:
+        radial-gradient(14px 5px at 8% 100%, rgba(255, 255, 255, 0.96) 55%, transparent 62%),
+        radial-gradient(20px 6px at 26% 100%, rgba(248, 250, 252, 0.95) 55%, transparent 62%),
+        radial-gradient(16px 5px at 48% 100%, rgba(255, 255, 255, 0.97) 55%, transparent 62%),
+        radial-gradient(22px 6px at 72% 100%, rgba(241, 245, 249, 0.94) 55%, transparent 62%),
+        radial-gradient(15px 5px at 92% 100%, rgba(255, 255, 255, 0.96) 55%, transparent 62%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.88) 70%, rgba(226, 232, 240, 0) 100%);
+    filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.14));
+}
+
+.ppi-snow-cap--settled::before {
+    opacity: var(--ppi-snow-opacity, 0.92);
+}
+
+@media (max-width: 768px) {
+    .ppi-snow-cap::before {
+        height: min(var(--ppi-snow-height, 5px), 5px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ppi-festival-layer,
+    .ppi-footer-snow-canvas,
+    .ppi-snow-cap::before {
+        display: none !important;
+    }
+}

@@ -136,6 +136,24 @@ export const updatePageBackgrounds = async (req, res, next) => {
     }
 };
 
+export const getFestivalCelebration = async (req, res, next) => {
+    try {
+        const data = await ContentModel.getFestivalCelebration();
+        return renderSuccess(res, data, "Festival celebration settings retrieved successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const updateFestivalCelebration = async (req, res, next) => {
+    try {
+        const data = await ContentModel.updateFestivalCelebration(req.body);
+        return renderSuccess(res, data, "Festival celebration settings updated successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const getPublicContent = async (req, res, next) => {
     try {
         const data = await ContentModel.getPublicContent(req.query.scope);
