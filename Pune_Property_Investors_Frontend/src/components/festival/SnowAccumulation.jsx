@@ -23,15 +23,15 @@ export default function SnowAccumulation({ config, pathname }) {
 
         const applied = new Set();
         let intersectionObs = null;
-        let scanTimer1 = null;
-        let scanTimer2 = null;
+        let mutationObs = null;
+        let scanTimer = null;
 
         const decorate = (el) => {
             if (!el || applied.has(el) || EXCLUDED_TAGS.has(el.tagName)) return;
             if (el.closest(".admin-shell, .seo-shell")) return;
 
             applied.add(el);
-            const h = 3.5 + Math.random() * 4;
+            const h = 3.5 + Math.random() * 4; // 3.5px to 7.5px
             el.classList.add("ppi-snow-cap");
             el.style.setProperty("--ppi-snow-height", `${h.toFixed(1)}px`);
             el.style.setProperty("--ppi-snow-opacity", "0.92");
@@ -44,7 +44,8 @@ export default function SnowAccumulation({ config, pathname }) {
         };
 
         const scan = () => {
-            document.querySelectorAll(TARGET_SELECTORS).forEach((node) => decorate(node));
+            const nodes = document.querySelectorAll(TARGET_SELECTORS);
+            nodes.forEach((node) => decorate(node));
         };
 
         if (typeof IntersectionObserver !== "undefined") {
@@ -61,14 +62,19 @@ export default function SnowAccumulation({ config, pathname }) {
             );
         }
 
-        // Scan after initial render and once more after async cards load (no continuous MutationObserver)
-        scanTimer1 = setTimeout(scan, 400);
-        scanTimer2 = setTimeout(scan, 1600);
+        // Delay slightly so critical rendering is unaffected
+        scanTimer = setTimeout(scan, 350);
+
+        mutationObs = new MutationObserver(() => {
+            if (scanTimer) clearTimeout(scanTimer);
+            scanTimer = setTimeout(scan, 250);
+        });
+        mutationObs.observe(document.body, { childList: true, subtree: true });
 
         return () => {
-            if (scanTimer1) clearTimeout(scanTimer1);
-            if (scanTimer2) clearTimeout(scanTimer2);
+            if (scanTimer) clearTimeout(scanTimer);
             if (intersectionObs) intersectionObs.disconnect();
+            if (mutationObs) mutationObs.disconnect();
             applied.forEach((el) => {
                 el.classList.remove("ppi-snow-cap", "ppi-snow-cap--settled");
                 el.style.removeProperty("--ppi-snow-height");

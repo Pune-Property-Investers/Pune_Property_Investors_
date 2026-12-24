@@ -264,6 +264,9 @@ export default function SantaFlyover({
 
         document.addEventListener("visibilitychange", handleVisibility);
         window.addEventListener("resize", handleResize, { passive: true });
+        if (carrierRef.current) {
+            carrierRef.current.style.opacity = "0";
+        }
         scheduleNextFlight(true);
 
         return () => {
@@ -306,7 +309,6 @@ export default function SantaFlyover({
                 style={{
                     position: contained ? "absolute" : "fixed",
                     width: `${santaWidth}px`,
-                    opacity: 0,
                 }}
             >
                 <img
@@ -316,10 +318,7 @@ export default function SantaFlyover({
                     draggable={false}
                     decoding="async"
                     onError={() => {
-                        const fallback = resolveFestivalAssetUrl(
-                            santaConfig?.fallbackUrl,
-                            "/images/festival/Christmas.gif"
-                        );
+                        const fallback = resolveFestivalAssetUrl("/images/festival/Christmas.gif");
                         if (fallback && assetSrc !== fallback) {
                             setAssetSrc(fallback);
                         }

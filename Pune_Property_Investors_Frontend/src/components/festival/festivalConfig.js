@@ -3,7 +3,7 @@ const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com
 
 export function resolveFestivalAssetUrl(rawUrl, fallback = "") {
     const val = String(rawUrl || "").trim();
-    if (!val) {
+    if (!val || val.includes("santa_clean.webp") || val.includes("santa_clean.gif")) {
         return fallback ? resolveFestivalAssetUrl(fallback, "") : "";
     }
     if (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:")) {

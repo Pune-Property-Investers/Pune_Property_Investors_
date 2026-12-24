@@ -104,6 +104,8 @@
 
 /* Eyebrow Tagline - High Contrast Luxury Gold Pill Badge */
 .hero-oyo-eyebrow {
+    position: relative;
+    overflow: visible;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -132,6 +134,17 @@
     font-weight: 700;
     letter-spacing: 1.9px;
     white-space: nowrap;
+}
+
+.hero-oyo-eyebrow__santa {
+    position: absolute;
+    left: 10px;
+    bottom: calc(100% - 7px);
+    width: 38px;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
 }
 
 @keyframes heroStarGlow {
@@ -888,6 +901,12 @@
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    }
+
+    .hero-oyo-eyebrow__santa {
+        width: 30px;
+        left: 8px;
+        bottom: calc(100% - 5px);
     }
 
     /* Main Headline */
