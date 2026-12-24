@@ -880,7 +880,7 @@ export default function Career() {
                                     className="helpline-btn helpline-btn--email"
                                 >
                                     <Mail size={16} />
-                                    <span>Email CV: {CAREERS_EMAIL}</span>
+                                    <span>{CAREERS_EMAIL}</span>
                                 </a>
                                 <a
                                     href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
