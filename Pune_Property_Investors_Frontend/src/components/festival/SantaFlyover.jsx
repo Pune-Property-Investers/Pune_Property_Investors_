@@ -82,12 +82,12 @@ export default function SantaFlyover({
     const containerRef = useRef(null);
     const carrierRef = useRef(null);
     const [assetSrc, setAssetSrc] = useState(() =>
-        resolveFestivalAssetUrl(santaConfig?.assetUrl, "/images/festival/santa_clean.webp")
+        resolveFestivalAssetUrl(santaConfig?.assetUrl, "/images/festival/Christmas.gif")
     );
     const [santaWidth, setSantaWidth] = useState(220);
 
     useEffect(() => {
-        setAssetSrc(resolveFestivalAssetUrl(santaConfig?.assetUrl, "/images/festival/santa_clean.webp"));
+        setAssetSrc(resolveFestivalAssetUrl(santaConfig?.assetUrl, "/images/festival/Christmas.gif"));
     }, [santaConfig?.assetUrl]);
 
     useEffect(() => {
@@ -318,7 +318,7 @@ export default function SantaFlyover({
                     onError={() => {
                         const fallback = resolveFestivalAssetUrl(
                             santaConfig?.fallbackUrl,
-                            "/images/festival/santa_clean.gif"
+                            "/images/festival/Christmas.gif"
                         );
                         if (fallback && assetSrc !== fallback) {
                             setAssetSrc(fallback);

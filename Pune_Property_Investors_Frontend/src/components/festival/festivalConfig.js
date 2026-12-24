@@ -3,7 +3,9 @@ const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com
 
 export function resolveFestivalAssetUrl(rawUrl, fallback = "") {
     const val = String(rawUrl || "").trim();
-    if (!val) return fallback;
+    if (!val || val.includes("santa_clean.webp") || val.includes("santa_clean.gif")) {
+        return fallback ? resolveFestivalAssetUrl(fallback, "") : "";
+    }
     if (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("data:")) {
         return val;
     }
@@ -37,8 +39,8 @@ export const DEFAULT_FESTIVAL_CONFIG = {
     mobileAnimations: true,
     santa: {
         enabled: true,
-        assetUrl: "/images/festival/santa_clean.webp",
-        fallbackUrl: "/images/festival/santa_clean.gif",
+        assetUrl: "/images/festival/Christmas.gif",
+        fallbackUrl: "/images/festival/Christmas.gif",
         desktopWidth: 220,
         tabletWidth: 175,
         mobileWidth: 130,

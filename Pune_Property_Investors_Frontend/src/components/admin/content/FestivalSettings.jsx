@@ -301,7 +301,7 @@ export default function FestivalSettings() {
                                 label="Santa Animated WebP / GIF Asset"
                                 value={config.santa.assetUrl || ""}
                                 onChange={(url) => updateSection("santa", "assetUrl", url)}
-                                helperText="Default: /images/festival/santa_clean.webp (transparent animated WebP)."
+                                helperText="Default: /images/festival/Christmas.gif (animated GIF)."
                             />
                         </div>
 

@@ -31,8 +31,8 @@ const DEFAULT_FESTIVAL_CELEBRATION = {
     mobileAnimations: true,
     santa: {
         enabled: true,
-        assetUrl: "/images/festival/santa_clean.webp",
-        fallbackUrl: "/images/festival/santa_clean.gif",
+        assetUrl: "/images/festival/Christmas.gif",
+        fallbackUrl: "/images/festival/Christmas.gif",
         desktopWidth: 220,
         tabletWidth: 175,
         mobileWidth: 130,
@@ -225,8 +225,8 @@ export const ContentModel = {
             mobileAnimations: payload.mobileAnimations !== undefined ? Boolean(payload.mobileAnimations) : current.mobileAnimations,
             santa: {
                 enabled: payload.santa?.enabled !== undefined ? Boolean(payload.santa.enabled) : current.santa.enabled,
-                assetUrl: String(payload.santa?.assetUrl ?? current.santa.assetUrl ?? "/images/festival/santa_clean.webp"),
-                fallbackUrl: String(payload.santa?.fallbackUrl ?? current.santa.fallbackUrl ?? "/images/festival/santa_clean.gif"),
+                assetUrl: String(payload.santa?.assetUrl ?? current.santa.assetUrl ?? "/images/festival/Christmas.gif"),
+                fallbackUrl: String(payload.santa?.fallbackUrl ?? current.santa.fallbackUrl ?? "/images/festival/Christmas.gif"),
                 desktopWidth: clampNum(payload.santa?.desktopWidth, 120, 360, current.santa.desktopWidth),
                 tabletWidth: clampNum(payload.santa?.tabletWidth, 100, 280, current.santa.tabletWidth),
                 mobileWidth: clampNum(payload.santa?.mobileWidth, 80, 220, current.santa.mobileWidth),
