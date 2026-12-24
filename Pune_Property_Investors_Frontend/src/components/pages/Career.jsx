@@ -395,7 +395,9 @@ export default function Career() {
                     ? "Dighi"
                     : job.location?.includes("Katraj")
                         ? "Katraj"
-                        : "Kharadi"
+                        : job.location?.includes("Wakad")
+                            ? "Wakad"
+                            : "Kharadi"
         );
         setApplicantNote("");
         setApplicantResume(null);
@@ -649,10 +651,11 @@ export default function Career() {
                             <div className="career-filters-bar">
                                 <div className="career-loc-pills">
                                     {[
-                                        { id: "All", label: "All Locations" },
-                                        { id: "Kharadi", label: "📍 Kharadi (HQ)" },
-                                        { id: "Dighi", label: "📍 Dighi" },
-                                        { id: "Katraj", label: "📍 Katraj" },
+                                        { id: "All", label: "All Locations", showPin: false },
+                                        { id: "Kharadi", label: "Kharadi (HQ)", showPin: true },
+                                        { id: "Dighi", label: "Dighi", showPin: true },
+                                        { id: "Katraj", label: "Katraj", showPin: true },
+                                        { id: "Wakad", label: "Wakad", showPin: true },
                                     ].map((loc) => (
                                         <button
                                             key={loc.id}
@@ -660,8 +663,21 @@ export default function Career() {
                                             className={`career-loc-pill ${selectedLocation === loc.id ? "active" : ""
                                                 }`}
                                             onClick={() => setSelectedLocation(loc.id)}
+                                            style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
                                         >
-                                            {loc.label}
+                                            {loc.showPin && (
+                                                <svg
+                                                    width="13"
+                                                    height="13"
+                                                    viewBox="0 0 24 24"
+                                                    fill="currentColor"
+                                                    aria-hidden="true"
+                                                    style={{ flexShrink: 0 }}
+                                                >
+                                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+                                                </svg>
+                                            )}
+                                            <span>{loc.label}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -1151,6 +1167,7 @@ export default function Career() {
                                         <option value="Kharadi">Kharadi Headquarters</option>
                                         <option value="Dighi">Dighi Branch</option>
                                         <option value="Katraj">Katraj Branch</option>
+                                        <option value="Wakad">Wakad Branch</option>
                                     </select>
                                 </div>
 
