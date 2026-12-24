@@ -26,8 +26,11 @@ export default function SnowAccumulation({ config, pathname }) {
         let mutationObs = null;
         let scanTimer = null;
 
+        const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+        const maxCaps = isMobile ? 8 : 30;
+
         const decorate = (el) => {
-            if (!el || applied.has(el) || EXCLUDED_TAGS.has(el.tagName)) return;
+            if (!el || applied.has(el) || applied.size >= maxCaps || EXCLUDED_TAGS.has(el.tagName)) return;
             if (el.closest(".admin-shell, .seo-shell")) return;
 
             applied.add(el);

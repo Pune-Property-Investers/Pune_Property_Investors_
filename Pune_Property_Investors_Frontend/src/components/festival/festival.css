@@ -31,7 +31,6 @@
     top: 0;
     left: 0;
     pointer-events: none;
-    will-change: transform;
     transform-origin: center center;
 }
 
@@ -77,15 +76,8 @@
     border-top-left-radius: inherit;
     border-top-right-radius: inherit;
     opacity: var(--ppi-snow-opacity, 0);
-    transition: opacity 1.8s ease;
-    background:
-        radial-gradient(14px 5px at 8% 100%, rgba(255, 255, 255, 0.96) 55%, transparent 62%),
-        radial-gradient(20px 6px at 26% 100%, rgba(248, 250, 252, 0.95) 55%, transparent 62%),
-        radial-gradient(16px 5px at 48% 100%, rgba(255, 255, 255, 0.97) 55%, transparent 62%),
-        radial-gradient(22px 6px at 72% 100%, rgba(241, 245, 249, 0.94) 55%, transparent 62%),
-        radial-gradient(15px 5px at 92% 100%, rgba(255, 255, 255, 0.96) 55%, transparent 62%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.88) 70%, rgba(226, 232, 240, 0) 100%);
-    filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.14));
+    transition: opacity 1.4s ease;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.78) 65%, rgba(226, 232, 240, 0) 100%);
 }
 
 .ppi-snow-cap--settled::before {

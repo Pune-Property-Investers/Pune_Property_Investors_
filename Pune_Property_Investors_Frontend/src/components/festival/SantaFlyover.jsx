@@ -127,6 +127,7 @@ export default function SantaFlyover({
             delayTimer = setTimeout(startFlight, delayMs);
         };
 
+        let loadRetries = 0;
         const startFlight = () => {
             if (isUnmounted) return;
             const carrier = carrierRef.current;
@@ -136,9 +137,13 @@ export default function SantaFlyover({
                 return;
             }
             if (imgEl && (!imgEl.complete || imgEl.naturalWidth === 0)) {
-                delayTimer = setTimeout(startFlight, 350);
+                if (loadRetries < 25) {
+                    loadRetries++;
+                    delayTimer = setTimeout(startFlight, 350);
+                }
                 return;
             }
+            loadRetries = 0;
 
             const { w, h } = getBounds();
             const currentWidth = contained
@@ -180,6 +185,7 @@ export default function SantaFlyover({
             let lastTime = startTime;
             let trailAccumulator = 0;
 
+            carrier.style.visibility = "visible";
             carrier.style.opacity = "1";
 
             const step = (now) => {
@@ -256,6 +262,7 @@ export default function SantaFlyover({
                     rafId = requestAnimationFrame(step);
                 } else {
                     carrier.style.opacity = "0";
+                    carrier.style.visibility = "hidden";
                     scheduleNextFlight(false);
                 }
             };
@@ -272,6 +279,7 @@ export default function SantaFlyover({
         window.addEventListener("resize", handleResize, { passive: true });
         if (carrierRef.current) {
             carrierRef.current.style.opacity = "0";
+            carrierRef.current.style.visibility = "hidden";
         }
         scheduleNextFlight(true);
 
