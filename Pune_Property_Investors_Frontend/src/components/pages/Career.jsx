@@ -495,9 +495,7 @@ export default function Career() {
                             </h1>
 
                             <p className="career-hero__subtitle">
-                                Join our 80+ strong advisory network expanding across Kharadi HQ,
-                                Dighi, and Katraj. We offer unmatched incentive structures,
-                                mentorship by 15+ year veterans, and fast-track leadership opportunities.
+                                Join a dynamic team that&apos;s shaping the future of real estate in Pune. Explore exciting career opportunities, learn from experienced industry professionals, and unlock your true potential in a growth-driven environment.
                             </p>
                         </div>
 
