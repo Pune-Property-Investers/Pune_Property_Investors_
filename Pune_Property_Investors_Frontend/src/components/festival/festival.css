@@ -44,7 +44,6 @@
     box-shadow: none !important;
     user-select: none;
     -webkit-user-drag: none;
-    filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.22));
 }
 
 /* Footer snow canvas sits inside the footer without adding layout height */
@@ -85,7 +84,6 @@
         radial-gradient(22px 6px at 72% 100%, rgba(241, 245, 249, 0.94) 55%, transparent 62%),
         radial-gradient(15px 5px at 92% 100%, rgba(255, 255, 255, 0.96) 55%, transparent 62%),
         linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 249, 0.88) 70%, rgba(226, 232, 240, 0) 100%);
-    filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.14));
 }
 
 .ppi-snow-cap--settled::before {
