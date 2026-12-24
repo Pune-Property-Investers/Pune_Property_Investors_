@@ -2,12 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import SnowfallCanvas from "./SnowfallCanvas";
-import GiftParticleSystem from "./GiftParticleSystem";
+import FestivalOverlayCanvas from "./FestivalOverlayCanvas";
 import SantaFlyover from "./SantaFlyover";
 import FooterSnowLayer from "./FooterSnowLayer";
 import SnowAccumulation from "./SnowAccumulation";
-import CursorSnowballEffect from "./CursorSnowballEffect";
 import { shouldRenderFestivalOnRoute } from "./festivalConfig";
 import "./festival.css";
 
@@ -51,8 +49,13 @@ export default function FestivalAnimationController({
 
     return (
         <>
-            <SnowfallCanvas config={config.snowfall} contained={contained} />
-            <GiftParticleSystem ref={giftSystemRef} config={config.gifts} contained={contained} />
+            <FestivalOverlayCanvas
+                ref={giftSystemRef}
+                snowfallConfig={config.snowfall}
+                giftConfig={config.gifts}
+                cursorConfig={config.cursorSnowball}
+                contained={contained}
+            />
             <SantaFlyover
                 santaConfig={config.santa}
                 giftConfig={config.gifts}
@@ -62,7 +65,6 @@ export default function FestivalAnimationController({
             />
             {!contained && <FooterSnowLayer config={config.snowfall} pathname={pathname} />}
             {!contained && <SnowAccumulation config={config.snowfall} pathname={pathname} />}
-            <CursorSnowballEffect config={config.cursorSnowball} contained={contained} />
         </>
     );
 }
