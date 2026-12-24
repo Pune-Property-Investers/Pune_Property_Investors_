@@ -560,11 +560,11 @@ export default function Career() {
                                     </li>
                                     <li>
                                         <CheckCircle2 size={18} className="check-icon" />
-                                        <span><strong>Meritocracy &amp; Equality:</strong> 100% transparent promotion criteria with fast-track growth into Team Lead and Branch Manager roles.</span>
+                                        <span><strong>Meritocracy &amp; Equality:</strong> 100% transparent promotion criteria with fast-track growth into Team Lead, Team Manager, and Branch Manager roles.</span>
                                     </li>
                                     <li>
                                         <CheckCircle2 size={18} className="check-icon" />
-                                        <span><strong>Supportive Work Environment:</strong> State-of-the-art office infrastructure, CRM software, verified buyer leads, and on-site cafeteria.</span>
+                                        <span><strong>Supportive Work Environment:</strong> State-of-the-art office infrastructure, CRM software, and verified buyer leads.</span>
                                     </li>
                                 </ul>
                             </div>
