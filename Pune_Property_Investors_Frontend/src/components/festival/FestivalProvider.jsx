@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { Component, createContext, useContext, useEffect, useMemo, useState } from "react";
 import { contentService } from "../../services/content.service";
 import { isBackendConfigured } from "../../services/api";
 import FestivalAnimationController from "./FestivalAnimationController";
@@ -14,6 +14,23 @@ const FestivalContext = createContext({
     config: DEFAULT_FESTIVAL_CONFIG,
     isActive: false,
 });
+
+class FestivalErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false };
+    }
+    static getDerivedStateFromError() {
+        return { hasError: true };
+    }
+    componentDidCatch() {
+        // Never allow decorative festival effects to crash the host page
+    }
+    render() {
+        if (this.state.hasError) return null;
+        return this.props.children;
+    }
+}
 
 export function useFestival() {
     return useContext(FestivalContext);
@@ -109,11 +126,13 @@ export default function FestivalProvider({ children }) {
     return (
         <FestivalContext.Provider value={contextValue}>
             {children}
-            <FestivalAnimationController
-                config={config}
-                isActive={isActive}
-                immediatePreview={previewForced || Boolean(config.forceActive)}
-            />
+            <FestivalErrorBoundary>
+                <FestivalAnimationController
+                    config={config}
+                    isActive={isActive}
+                    immediatePreview={previewForced || Boolean(config.forceActive)}
+                />
+            </FestivalErrorBoundary>
         </FestivalContext.Provider>
     );
 }

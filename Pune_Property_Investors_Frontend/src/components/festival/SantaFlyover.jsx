@@ -196,7 +196,12 @@ export default function SantaFlyover({
                     rafId = requestAnimationFrame(step);
                     return;
                 }
-                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                const rawElapsed = now - lastTime;
+                if (rawElapsed < 30) {
+                    rafId = requestAnimationFrame(step);
+                    return;
+                }
+                const dt = Math.min(rawElapsed / 1000, 0.05);
                 lastTime = now;
 
                 const t = Math.min(1, (now - startTime) / durationMs);

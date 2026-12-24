@@ -123,8 +123,7 @@ const FestivalOverlayCanvas = forwardRef(function FestivalOverlayCanvas(
             const parent = contained ? canvas.parentElement : null;
             width = parent ? parent.clientWidth : window.innerWidth;
             height = parent ? parent.clientHeight : window.innerHeight;
-            const isMobile = width < 768;
-            dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+            dpr = 1;
             canvas.width = Math.max(1, Math.floor(width * dpr));
             canvas.height = Math.max(1, Math.floor(height * dpr));
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -246,7 +245,7 @@ const FestivalOverlayCanvas = forwardRef(function FestivalOverlayCanvas(
             }
 
             const elapsedMs = now - lastTime;
-            if (elapsedMs < 22) return;
+            if (elapsedMs < 32) return;
             const dt = Math.min(elapsedMs / 1000, 0.05);
             lastTime = now;
             const tSec = now * 0.001;
