@@ -280,6 +280,8 @@ export default function Career() {
 
     // Filters
     const [customHeroBg, setCustomHeroBg] = useState("");
+    const [cultureSubImages, setCultureSubImages] = useState([]);
+    const [cultureSlideIdx, setCultureSlideIdx] = useState(0);
 
     useEffect(() => {
         contentService
@@ -287,9 +289,28 @@ export default function Career() {
             .then((res) => {
                 const data = res?.data || res;
                 if (data?.career) setCustomHeroBg(resolveAssetUrl(data.career));
+                if (Array.isArray(data?.careerSubImages) && data.careerSubImages.length > 0) {
+                    setCultureSubImages(
+                        data.careerSubImages.map((u) => resolveAssetUrl(u)).filter(Boolean)
+                    );
+                }
             })
             .catch(() => {});
     }, []);
+
+    const activeCultureImages = useMemo(() => {
+        return cultureSubImages.length > 0
+            ? cultureSubImages
+            : [getAssetPath("/images/ppi-team-office.webp")];
+    }, [cultureSubImages]);
+
+    useEffect(() => {
+        if (activeCultureImages.length <= 1) return;
+        const timer = setInterval(() => {
+            setCultureSlideIdx((prev) => (prev + 1) % activeCultureImages.length);
+        }, 3500);
+        return () => clearInterval(timer);
+    }, [activeCultureImages.length]);
 
     const [selectedDepartment, setSelectedDepartment] = useState("All");
     const [selectedLocation, setSelectedLocation] = useState("All");
@@ -503,21 +524,24 @@ export default function Career() {
                     <section className="career-culture-block">
                         <div className="career-culture__grid">
                             <div className="career-culture__media">
-                                <div className="career-culture-img-wrap">
-                                    <Image
-                                        src={getAssetPath("/images/ppi-team-office.webp")}
-                                        alt="PPI Corporate Culture at Kharadi Office"
-                                        width={600}
-                                        height={450}
-                                        className="career-culture-img"
-                                    />
-                                    <div className="career-culture-pill">
-                                        <Building2 size={18} className="pill-gold" />
-                                        <div>
-                                            <strong>Gera Imperium Alpha, Kharadi</strong>
-                                            <span>Corporate Headquarters &amp; Training Academy</span>
-                                        </div>
-                                    </div>
+                                <div className="career-culture-img-wrap" style={{ aspectRatio: "4 / 3" }}>
+                                    {activeCultureImages.map((imgSrc, idx) => (
+                                        <img
+                                            key={`${imgSrc}-${idx}`}
+                                            src={imgSrc}
+                                            alt={`PPI Corporate Culture ${idx + 1}`}
+                                            className="career-culture-img"
+                                            style={{
+                                                position: idx === 0 ? "relative" : "absolute",
+                                                inset: 0,
+                                                width: "100%",
+                                                height: "100%",
+                                                objectFit: "cover",
+                                                opacity: idx === (cultureSlideIdx % activeCultureImages.length) ? 1 : 0,
+                                                transition: "opacity 0.7s ease-in-out",
+                                            }}
+                                        />
+                                    ))}
                                 </div>
                             </div>
 

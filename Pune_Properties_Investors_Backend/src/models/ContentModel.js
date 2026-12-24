@@ -118,7 +118,12 @@ export const ContentModel = {
     },
 
     async getPageBackgrounds() {
-        return readSetting(KEYS.pageBackgrounds, { career: "", insights: "", about: "" });
+        return readSetting(KEYS.pageBackgrounds, {
+            career: "",
+            insights: "",
+            about: "",
+            careerSubImages: [],
+        });
     },
 
     async updatePageBackgrounds(payload) {
@@ -127,6 +132,9 @@ export const ContentModel = {
             career: payload?.career !== undefined ? String(payload.career || "") : (current.career || ""),
             insights: payload?.insights !== undefined ? String(payload.insights || "") : (current.insights || ""),
             about: payload?.about !== undefined ? String(payload.about || "") : (current.about || ""),
+            careerSubImages: Array.isArray(payload?.careerSubImages)
+                ? payload.careerSubImages.map((u) => String(u || "").trim()).filter(Boolean)
+                : (Array.isArray(current.careerSubImages) ? current.careerSubImages : []),
         };
         await writeSetting(KEYS.pageBackgrounds, updated);
         return updated;

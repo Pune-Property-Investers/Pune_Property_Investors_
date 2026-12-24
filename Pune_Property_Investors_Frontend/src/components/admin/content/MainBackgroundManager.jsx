@@ -62,7 +62,12 @@ const DEFAULT_INSIGHTS_SLIDES = [
 export default function MainBackgroundManager() {
     const { showToast } = useToast();
     const [activeKey, setActiveKey] = useState("about");
-    const [backgrounds, setBackgrounds] = useState({ career: "", insights: "", about: "" });
+    const [backgrounds, setBackgrounds] = useState({
+        career: "",
+        insights: "",
+        about: "",
+        careerSubImages: [],
+    });
     const [insightsSlides, setInsightsSlides] = useState([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -81,6 +86,7 @@ export default function MainBackgroundManager() {
                             career: data.career || "",
                             insights: data.insights || "",
                             about: data.about || "",
+                            careerSubImages: Array.isArray(data.careerSubImages) ? data.careerSubImages : [],
                         });
                     }
                 }
@@ -114,6 +120,7 @@ export default function MainBackgroundManager() {
                         career: data.career || "",
                         insights: data.insights || "",
                         about: data.about || "",
+                        careerSubImages: Array.isArray(data.careerSubImages) ? data.careerSubImages : [],
                     });
                 }
                 showToast("Main background image updated", "success");
@@ -147,6 +154,27 @@ export default function MainBackgroundManager() {
 
     const removeSlide = (idx) => {
         setInsightsSlides((prev) => prev.filter((_, i) => i !== idx));
+    };
+
+    const addCareerSubImage = () => {
+        setBackgrounds((prev) => ({
+            ...prev,
+            careerSubImages: [...(prev.careerSubImages || []), ""],
+        }));
+    };
+
+    const updateCareerSubImage = (idx, url) => {
+        setBackgrounds((prev) => ({
+            ...prev,
+            careerSubImages: (prev.careerSubImages || []).map((item, i) => (i === idx ? url : item)),
+        }));
+    };
+
+    const removeCareerSubImage = (idx) => {
+        setBackgrounds((prev) => ({
+            ...prev,
+            careerSubImages: (prev.careerSubImages || []).filter((_, i) => i !== idx),
+        }));
     };
 
     const currentOpt = PAGE_OPTIONS.find((p) => p.key === activeKey) || PAGE_OPTIONS[0];
@@ -303,6 +331,65 @@ export default function MainBackgroundManager() {
                                 alt={`${currentOpt.label} preview`}
                                 style={{ width: "100%", maxHeight: 280, objectFit: "cover", borderRadius: 10, border: "1px solid #e2e8f0" }}
                             />
+                        </div>
+                    )}
+
+                    {activeKey === "career" && (
+                        <div style={{ marginTop: 24, paddingTop: 20, borderTop: "1px solid #e2e8f0" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+                                <div>
+                                    <h4 className="admin-card__title" style={{ margin: 0 }}>
+                                        Sub Images (Culture Slideshow) ({(backgrounds.careerSubImages || []).length})
+                                    </h4>
+                                    <p style={{ fontSize: 13, color: "var(--admin-muted)", margin: "4px 0 0" }}>
+                                        Images shown in the Career page &ldquo;Life at PPI&rdquo; photo slideshow container.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline"
+                                    onClick={addCareerSubImage}
+                                >
+                                    <Plus size={15} /> Add More Image
+                                </button>
+                            </div>
+
+                            {(backgrounds.careerSubImages || []).length === 0 ? (
+                                <p style={{ fontSize: 13, color: "var(--admin-muted)", margin: "8px 0" }}>
+                                    No sub images added yet. Click &ldquo;Add More Image&rdquo; to add slideshow photos.
+                                </p>
+                            ) : (
+                                <div style={{ display: "grid", gap: 14 }}>
+                                    {(backgrounds.careerSubImages || []).map((imgUrl, idx) => (
+                                        <div
+                                            key={idx}
+                                            style={{
+                                                padding: 14,
+                                                borderRadius: 10,
+                                                border: "1px solid #e2e8f0",
+                                                background: "#f8fafc",
+                                            }}
+                                        >
+                                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                                                <span style={{ fontSize: 13, fontWeight: 600 }}>Sub Image {idx + 1}</span>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--danger admin-btn--sm"
+                                                    onClick={() => removeCareerSubImage(idx)}
+                                                >
+                                                    <Trash2 size={13} /> Remove
+                                                </button>
+                                            </div>
+                                            <ImageUploader
+                                                label={`Slide Image ${idx + 1}`}
+                                                value={imgUrl || ""}
+                                                onChange={(url) => updateCareerSubImage(idx, url)}
+                                                helperText="Recommended landscape image (1200x900px)."
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     )}
 
