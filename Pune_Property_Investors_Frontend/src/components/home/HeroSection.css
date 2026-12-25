@@ -138,9 +138,9 @@
 
 .hero-oyo-eyebrow__santa {
     position: absolute;
-    left: 2px;
-    bottom: calc(100% - 14px);
-    width: 84px;
+    left: -2px;
+    bottom: calc(100% - 18px);
+    width: 112px;
     height: auto;
     pointer-events: none;
     user-select: none;
@@ -904,9 +904,9 @@
     }
 
     .hero-oyo-eyebrow__santa {
-        width: 62px;
-        left: 2px;
-        bottom: calc(100% - 11px);
+        width: 80px;
+        left: 0px;
+        bottom: calc(100% - 14px);
     }
 
     /* Main Headline */
