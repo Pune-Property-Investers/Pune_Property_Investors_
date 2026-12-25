@@ -12,9 +12,9 @@ import LivePagePreview from "../preview/LivePagePreview";
 
 const EMPTY_TESTIMONIAL = {
     name: "",
-    designation: "Homebuyer",
-    location: "Pune",
-    rating: 5,
+    designation: "",
+    location: "",
+    rating: 0,
     photo: "",
     text: "",
     visible: true,
@@ -231,7 +231,7 @@ export default function TestimonialsManager() {
                     <div>
                         <div style={{ fontWeight: 600 }}>{row.name}</div>
                         <div style={{ fontSize: 12, color: "#64748b" }}>
-                            {row.designation || row.role || "Homebuyer"} • {row.location || "Pune"}
+                            {row.designation ?? row.role ?? ""} • {row.location ?? ""}
                         </div>
                     </div>
                 </div>
@@ -242,7 +242,7 @@ export default function TestimonialsManager() {
             label: "Rating",
             render: (row) => (
                 <span style={{ color: "#d97706", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                    <Star size={14} fill="currentColor" /> {row.rating || 5} / 5
+                    <Star size={14} fill="currentColor" /> {row.rating ?? "—"} / 5
                 </span>
             ),
         },

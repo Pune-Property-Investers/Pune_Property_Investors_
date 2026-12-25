@@ -85,6 +85,25 @@
     text-align: center;
 }
 
+.home-contact-showcase-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 1060px;
+    margin: 56px auto 0;
+}
+
+.home-contact-santa-peeking {
+    position: absolute;
+    top: -68px;
+    right: 18px;
+    width: 128px;
+    height: auto;
+    z-index: 10;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
+}
+
 /* Outer Showcase Frame with 100% visible luxury villa background (Reduced length & proportionate) */
 .editorial-showcase-frame {
     position: relative;

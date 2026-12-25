@@ -168,6 +168,37 @@
    SLIDESHOW VIEWPORT & SMOOTH SLIDING TRACK
    -------------------------------------------------------------------------- */
 
+.new-launch-slideshow-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 1140px;
+    margin: 46px auto 0;
+}
+
+.new-launch-santa-gift {
+    position: absolute;
+    top: -66px;
+    right: 20px;
+    width: 132px;
+    height: auto;
+    z-index: 12;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
+}
+
+@media (max-width: 768px) {
+    .new-launch-slideshow-wrapper {
+        margin-top: 32px;
+    }
+
+    .new-launch-santa-gift {
+        top: -46px;
+        right: 12px;
+        width: 88px;
+    }
+}
+
 .new-launch-slideshow-viewport {
     width: 100%;
     max-width: 1140px;

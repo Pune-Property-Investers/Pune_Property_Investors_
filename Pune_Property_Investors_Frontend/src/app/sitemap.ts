@@ -28,8 +28,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: route === "" ? 1.0 : route === "/buy" ? 0.9 : 0.7,
     }));
 
-    const properties = await fetchAllPropertiesFromApi();
-    const propertyRoutes = properties.map((item) => ({
+    let properties: Awaited<ReturnType<typeof fetchAllPropertiesFromApi>> = [];
+    try {
+        properties = await fetchAllPropertiesFromApi();
+    } catch {
+        properties = [];
+    }
+    const propertyRoutes = (Array.isArray(properties) ? properties : []).map((item) => ({
         url: `${baseUrl}/properties/${item.slug || item.id}`,
         lastModified: new Date(),
         changeFrequency: "weekly" as const,

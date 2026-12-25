@@ -1,4 +1,5 @@
 "use client";
+import { usePublicData } from "../../hooks/usePublicData";
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
@@ -20,7 +21,9 @@ import { resolvePropertyDetailsHref } from "../../lib/propertyUtils";
 import { responsiveMedia } from "../../lib/responsiveMedia";
 import "./NewLaunchProjects.css";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const SANTA_GIFT_IMAGE = `${BASE_PATH}/images/santa-gift.png`;
 
 function normalizeNewLaunchUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -61,13 +64,11 @@ export function NewLaunchProjectCard({
             ? project.images
             : (Array.isArray(project.gallery) && project.gallery.length > 0
                 ? project.gallery
-                : [project.image || "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"]);
+                : [project.image]);
     const projectImages = rawList
         .map((u) => normalizeNewLaunchUrl(u))
         .filter(Boolean);
-    const safeImages = projectImages.length > 0
-        ? projectImages
-        : ["https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85"];
+    const safeImages = projectImages;
     const candidateLogo = project.developerLogo || developerLogo || project.logo || "";
     const isImageLogo =
         typeof candidateLogo === "string" &&
@@ -85,7 +86,7 @@ export function NewLaunchProjectCard({
         <div className="new-launch-slide-wrapper">
             <article
                 className="new-launch-project-card"
-                aria-label={`${project.title || project.name} (${project.propertyType || project.type || "Residential"})`}
+                aria-label={`${project.title || project.name} (${project.propertyType || project.type || ""})`}
             >
                 {/* Full-Bleed Background Image with Crossfade */}
                 <div className="new-launch-project-card__bg">
@@ -115,7 +116,7 @@ export function NewLaunchProjectCard({
                             </span>
                         )}
                         <span className="nl-badge-type">
-                            {project.typeBadge || project.badge || "New Launch"}
+                            {project.typeBadge ?? project.badge}
                         </span>
                     </div>
 
@@ -226,177 +227,15 @@ export function NewLaunchProjectCard({
 }
 
 /* 8 Distinct New Launch Projects with full photography and specifications */
-export const newLaunchProjects = [
-    {
-        id: 901,
-        slug: "gated-villa-na-plot-hinjewadi",
-        title: "Gated Villa NA Plot with Clubhouse Access",
-        propertyType: "Plot",
-        typeBadge: "NA Plot",
-        price: "₹1.35 Cr",
-        rate: "₹5,625/sq.ft",
-        area: "2,400 sq.ft",
-        location: "Phase 3, Megapolis Circle, Hinjewadi",
-        images: [
-            "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/gated-villa-na-plot-hinjewadi",
-    },
-    {
-        id: 902,
-        slug: "mantra-magnus-riverside-residences",
-        title: "Mantra Magnus Riverside Residences",
-        propertyType: "Apartment",
-        typeBadge: "Luxury Suite",
-        price: "₹1.25 Cr",
-        rate: "₹7,200/sq.ft",
-        area: "1,712 sq.ft",
-        location: "Mundhwa-Kharadi Bridge, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/mantra-magnus-riverside-residences",
-    },
-    {
-        id: 903,
-        slug: "godrej-elements-botanical-condos",
-        title: "Godrej Elements Botanical Smart Condos",
-        propertyType: "Condo",
-        typeBadge: "Eco Luxury",
-        price: "₹1.30 Cr",
-        rate: "₹8,965/sq.ft",
-        area: "1,450 sq.ft",
-        location: "Hinjewadi Phase 1, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/godrej-elements-botanical-condos",
-    },
-    {
-        id: 904,
-        slug: "the-aurelia-high-street-mansions",
-        title: "The Aurelia High-Street Mansions",
-        propertyType: "Sky Villa",
-        typeBadge: "Sky Villa",
-        price: "₹1.85 Cr",
-        rate: "₹7,550/sq.ft",
-        area: "2,450 sq.ft",
-        location: "Baner-Balewadi High Street, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/the-aurelia-high-street-mansions",
-    },
-    {
-        id: 905,
-        slug: "vtp-hilife-smart-towers",
-        title: "VTP HiLife Smart Towers",
-        propertyType: "Apartment",
-        typeBadge: "Smart Homes",
-        price: "₹98 Lacs",
-        rate: "₹7,650/sq.ft",
-        area: "1,280 sq.ft",
-        location: "EON IT Park, Kharadi, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/vtp-hilife-smart-towers",
-    },
-    {
-        id: 906,
-        slug: "tribeca-highstreet-sky-mansions",
-        title: "Tribeca Highstreet Sky Mansions",
-        propertyType: "Penthouse",
-        typeBadge: "Penthouse",
-        price: "₹2.10 Cr",
-        rate: "₹8,930/sq.ft",
-        area: "2,350 sq.ft",
-        location: "Baner Prime, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/tribeca-highstreet-sky-mansions",
-    },
-    {
-        id: 907,
-        slug: "kumar-primus-river-residences",
-        title: "Kumar Primus River Residences",
-        propertyType: "Condo",
-        typeBadge: "River View",
-        price: "₹1.95 Cr",
-        rate: "₹9,285/sq.ft",
-        area: "2,100 sq.ft",
-        location: "Kalyani Nagar, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/kumar-primus-river-residences",
-    },
-    {
-        id: 908,
-        slug: "the-ark-voyage-skyline-suites",
-        title: "The Ark Voyage Skyline Suites",
-        propertyType: "Apartment",
-        typeBadge: "Skyline Suite",
-        price: "₹85 Lacs",
-        rate: "₹7,390/sq.ft",
-        area: "1,150 sq.ft",
-        location: "Wakad Expressway, Pune",
-        images: [
-            "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85",
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
-        ],
-        isFeatured: true,
-        link: "/properties/the-ark-voyage-skyline-suites",
-    },
-];
 
 export default function NewLaunchProjects({ previewData }) {
-    const [fetchedProjects, setFetchedProjects] = useState(null);
-    const [developers, setDevelopers] = useState([]);
-    const [allProperties, setAllProperties] = useState([]);
-    const [propertiesLoaded, setPropertiesLoaded] = useState(false);
-
-    useEffect(() => {
-        let isCancelled = false;
-        Promise.all([
-            newLaunchService.list().catch(() => null),
-            developerService.list().catch(() => []),
-            propertyService.list().catch(() => null),
-        ]).then(([data, devList, propsRes]) => {
-            if (!isCancelled) {
-                if (Array.isArray(data) && data.length > 0) {
-                    setFetchedProjects(data);
-                }
-                if (Array.isArray(devList)) {
-                    setDevelopers(devList);
-                }
-                if (propsRes) {
-                    const propList = Array.isArray(propsRes) ? propsRes : propsRes?.data;
-                    setAllProperties(Array.isArray(propList) ? propList : []);
-                    setPropertiesLoaded(true);
-                }
-            }
-        });
-        return () => {
-            isCancelled = true;
-        };
-    }, []);
-
+    const configured = previewData?.items;
+    const { data } = usePublicData(newLaunchService.list, Array.isArray(configured) ? null : "", "new-launches");
+    const developers = usePublicData(developerService.list, "", "developers").data ?? [];
+    const properties = usePublicData(propertyService.links, "", "properties");
+    const allProperties = properties.data ?? [];
+    const propertiesLoaded = Boolean(properties.data);
+    const activeProjects = configured ?? data ?? [];
     const developerLogoMap = developers.reduce((acc, d) => {
         const key = (d?.name || "").trim().toLowerCase();
         const logo = d?.logo || d?.logoUrl || d?.image || "";
@@ -404,18 +243,11 @@ export default function NewLaunchProjects({ previewData }) {
         return acc;
     }, {});
 
-    // Prioritize live MySQL database records as single source of truth!
-    const activeProjects =
-        Array.isArray(fetchedProjects) && fetchedProjects.length > 0
-            ? fetchedProjects
-            : (Array.isArray(previewData?.items) && previewData.items.length > 0
-                ? previewData.items
-                : []);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [imgIndices, setImgIndices] = useState({});
     const [comparedItems, setComparedItems] = useState({});
-    const [favoriteItems, setFavoriteItems] = useState({ 1: true });
+    const [favoriteItems, setFavoriteItems] = useState({});
     const [touchStartX, setTouchStartX] = useState(0);
     const [touchEndX, setTouchEndX] = useState(0);
 
@@ -555,14 +387,21 @@ export default function NewLaunchProjects({ previewData }) {
                 </HomeSectionHeader>
 
                 {/* DISTINCT PROJECT CONTAINER SLIDESHOW */}
-                <div
-                    className="new-launch-slideshow-viewport"
-                    onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
-                    role="region"
-                    aria-label="New launch projects slideshow"
-                >
+                <div className="new-launch-slideshow-wrapper">
+                    <img
+                        src={SANTA_GIFT_IMAGE}
+                        alt=""
+                        className="new-launch-santa-gift"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="new-launch-slideshow-viewport"
+                        onTouchStart={handleTouchStart}
+                        onTouchMove={handleTouchMove}
+                        onTouchEnd={handleTouchEnd}
+                        role="region"
+                        aria-label="New launch projects slideshow"
+                    >
                     <div
                         className="new-launch-slideshow-track"
                         style={{ transform: `translateX(-${activeIndex * 100}%)` }}
@@ -585,6 +424,7 @@ export default function NewLaunchProjects({ previewData }) {
                             );
                         })}
                     </div>
+                </div>
                 </div>
 
                 {/* External 8 Pagination Dots & Slide Counter below Container */}

@@ -1,4 +1,5 @@
 "use client";
+import { getPropertyPriceRange } from "../../../lib/propertyPrice";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -62,21 +63,22 @@ const COMMON_AMENITIES = [
 ];
 
 function normalizePlan(fp, idx) {
-    const bhkCat = fp.bhkCategory || fp.bhk || "2 BHK";
+    const bhkCat = fp.bhkCategory ?? fp.bhk ?? "";
     return {
-        id: fp.id || `plan-${idx}-${Date.now()}`,
+        ...fp,
+        id: fp.id ?? `plan-${idx}-${Date.now()}`,
         bhkCategory: bhkCat,
         bhk: bhkCat,
-        name: fp.name || fp.label || `${bhkCat} Layout`,
-        label: fp.label || fp.name || `${bhkCat} Layout`,
-        config: fp.config || `${bhkCat} Layout`,
-        carpetArea: fp.carpetArea || fp.area || "",
-        superArea: fp.superArea || "",
-        area: fp.area || fp.carpetArea || "",
-        price: fp.price || "",
-        facing: fp.facing || "East Facing (Vastu)",
-        tag: fp.tag || "",
-        image: fp.image || fp.imageUrl || "",
+        name: fp.name ?? fp.label ?? "",
+        label: fp.label ?? fp.name ?? "",
+        config: fp.config ?? "",
+        carpetArea: fp.carpetArea ?? fp.area ?? "",
+        superArea: fp.superArea ?? "",
+        area: fp.area ?? fp.carpetArea ?? "",
+        price: fp.price ?? "",
+        facing: fp.facing ?? "",
+        tag: fp.tag ?? "",
+        image: fp.image ?? fp.imageUrl ?? "",
     };
 }
 
@@ -107,7 +109,7 @@ export default function PropertyDetailsManager() {
         priceLabel: "",
         area: 0,
         areaUnit: "sq.ft.",
-        possession: "Under Construction",
+        possession: "",
         reraId: "",
         bedrooms: 2,
         bathrooms: 2,
@@ -184,38 +186,30 @@ export default function PropertyDetailsManager() {
         setEditingId(item.id);
         setActiveSectionTab(initialTab);
         setActiveBhkFilter("All");
-        const devName = item.developer || item.projectName || "";
-        const matchedDev = developers.find(
-            (d) => (d.name || "").trim().toLowerCase() === devName.trim().toLowerCase()
-        );
-        const resolvedDevLogo =
-            item.developerLogo ||
-            matchedDev?.logo ||
-            matchedDev?.logoUrl ||
-            resolveDeveloperLogoUrl("", devName) ||
-            "";
+        const devName = item.developer ?? "";
+        const resolvedDevLogo = item.developerLogo ?? "";
         setForm({
             ...item,
             title: item.title || "",
             developer: devName,
             developerLogo: resolvedDevLogo,
             developerLogoSize: Number(item.developerLogoSize) || 100,
-            projectName: item.projectName || item.developer || "",
-            propertyType: item.propertyType || "Apartment",
+            projectName: item.projectName ?? "",
+            propertyType: item.propertyType ?? "",
             configuration: item.configuration || "",
             availableFlats: item.availableFlats || "",
             locality: item.locality || "",
-            city: item.city || "Pune",
+            city: item.city ?? "",
             location: item.location || "",
-            price: Number(item.price) || 0,
+            price: item.numericPrice ?? "",
             priceLabel: item.priceLabel || "",
-            area: Number(item.area) || 0,
+            area: item.area ?? "",
             areaUnit: item.areaUnit || "sq.ft.",
-            possession: item.possession || "Under Construction",
+            possession: item.possession ?? "",
             reraId: item.reraId || "",
-            bedrooms: Number(item.bedrooms) || Number(item.bhk) || 2,
-            bathrooms: Number(item.bathrooms) || 2,
-            furnishing: item.furnishing || "Semi-Furnished",
+            bedrooms: item.bedrooms ?? "",
+            bathrooms: item.bathrooms ?? "",
+            furnishing: item.furnishing ?? "",
             landArea: item.landArea || "",
             towersCount: item.towersCount || item.towers || "",
             floorsCount: item.floorsCount || "",
@@ -257,7 +251,6 @@ export default function PropertyDetailsManager() {
         setForm((prev) => ({
             ...prev,
             developer: devName,
-            projectName: devName || prev.projectName,
             developerLogo: resolvedLogo,
         }));
     };
@@ -303,12 +296,7 @@ export default function PropertyDetailsManager() {
                 id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 bhkCategory: bhkCat,
                 bhk: bhkCat,
-                name: `${bhkCat} Royale Living`,
-                carpetArea: form.area ? String(form.area) : "950",
-                superArea: form.area ? String(Math.round(Number(form.area) * 1.25)) : "1200",
-                price: form.priceLabel || "₹85 Lakhs",
-                facing: "East Facing (Vastu)",
-                tag: "Popular",
+                name: "", carpetArea: "", superArea: "", price: "", facing: "", tag: "",
                 image: "",
             },
             form.floorPlans.length
@@ -350,16 +338,25 @@ export default function PropertyDetailsManager() {
         try {
             const payload = {
                 ...form,
-                towers: form.towersCount || form.towers || "",
+                towers: form.towersCount ?? form.towers ?? "",
                 developerLogo: form.developerLogo || "",
                 developerLogoSize: Number(form.developerLogoSize) || 100,
-                price: Number(form.price) || 0,
-                area: Number(form.area) || 0,
+                numericPrice: form.price,
+                area: form.area,
                 bedrooms: Number(form.bedrooms) || 0,
-                bathrooms: Number(form.bathrooms) || 1,
-                images: form.images.length > 0 ? form.images : form.image ? [form.image] : [],
+                bathrooms: form.bathrooms,
+                images: form.images,
                 floorPlans: form.floorPlans.map((fp, i) => normalizePlan(fp, i)),
             };
+            const original = items.find(row => String(row.id) === String(editingId));
+            if (original && form.priceLabel !== original.priceLabel && form.price === (original.numericPrice ?? "")) {
+                payload.numericPrice = getPropertyPriceRange({ priceLabel: form.priceLabel }).min ?? "";
+            }
+            if (original && form.priceLabel === original.priceLabel && form.price === (original.numericPrice ?? "")) {
+                delete payload.numericPrice;
+                delete payload.price;
+                delete payload.priceLabel;
+            }
             const updated = await propertyService.update(editingId, payload);
             setItems((prev) => prev.map((it) => (String(it.id) === String(editingId) ? updated : it)));
             showToast("Property details updated", "success");
@@ -644,7 +641,7 @@ export default function PropertyDetailsManager() {
                                 <div className="admin-field">
                                     <label className="admin-label">Carpet Area (sq.ft.)</label>
                                     <input
-                                        type="number"
+                                        type="text"
                                         className="admin-input"
                                         value={form.area}
                                         onChange={(e) => handleField("area", e.target.value)}
@@ -659,6 +656,11 @@ export default function PropertyDetailsManager() {
                                         onChange={(e) => handleField("possession", e.target.value)}
                                         placeholder="e.g. Immediate / Dec 2027"
                                     />
+                                </div>
+                                <div className="admin-field">
+                                    <label className="admin-label">Brochure URL</label>
+                                    <input className="admin-input" value={form.brochureUrl ?? ""}
+                                        onChange={e => handleField("brochureUrl", e.target.value)} />
                                 </div>
                                 <div className="admin-field">
                                     <label className="admin-label">Location</label>
@@ -1251,7 +1253,7 @@ export default function PropertyDetailsManager() {
                                     <label className="admin-label">Price Data (Popup)</label>
                                     <input
                                         className="admin-input"
-                                        value={form.popupPriceDetails || form.priceLabel || ""}
+                                        value={form.popupPriceDetails ?? ""}
                                         onChange={(e) => handleField("popupPriceDetails", e.target.value)}
                                         placeholder="e.g. ₹3.58 Cr – ₹4.50 Cr* (Launch Offers)"
                                     />
@@ -1344,10 +1346,7 @@ export default function PropertyDetailsManager() {
                                                 {
                                                     id: `tower-${Date.now()}`,
                                                     name: `Tower ${(Array.isArray(form.towersList) ? form.towersList.length : 0) + 1}`,
-                                                    config: form.configuration || "2, 3 BHK",
-                                                    floors: form.floorsCount || "",
-                                                    completion: form.possession || "",
-                                                    reraNumber: form.reraId || "",
+                                                    config: "", floors: "", completion: "", reraNumber: "",
                                                 },
                                             ])
                                         }

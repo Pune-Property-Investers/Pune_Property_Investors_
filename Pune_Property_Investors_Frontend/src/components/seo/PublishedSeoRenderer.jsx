@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { usePublicData } from "../../hooks/usePublicData";
 import Link from "next/link";
 import { fetchPublishedSeo } from "../../lib/seoResolver";
 
@@ -9,43 +11,77 @@ import { fetchPublishedSeo } from "../../lib/seoResolver";
  * and JSON-LD structured data, and syncs head metadata on client navigation.
  * Never renders draft SEO data.
  */
-export default function PublishedSeoRenderer({ urlPath, initialSeo = null }) {
-    const [seo, setSeo] = useState(initialSeo);
+export function RouteSeo() {
+    const path = usePathname()?.replace(/\/+$/, "") || "/";
+    const params = useSearchParams();
+    if (/^\/(admin|seo|property|properties\/[^/]+|insights\/.+)(\/|$)/.test(path)) return null;
+    const key = path === "/buy" ? "locality" : path === "/projects" ? "developer" : null;
+    const query = key && params.get(key) ? "?" + key + "=" + encodeURIComponent(params.get(key)) : "";
+    return <PublishedSeoRenderer urlPath={path + query} />;
+}
 
+export default function PublishedSeoRenderer({ urlPath, record = null }) {
+    const { data: seo } = usePublicData(fetchPublishedSeo, urlPath, "seo,articles,properties");
     useEffect(() => {
-        let mounted = true;
-        if (!urlPath) return undefined;
-        fetchPublishedSeo(urlPath).then((data) => {
-            if (mounted && data) {
-                setSeo(data);
-                const m = data.metadata || {};
-                if (m.metaTitle && typeof document !== "undefined") {
-                    document.title = m.metaTitle;
-                }
-                if (m.metaDescription && typeof document !== "undefined") {
-                    let metaDesc = document.querySelector('meta[name="description"]');
-                    if (!metaDesc) {
-                        metaDesc = document.createElement("meta");
-                        metaDesc.setAttribute("name", "description");
-                        document.head.appendChild(metaDesc);
-                    }
-                    metaDesc.setAttribute("content", m.metaDescription);
-                }
+        const meta = seo?.metadata ?? {};
+        const undo = [];
+        function sync(selector, tag, attrs, key, value) {
+            if (value == null) return;
+            let el = document.head.querySelector(selector);
+            const created = !el;
+            if (!el) {
+                el = document.createElement(tag);
+                for (const [attr, val] of Object.entries(attrs)) el.setAttribute(attr, val);
+                document.head.appendChild(el);
             }
-        });
+            const before = el.getAttribute(key);
+            el.setAttribute(key, value);
+            undo.push(() => {
+                if (el.getAttribute(key) !== String(value)) return;
+                if (created) el.remove();
+                else if (before === null) el.removeAttribute(key);
+                else el.setAttribute(key, before);
+            });
+        }
+        const previous = document.title;
+        const title = meta.metaTitle ?? record?.title;
+        if (title != null) document.title = title;
+        const description = meta.metaDescription ?? record?.description ?? record?.excerpt;
+        sync('meta[name="description"]', "meta", { name: "description" }, "content", description);
+        sync('link[rel="canonical"]', "link", { rel: "canonical" }, "href", meta.canonicalUrl || (record ? urlPath : null));
+        for (const [name, value] of Object.entries({
+            "og:title": meta.ogTitle ?? title, "og:description": meta.ogDescription ?? description,
+            "og:image": meta.ogImage ?? record?.image,
+        })) sync('meta[property="' + name + '"]', "meta", { property: name }, "content", value);
+        if (seo) sync('meta[name="robots"]', "meta", { name: "robots" }, "content",
+            [seo.indexability === "noindex" ? "noindex" : "index", seo.followDirective === "nofollow" ? "nofollow" : "follow"].join(", "));
         return () => {
-            mounted = false;
+            if (document.title === title) document.title = previous;
+            undo.forEach(restore => restore());
         };
-    }, [urlPath]);
+    }, [seo, record, urlPath]);
 
-    if (!seo) return null;
+    if (!seo && !record) return null;
 
-    const sections = seo.sections && typeof seo.sections === "object"
+    const sections = seo?.sections && typeof seo.sections === "object"
         ? Object.entries(seo.sections).filter(([, val]) => typeof val === "string" && val.trim().length > 0)
         : [];
-    const faqs = Array.isArray(seo.faqs) ? seo.faqs : [];
-    const links = Array.isArray(seo.internalLinks) ? seo.internalLinks : [];
-    const jsonLd = Array.isArray(seo.jsonLd) ? seo.jsonLd : [];
+    const faqs = Array.isArray(seo?.faqs) ? seo.faqs : [];
+    const links = Array.isArray(seo?.internalLinks) ? seo.internalLinks : [];
+    const jsonLd = Array.isArray(seo?.jsonLd) ? [...seo.jsonLd] : [];
+    if (record && !jsonLd.length) {
+        const article = urlPath.startsWith("/insights/");
+        const schema = {
+            "@context": "https://schema.org",
+            "@type": article ? "BlogPosting" : "RealEstateListing",
+            [article ? "headline" : "name"]: record.title,
+            description: record.description ?? record.excerpt,
+            image: record.image || undefined,
+            datePublished: article ? record.publishDate || undefined : undefined,
+            url: urlPath,
+        };
+        jsonLd.push(schema);
+    }
 
     if (sections.length === 0 && faqs.length === 0 && links.length === 0 && jsonLd.length === 0) {
         return null;
@@ -57,7 +93,7 @@ export default function PublishedSeoRenderer({ urlPath, initialSeo = null }) {
                 <script
                     key={`seo-ld-${idx}`}
                     type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaObj) }}
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaObj).replace(/</g, "\\u003c") }}
                 />
             ))}
 

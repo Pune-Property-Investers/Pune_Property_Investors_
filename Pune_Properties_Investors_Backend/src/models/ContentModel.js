@@ -1,3 +1,4 @@
+import { AdvertisementModel } from "./AdvertisementModel.js";
 import { query } from "../config/db.js";
 import { cache } from "../utils/cache.js";
 import { LocationModel } from "./LocationModel.js";
@@ -105,7 +106,10 @@ export const ContentModel = {
     },
 
     async publishHomepage(payload) {
-        const base = payload || (await readSetting(KEYS.homepageDraft, {})) || {};
+        const base = payload && Object.keys(payload).length ? payload : await readSetting(KEYS.homepageDraft);
+        if (!Array.isArray(base?.sections)) {
+            throw Object.assign(new Error("Homepage sections are required"), { statusCode: 400 });
+        }
         const published = {
             ...base,
             status: "Published",
@@ -150,7 +154,8 @@ export const ContentModel = {
     },
 
     async getAdvertisements() {
-        return readSetting(KEYS.advertisements, []);
+        const saved = await readSetting(KEYS.advertisements);
+        return saved ?? AdvertisementModel.list();
     },
 
     async updateAdvertisements(payload) {
@@ -273,48 +278,48 @@ export const ContentModel = {
     },
 
     async getPublicContent(scope = "all") {
-        const normalizedScope = ["homepage", "about", "buy", "shorts", "shell"].includes(scope)
+        const normalizedScope = ["layout", "homepage", "about", "buy", "shorts", "shell"].includes(scope)
             ? scope
             : "all";
 
-        return cache.getOrSet(`content:public:${normalizedScope}`, 60_000, async () => {
+        return cache.getOrSet(`content:public:${normalizedScope}`, 0, async () => {
             if (normalizedScope === "homepage") {
                 const [homepage, shorts, testimonials, advertisements, locations, projects, developers] = await Promise.all([
                     readSetting(KEYS.homepagePublished, null),
                     readSetting(KEYS.shorts, []),
                     readSetting(KEYS.testimonials, []),
-                    readSetting(KEYS.advertisements, []),
-                    LocationModel.list().catch(() => []),
-                    ProjectModel.list().catch(() => []),
-                    DeveloperModel.list().catch(() => [])
+                    this.getAdvertisements(),
+                    LocationModel.list(),
+                    ProjectModel.list().then(rows => rows.filter(row => row.publication_status === "Published")),
+                    DeveloperModel.list()
                 ]);
                 return {
                     homepage,
-                    shorts: Array.isArray(shorts) ? shorts.filter((item) => item.visible !== false) : [],
-                    testimonials: Array.isArray(testimonials) ? testimonials.filter((item) => item.visible !== false) : [],
-                    advertisements: Array.isArray(advertisements) ? advertisements.filter((item) => item.visible !== false) : [],
+                    shorts: Array.isArray(shorts) ? shorts.filter((item) => item.visible !== false && item.isActive !== false) : [],
+                    testimonials: Array.isArray(testimonials) ? testimonials.filter((item) => item.visible !== false && item.isActive !== false) : [],
+                    advertisements: Array.isArray(advertisements) ? advertisements.filter((item) => item.visible !== false && item.isActive !== false) : [],
                     locations,
                     projects,
                     developers
                 };
             }
 
-            if (normalizedScope === "about") {
+            if (normalizedScope === "layout" || normalizedScope === "about") {
                 return { homepage: await readSetting(KEYS.homepagePublished, null) };
             }
 
             if (normalizedScope === "buy") {
                 const [properties, locations, developers] = await Promise.all([
-                    PropertyModel.findAll().catch(() => []),
-                    LocationModel.list().catch(() => []),
-                    DeveloperModel.list().catch(() => [])
+                    PropertyModel.findAll().then(rows => rows.filter(row => row.isVisible && row.publicationStatus === "Published")),
+                    LocationModel.list(),
+                    DeveloperModel.list()
                 ]);
                 return { properties, locations, developers };
             }
 
             if (normalizedScope === "shorts") {
                 const shorts = await readSetting(KEYS.shorts, []);
-                return { shorts: Array.isArray(shorts) ? shorts.filter((item) => item.visible !== false) : [] };
+                return { shorts: Array.isArray(shorts) ? shorts.filter((item) => item.visible !== false && item.isActive !== false) : [] };
             }
 
             if (normalizedScope === "shell") {
@@ -327,13 +332,13 @@ export const ContentModel = {
                     readSetting(KEYS.festivalPopup, null),
                     readSetting(KEYS.shorts, []),
                     readSetting(KEYS.testimonials, []),
-                    readSetting(KEYS.advertisements, []),
-                    LocationModel.list().catch(() => []),
-                    ProjectModel.list().catch(() => []),
-                    PropertyModel.findAll().catch(() => []),
-                    ArticleModel.list().catch(() => []),
-                    DeveloperModel.list().catch(() => []),
-                    CareerModel.listJobs().catch(() => [])
+                    this.getAdvertisements(),
+                    LocationModel.list(),
+                    ProjectModel.list().then(rows => rows.filter(row => row.publication_status === "Published")),
+                    PropertyModel.findAll().then(rows => rows.filter(row => row.isVisible && row.publicationStatus === "Published")),
+                    ArticleModel.list(),
+                    DeveloperModel.list(),
+                    CareerModel.listJobs()
                 ]);
 
             return {
@@ -341,13 +346,13 @@ export const ContentModel = {
                 festivalPopup,
                 shorts: Array.isArray(shorts) ? shorts.filter((s) => s.visible !== false) : [],
                 testimonials: Array.isArray(testimonials) ? testimonials.filter((t) => t.visible !== false) : [],
-                advertisements: Array.isArray(advertisements) ? advertisements.filter((a) => a.visible !== false) : [],
+                advertisements: Array.isArray(advertisements) ? advertisements.filter((a) => a.visible !== false && a.isActive !== false) : [],
                 locations,
                 projects,
                 properties,
-                articles: Array.isArray(articles) ? articles.filter((a) => (a.status || "Published") !== "Draft") : [],
+                articles: Array.isArray(articles) ? articles.filter((a) => a.status === "Published") : [],
                 developers,
-                jobs: Array.isArray(jobs) ? jobs.filter((j) => j.status === "Open") : []
+                jobs: Array.isArray(jobs) ? jobs.filter((j) => j.isVisible && j.status === "Open") : []
             };
         });
     },

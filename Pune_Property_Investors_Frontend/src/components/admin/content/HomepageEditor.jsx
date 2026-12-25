@@ -1,4 +1,5 @@
 "use client";
+import { homeSections } from "../../../lib/homeLayout";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -70,14 +71,16 @@ export default function HomepageEditor({ forcedSectionId = null }) {
         setLoading(true);
         try {
             const res = await contentService.getHomepage();
-            hydrate(res.draft, res.published);
+            const source = res.draft ?? res.published;
+            const current = { ...source, sections: homeSections(source) };
+            hydrate(current, res.published);
             const urlSection =
                 forcedSectionId ||
                 (typeof window !== "undefined"
                     ? new URLSearchParams(window.location.search).get("section")
                     : null);
-            const hasUrlSection = urlSection && res.draft?.sections?.some((s) => s.id === urlSection);
-            const firstSec = hasUrlSection ? urlSection : res.draft?.sections?.[0]?.id;
+            const hasUrlSection = urlSection && current.sections.some(s => s.id === urlSection);
+            const firstSec = hasUrlSection ? urlSection : current.sections[0]?.id;
             if (firstSec) setActiveSectionId(firstSec);
         } catch (err) {
             showToast(err.message || "Failed to load homepage CMS data", "error");
@@ -103,7 +106,8 @@ export default function HomepageEditor({ forcedSectionId = null }) {
         return () => window.removeEventListener("ppi-home-section-change", handleSectionEvent);
     }, []);
 
-    if (loading || !draft) {
+    if (!loading && !draft) return <button onClick={loadHomepage}>Retry loading homepage</button>;
+    if (loading) {
         return (
             <div className="admin-card">
                 <div className="admin-card__body" style={{ color: "#64748b", padding: 36 }}>

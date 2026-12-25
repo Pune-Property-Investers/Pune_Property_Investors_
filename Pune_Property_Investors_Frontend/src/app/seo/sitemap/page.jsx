@@ -16,7 +16,7 @@ export default function SeoSitemapPage() {
     useEffect(() => {
         seoService.getSettings()
             .then((s) => setRobotsTxt(s?.robots_txt?.content || ""))
-            .catch(() => {});
+            .catch(error => showToast(error.message || "Unable to load SEO settings", "error"));
     }, []);
 
     const saveRobots = async (e) => {

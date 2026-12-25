@@ -8,11 +8,11 @@ import { PropertyRepository } from "../repositories/propertyRepository.js";
 
 export const PropertyService = {
     async getProperties(filterDTO) {
-        let properties = await PropertyRepository.findAll();
+        let properties = [...await PropertyRepository.findAll()];
 
         // 0. Live website visibility filter (admin passes includeHidden=true)
         if (!filterDTO.includeHidden) {
-            properties = properties.filter(p => p.isVisible !== false);
+            properties = properties.filter(p => p.isVisible !== false && p.publicationStatus === "Published");
         }
 
         // 1. Search Query (Title, Developer, Location, Locality)
@@ -65,11 +65,11 @@ export const PropertyService = {
         }
 
         // 6. Price Range Filters
-        if (filterDTO.minPrice) {
-            properties = properties.filter(p => (p.numericPrice || 0) >= filterDTO.minPrice);
+        if (filterDTO.minPrice != null) {
+            properties = properties.filter(p => p.numericPrice != null && p.numericPrice >= filterDTO.minPrice);
         }
-        if (filterDTO.maxPrice) {
-            properties = properties.filter(p => (p.numericPrice || 0) <= filterDTO.maxPrice);
+        if (filterDTO.maxPrice != null) {
+            properties = properties.filter(p => p.numericPrice != null && p.numericPrice <= filterDTO.maxPrice);
         }
 
         // 7. Dedicated Flags
@@ -82,9 +82,9 @@ export const PropertyService = {
 
         // 8. Sorting
         if (filterDTO.sortBy === "price-low-high") {
-            properties.sort((a, b) => (a.numericPrice || 0) - (b.numericPrice || 0));
+            properties.sort((a, b) => (a.numericPrice ?? Infinity) - (b.numericPrice ?? Infinity));
         } else if (filterDTO.sortBy === "price-high-low") {
-            properties.sort((a, b) => (b.numericPrice || 0) - (a.numericPrice || 0));
+            properties.sort((a, b) => (b.numericPrice ?? -Infinity) - (a.numericPrice ?? -Infinity));
         } else {
             // Default "recommended": explicit sequence order first, then Featured properties
             properties.sort((a, b) => {
@@ -98,9 +98,9 @@ export const PropertyService = {
         return properties;
     },
 
-    async getPropertyBySlugOrId(identifier) {
+    async getPropertyBySlugOrId(identifier, includeHidden = false) {
         const property = await PropertyRepository.findByIdOrSlug(identifier);
-        if (!property) {
+        if (!property || (!includeHidden && (property.isVisible === false || property.publicationStatus !== "Published"))) {
             const error = new Error(`Property with identifier '${identifier}' not found`);
             error.statusCode = 404;
             throw error;
@@ -127,12 +127,12 @@ export const PropertyService = {
     },
 
     async updateProperty(id, updateDTO) {
-        await this.getPropertyBySlugOrId(id); // Ensure existence
-        return await PropertyRepository.update(id, updateDTO);
+        const existing = await this.getPropertyBySlugOrId(id, true);
+        return await PropertyRepository.update(existing.id, updateDTO);
     },
 
     async deleteProperty(id) {
-        await this.getPropertyBySlugOrId(id); // Ensure existence
-        return await PropertyRepository.delete(id);
+        const existing = await this.getPropertyBySlugOrId(id, true);
+        return await PropertyRepository.delete(existing.id);
     }
 };

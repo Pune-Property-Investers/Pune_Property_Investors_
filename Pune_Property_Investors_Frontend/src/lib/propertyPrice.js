@@ -20,15 +20,15 @@ export function getPropertyPriceRange(property) {
     );
 
     for (const raw of textSources) {
-        if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+        if (typeof raw === "number" && Number.isFinite(raw) && raw >= 0) {
             parsedValues.push(raw);
-            continue;
+            break;
         }
 
         const str = String(raw).trim();
         if (/^\d+(?:\.\d+)?$/.test(str)) {
             const num = Number(str);
-            if (Number.isFinite(num) && num > 0) parsedValues.push(num);
+            if (Number.isFinite(num) && num >= 0) return { min: num, max: num };
             continue;
         }
 
@@ -61,10 +61,9 @@ export function getPropertyPriceRange(property) {
     }
 
     if (parsedValues.length === 0) {
-        const numericFallback = Number(
-            property.numericPrice ?? property.numeric_price ?? property.priceValue ?? 0
-        );
-        if (Number.isFinite(numericFallback) && numericFallback > 0) {
+        const raw = property.numericPrice ?? property.numeric_price ?? property.priceValue;
+        const numericFallback = raw == null || String(raw).trim() === "" ? NaN : Number(raw);
+        if (Number.isFinite(numericFallback) && numericFallback >= 0) {
             return { min: numericFallback, max: numericFallback };
         }
         return { min: null, max: null };

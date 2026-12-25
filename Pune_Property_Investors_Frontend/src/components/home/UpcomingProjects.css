@@ -123,6 +123,38 @@
 /* ==========================================================================
    BIG CINEMATIC VIDEO THEATER
    ========================================================================== */
+.upcoming-theater-wrapper {
+    position: relative;
+    width: 100%;
+    margin-top: 72px;
+}
+
+.upcoming-santa-scarf {
+    position: absolute;
+    top: 0;
+    left: 22px;
+    width: 122px;
+    height: auto;
+    transform: translateY(-92%);
+    z-index: 12;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
+}
+
+@media (max-width: 768px) {
+    .upcoming-theater-wrapper {
+        margin-top: 54px;
+    }
+
+    .upcoming-santa-scarf {
+        top: 0;
+        left: 14px;
+        width: 84px;
+        transform: translateY(-92%);
+    }
+}
+
 .upcoming-theater {
     width: 100%;
     background: #ffffff;

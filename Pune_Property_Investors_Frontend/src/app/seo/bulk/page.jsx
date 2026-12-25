@@ -21,7 +21,7 @@ export default function SeoBulkPage() {
                 setPages(Array.isArray(p?.items) ? p.items : []);
                 setTemplates(Array.isArray(t) ? t : []);
             })
-            .catch(() => {});
+            .catch(error => showToast(error.message || "Unable to load SEO data", "error"));
     }, []);
 
     const toggleId = (id) => {

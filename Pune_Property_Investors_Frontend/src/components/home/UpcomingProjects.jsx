@@ -27,33 +27,12 @@ import { useAudioFocus } from "../../lib/audioCoordinator";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./UpcomingProjects.css";
 
-const DEFAULT_PROJECT = {
-    id: 1,
-    slug: "vtp-aurelia-new-kharadi",
-    title: "VTP Aurelia",
-    brandSubtext: "VTP REALTY • TOWNSHIP CODENAME PEGASUS",
-    developer: "VTP Realty",
-    location: "New Kharadi - Riverside Corridor, Pune",
-    locality: "New Kharadi",
-    badgeText: "GRAND PRE-LAUNCH",
-    reraStatus: "MahaRERA Applied",
-    youtubeUrl: "https://www.youtube.com/watch?v=yTzvQko2gYo&t=14s",
-    youtubeId: "yTzvQko2gYo",
-    videoStartSeconds: 14,
-    configurations: "2, 3 & 4.5 BHK",
-    configurationsSub: "Forest & River Views",
-    price: "Starting ₹ 85 Lacs*",
-    priceSub: "Zero Floor Rise in EOI",
-    launchTimeline: "Pre-Launch 2026–2027",
-    launchTimelineSub: "Early Bird Window",
-    eyebrow: "EXCLUSIVE PRE-LAUNCH PREVIEW 2026–2027",
-    heading: "Upcoming Project Showcase",
-    subtitle: "Experience the grand launch and exclusive first look of Pune’s next iconic landmark in New Kharadi. Lock in inaugural pre-registration privileges before public release.",
-    whatsappNumber: "917019707070",
-};
+import { usePublicData } from "../../hooks/usePublicData";
+
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const SANTA_SCARF_IMAGE = `${BASE_PATH}/images/santa-scarf.png`;
 
 export default function UpcomingProjects({ previewData }) {
-    const [fetchedProjects, setFetchedProjects] = useState([]);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
     useAudioFocus("upcoming-projects", isMuted, () => setIsMuted(true));
@@ -61,36 +40,17 @@ export default function UpcomingProjects({ previewData }) {
     const [modalOpen, setModalOpen] = useState(false);
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
-    const [bhk, setBhk] = useState("3 BHK");
+    const [bhk, setBhk] = useState("");
+    const [saveError, setSaveError] = useState(false);
     const [submitted, setSubmitted] = useState(false);
 
-    useEffect(() => {
-        let isMounted = true;
-        const loadProjects = async () => {
-            try {
-                const res = await upcomingProjectService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedProjects(list);
-                }
-            } catch (err) {
-                console.error("Failed to load upcoming projects from DB:", err);
-            }
-        };
-        loadProjects();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    // Active project selection (backend-only)
-    const projectsList = fetchedProjects;
-    const currentProject = projectsList[activeIndex] || projectsList[0] || {};
+    const projectsList = (usePublicData(upcomingProjectService.list, "", "upcoming-projects").data ?? []).filter(item => item.isActive !== false);
+    const currentProject = projectsList[activeIndex] ?? projectsList[0] ?? {};
 
     const activeYoutubeUrl = previewData?.youtubeUrl || currentProject.youtubeUrl || "";
     const matchId = activeYoutubeUrl.match(/(?:v=|\/embed\/|youtu\.be\/|\/shorts\/)([a-zA-Z0-9_-]{11})/);
-    const activeVideoId = currentProject.youtubeId || (matchId ? matchId[1] : "");
-    const startSeconds = currentProject.videoStartSeconds ?? 14;
+    const activeVideoId = matchId?.[1] ?? currentProject.youtubeId;
+    const startSeconds = currentProject.videoStartSeconds ?? 0;
 
     const eyebrowText = previewData?.eyebrow || currentProject.eyebrow || "";
     const headingText = previewData?.heading || currentProject.heading || "Upcoming Project Showcase";
@@ -100,23 +60,25 @@ export default function UpcomingProjects({ previewData }) {
 
     const handleRegisterSubmit = async (e) => {
         e.preventDefault();
+        setSaveError(false);
         try {
             await leadService.create({
                 type: "property",
                 name,
                 phone,
-                propertyTitle: `${currentProject.title} (${currentProject.locality || "Pune"})`,
-                locality: currentProject.locality || "Pune",
+                propertyTitle: `${currentProject.title} (${currentProject.locality ?? currentProject.location ?? ""})`,
+                locality: currentProject.locality ?? currentProject.location ?? "",
                 budget: bhk,
                 message:
                     "Pre-launch EOI privileges, inaugural price sheet, and early unit layouts.",
             });
         } catch {
-            // Continue to WhatsApp handoff even if lead logging fails
+            setSaveError(true);
+            return;
         }
         const msg = [
             `*Upcoming Project Pre-Registration*`,
-            `*Project:* ${currentProject.title} (${currentProject.locality || "Pune"})`,
+            `*Project:* ${currentProject.title} (${currentProject.locality ?? currentProject.location ?? ""})`,
             `*Developer:* ${currentProject.developer || "Developer Partner"}`,
             `*Configuration Interested:* ${bhk}`,
             `*Name:* ${name}`,
@@ -177,7 +139,7 @@ export default function UpcomingProjects({ previewData }) {
                             </div>
                         )}
 
-                        <a
+                        {activeYoutubeUrl && <a
                             href={activeYoutubeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -187,15 +149,22 @@ export default function UpcomingProjects({ previewData }) {
                             <FaYoutube size={17} color="#ff0000" />
                             <span>Watch Full Walkthrough</span>
                             <ArrowUpRight size={15} />
-                        </a>
+                        </a>}
                     </div>
                 </HomeSectionHeader>
 
                 {/* BIG CINEMATIC VIDEO THEATER STAGE */}
-                <div className="upcoming-theater">
+                <div className="upcoming-theater-wrapper">
+                    <img
+                        src={SANTA_SCARF_IMAGE}
+                        alt=""
+                        className="upcoming-santa-scarf"
+                        aria-hidden="true"
+                    />
+                    <div className="upcoming-theater">
                     <div className="upcoming-theater__frame">
                         {/* Video Player */}
-                        {isPlaying ? (
+                        {activeVideoId && (isPlaying ? (
                             <iframe
                                 key={`${currentProject.id}-${activeVideoId}`}
                                 src={`https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&mute=${
@@ -226,20 +195,20 @@ export default function UpcomingProjects({ previewData }) {
                                     <Play size={32} fill="#ffffff" color="#ffffff" />
                                 </button>
                             </div>
-                        )}
+                        ))}
 
                         {/* Top Floating Badges Bar */}
                         <div className="upcoming-theater__top-bar">
                             <div className="upcoming-theater__badges">
-                                <span className="upcoming-theater__badge upcoming-theater__badge--gold">
-                                    <Sparkles size={12} /> {currentProject.badgeText || "GRAND PRE-LAUNCH"}
-                                </span>
+                                {currentProject.badgeText && <span className="upcoming-theater__badge upcoming-theater__badge--gold">
+                                    <Sparkles size={12} /> {currentProject.badgeText}
+                                </span>}
                                 <span className="upcoming-theater__badge upcoming-theater__badge--dark">
-                                    <MapPin size={12} /> {currentProject.locality ? `${currentProject.locality}, Pune` : currentProject.location}
+                                    <MapPin size={12} /> {currentProject.location ?? currentProject.locality}
                                 </span>
-                                <span className="upcoming-theater__badge upcoming-theater__badge--rera">
-                                    <ShieldCheck size={12} /> {currentProject.reraStatus || "MahaRERA Applied"}
-                                </span>
+                                {currentProject.reraStatus && <span className="upcoming-theater__badge upcoming-theater__badge--rera">
+                                    <ShieldCheck size={12} /> {currentProject.reraStatus}
+                                </span>}
                             </div>
 
                             {/* Sound Toggle Control */}
@@ -289,9 +258,9 @@ export default function UpcomingProjects({ previewData }) {
                                     <Bed size={13} /> Configurations
                                 </span>
                                 <strong className="upcoming-metric-val">
-                                    {currentProject.configurations || "2 & 3 BHK"}
+                                    {currentProject.configurations}
                                 </strong>
-                                <span className="upcoming-metric-sub">{currentProject.configurationsSub || "Luxury Views"}</span>
+                                <span className="upcoming-metric-sub">{currentProject.configurationsSub}</span>
                             </div>
 
                             <div className="upcoming-metric-item">
@@ -299,9 +268,9 @@ export default function UpcomingProjects({ previewData }) {
                                     <Tag size={13} /> Inaugural Pricing
                                 </span>
                                 <strong className="upcoming-metric-val">
-                                    {currentProject.price || "Contact for Price"}
+                                    {currentProject.price}
                                 </strong>
-                                <span className="upcoming-metric-sub">{currentProject.priceSub || "Early Bird Token"}</span>
+                                <span className="upcoming-metric-sub">{currentProject.priceSub}</span>
                             </div>
 
                             <div className="upcoming-metric-item">
@@ -309,9 +278,9 @@ export default function UpcomingProjects({ previewData }) {
                                     <Calendar size={13} /> Launch Timeline
                                 </span>
                                 <strong className="upcoming-metric-val">
-                                    {currentProject.launchTimeline || "Pre-Launch"}
+                                    {currentProject.launchTimeline}
                                 </strong>
-                                <span className="upcoming-metric-sub">{currentProject.launchTimelineSub || "Early Bird Window"}</span>
+                                <span className="upcoming-metric-sub">{currentProject.launchTimelineSub}</span>
                             </div>
                         </div>
 
@@ -327,6 +296,7 @@ export default function UpcomingProjects({ previewData }) {
                             </button>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
 
@@ -398,18 +368,11 @@ export default function UpcomingProjects({ previewData }) {
 
                                 <div className="upcoming-modal__field">
                                     <label htmlFor="modal-bhk">Preferred Configuration</label>
-                                    <select
-                                        id="modal-bhk"
-                                        value={bhk}
-                                        onChange={(e) => setBhk(e.target.value)}
-                                        className="upcoming-modal__select"
-                                    >
-                                        <option value="2 BHK Luxury">2 BHK Luxury Suite</option>
-                                        <option value="3 BHK Premium">3 BHK Premium Suite</option>
-                                        <option value="4.5 BHK Royal Penthouse">4.5 BHK Royal Penthouse</option>
-                                    </select>
+                                    <input id="modal-bhk" value={bhk} onChange={e => setBhk(e.target.value)}
+                                        className="upcoming-modal__select" placeholder={currentProject.configurations ?? ""} />
                                 </div>
 
+                                {saveError && <p role="alert">Unable to submit your enquiry. Please try again.</p>}
                                 <button type="submit" className="upcoming-modal__submit-btn">
                                     <span>Lock Pre-Launch EOI Privileges</span>
                                     <Send size={15} />

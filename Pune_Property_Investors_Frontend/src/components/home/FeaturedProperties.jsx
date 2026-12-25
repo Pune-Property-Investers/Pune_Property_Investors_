@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
     ChevronLeft,
@@ -30,45 +30,10 @@ import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const SANTA_SCARF_IMAGE = `${basePath}/images/santa-scarf.png`;
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
-const CUSTOM_VIDEO_THUMBNAILS = {
-    "unique-uni-89": "/images/unique-uni-89-video-thumb.jpg",
-    "kolte-patil-springshire": "/images/kolte-patil-springshire-video-thumb.jpg",
-    "purple-park-eden": "/images/purple-park-eden-video-thumb.jpg",
-    "pristine-o2-world": "/images/pristine-o2-world-video-thumb.jpg",
-    "pride-world-city": "/images/pride-world-city-video-thumb.jpg",
-    "gera-island-of-joy": "/images/gera-island-of-joy-video-thumb.jpg",
-    "duville-riverdale-grand": "/images/duville-riverdale-grand-video-thumb.jpg",
-    "godrej-aqua-vista": "/images/godrej-aqua-vista-video-thumb.jpg",
-    "belmont-skydale": "/images/belmont-skydale-video-thumb.jpg",
-};
-
-function resolveCustomVideoThumbnail(project) {
-    if (!project) return "";
-    const candidates = [project.slug, project.propertySlug, project.name, project.title]
-        .filter(Boolean)
-        .map((v) =>
-            String(v)
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "")
-        );
-
-    for (const c of candidates) {
-        if (CUSTOM_VIDEO_THUMBNAILS[c]) {
-            return `${basePath}${CUSTOM_VIDEO_THUMBNAILS[c]}`;
-        }
-    }
-    const joined = candidates.join(" ");
-    for (const [key, path] of Object.entries(CUSTOM_VIDEO_THUMBNAILS)) {
-        if (joined.includes(key)) {
-            return `${basePath}${path}`;
-        }
-    }
-    return "";
-}
-
+import { usePublicData } from "../../hooks/usePublicData";
 function normalizeFeaturedMediaUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
     const trimmed = rawUrl.trim();
@@ -81,188 +46,12 @@ function normalizeFeaturedMediaUrl(rawUrl) {
 const WHATSAPP_NUMBER = "917019707070";
 const youtubeChannelUrl = "https://www.youtube.com/@PunePropertyInvestor";
 
-export const featuredPuneProjects = [
-    {
-        id: 1,
-        name: "Mantra Magnus",
-        brandName: "MANTRA",
-        location: "Mundhwa, Pune",
-        localityName: "Mundhwa",
-        youtubeId: "v1KcS0G22EQ",
-        startSeconds: 0,
-        youtubeUrl: "https://www.youtube.com/watch?v=v1KcS0G22EQ",
-        title: "Mantra Magnus Mundhwa Project Details | 2, 2.5, 3.5 BHK | Vridhi Bhava Concept",
-        tagline: "Iconic Vridhi Bhava architectural design concept delivering optimal privacy, 360-degree cross ventilation, and scenic views.",
-        completion: "Under Construction",
-        completionSub: "MahaRERA",
-        configurations: "2, 2.5 & 3.5 BHK",
-        configSub: "5 Towers // 22 Storeys",
-        carpet: "420 M²",
-        carpetSub: "1,420 - 2,150 SQ.FT",
-        price: "₹ 1.55 Cr*",
-        priceSub: "Direct Price",
-        badge: "SAMPLE FLAT TOUR",
-        propertySlug: "mantra-magnus",
-        thumbnail: `${basePath}/images/mantra-magnus-shorts-thumb.jpg`,
-        siteImages: [
-            { url: `${basePath}/images/mantra-magnus-site-elevation.jpg`, label: "Site Elevation & Towers" },
-            { url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80", label: "Sample Flat Living Room" },
-            { url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80", label: "Grand Entrance & Reflecting Pool" },
-            { url: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=800&q=80", label: "Landscaped Courtyards" },
-            { url: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80", label: "Master Suite & Private Deck" }
-        ],
-    },
-    {
-        id: 2,
-        name: "Godrej Elements",
-        brandName: "GODREJ",
-        location: "Hinjewadi, Pune",
-        localityName: "Hinjewadi",
-        youtubeId: "M1sDYNUJQrY",
-        startSeconds: 203,
-        youtubeUrl: "https://www.youtube.com/watch?v=M1sDYNUJQrY&t=203s",
-        title: "Godrej Elements Hinjewadi Project Details | 2 & 3 BHK Eco-Luxury Residences",
-        tagline: "Eco-architectural high-rises centered on active wellness, smart automation, and panoramic Hinjewadi skyline views.",
-        completion: "Under Construction",
-        completionSub: "MahaRERA",
-        configurations: "2 & 3 BHK",
-        configSub: "6 Towers // 28 Storeys",
-        carpet: "380 M²",
-        carpetSub: "980 - 1,420 SQ.FT",
-        price: "₹ 1.30 Cr*",
-        priceSub: "Direct Price",
-        badge: "SAMPLE FLAT TOUR",
-        propertySlug: "godrej-elements",
-        thumbnail: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
-        siteImages: [
-            { url: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80", label: "Tower Elevation & Skyline" },
-            { url: "https://images.unsplash.com/photo-1600566752355-35792bedcfea?auto=format&fit=crop&w=800&q=80", label: "Living & Dining Room" },
-            { url: "https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=800&q=80", label: "Rooftop Infinity Pool" },
-            { url: "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=800&q=80", label: "Wellness Club & Gym" }
-        ],
-    },
-    {
-        id: 3,
-        name: "VTP HiLife",
-        brandName: "VTP REALTY",
-        location: "Kharadi, Pune",
-        localityName: "Kharadi",
-        youtubeId: "FbWb8gl35BE",
-        startSeconds: 0,
-        youtubeUrl: "https://www.youtube.com/watch?v=FbWb8gl35BE",
-        title: "VTP HiLife Kharadi Project Details | 2 & 3 BHK Riverfront Luxury",
-        tagline: "Riverfront promenade lifestyle with Maximum Livable Area (MLA) architectural design in prime New Kharadi.",
-        completion: "Under Construction",
-        completionSub: "MahaRERA",
-        configurations: "2 & 3 BHK",
-        configSub: "8 Towers // 24 Storeys",
-        carpet: "360 M²",
-        carpetSub: "890 - 1,320 SQ.FT",
-        price: "₹ 1.05 Cr*",
-        priceSub: "Direct Price",
-        badge: "SAMPLE FLAT TOUR",
-        propertySlug: "vtp-hilife",
-        thumbnail: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
-        siteImages: [
-            { url: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80", label: "Riverfront Facade" },
-            { url: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80", label: "Designer Show Flat" },
-            { url: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80", label: "Olympic-Length Pool" },
-            { url: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=800&q=80", label: "Sky Deck Lounge" }
-        ],
-    },
-    {
-        id: 4,
-        name: "Kumar Primus",
-        brandName: "KUMAR",
-        location: "Kalyani Nagar, Pune",
-        localityName: "Kalyani Nagar",
-        youtubeId: "v1KcS0G22EQ",
-        startSeconds: 0,
-        youtubeUrl: "https://www.youtube.com/watch?v=v1KcS0G22EQ",
-        title: "Kumar Primus Kalyani Nagar | 3 & 4 BHK Bespoke High-Rise Residences",
-        tagline: "Bespoke high-rises commanding sweeping views of Koregaon Park skyline with private sundecks and plunge pools.",
-        completion: "Ready to Move",
-        completionSub: "MahaRERA",
-        configurations: "3 & 4 BHK",
-        configSub: "3 Towers // 26 Storeys",
-        carpet: "540 M²",
-        carpetSub: "1,750 - 2,450 SQ.FT",
-        price: "₹ 1.85 Cr*",
-        priceSub: "Direct Price",
-        badge: "SAMPLE FLAT TOUR",
-        propertySlug: "kumar-primus",
-        thumbnail: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
-        siteImages: [
-            { url: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=800&q=80", label: "Grand Tower Elevation" },
-            { url: "https://images.unsplash.com/photo-1600573472592-401b489a3cdc?auto=format&fit=crop&w=800&q=80", label: "Ultra Luxury Suite" },
-            { url: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80", label: "Private Sundeck" }
-        ],
-    },
-    {
-        id: 5,
-        name: "The Ark Voyage",
-        brandName: "TRIBECA",
-        location: "Wakad, Pune",
-        localityName: "Wakad",
-        youtubeId: "M1sDYNUJQrY",
-        startSeconds: 203,
-        youtubeUrl: "https://www.youtube.com/watch?v=M1sDYNUJQrY&t=203s",
-        title: "The Ark Voyage Wakad | 3 & 4 BHK Cruise-Inspired Architecture",
-        tagline: "Cruise-inspired towers surrounded by protected green reserves, rooftop sky-bridge, and Trump Tower design pedigree.",
-        completion: "Under Construction",
-        completionSub: "MahaRERA",
-        configurations: "3 & 4 BHK",
-        configSub: "4 Towers // 30 Storeys",
-        carpet: "610 M²",
-        carpetSub: "1,920 - 2,680 SQ.FT",
-        price: "₹ 2.10 Cr*",
-        priceSub: "Direct Price",
-        badge: "SAMPLE FLAT TOUR",
-        propertySlug: "the-ark-voyage",
-        thumbnail: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=800&q=80",
-        siteImages: [
-            { url: "https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=800&q=80", label: "The Ark Facade" },
-            { url: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80", label: "Duplex Penthouse" },
-            { url: "https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=800&q=80", label: "Sky Promenade" }
-        ],
-    },
-    {
-        id: 6,
-        name: "Kohinoor Kaleido",
-        brandName: "KOHINOOR",
-        location: "Wagholi, Pune",
-        localityName: "Wagholi",
-        youtubeId: "FbWb8gl35BE",
-        startSeconds: 0,
-        youtubeUrl: "https://www.youtube.com/watch?v=FbWb8gl35BE",
-        title: "Kohinoor Kaleido Wagholi | 3 & 4 BHK Urban Forest Residences",
-        tagline: "An urban masterpiece celebrating natural sunlight, forested landscape, and innovative residential design in East Pune.",
-        completion: "Under Construction",
-        completionSub: "MahaRERA",
-        configurations: "3 & 4 BHK",
-        configSub: "5 Towers // 22 Storeys",
-        carpet: "480 M²",
-        carpetSub: "1,450 - 2,200 SQ.FT",
-        price: "₹ 1.45 Cr*",
-        priceSub: "Direct Price",
-        badge: "SAMPLE FLAT TOUR",
-        propertySlug: "kohinoor-kaleido",
-        thumbnail: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=800&q=80",
-        siteImages: [
-            { url: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=800&q=80", label: "Urban Forest Facade" },
-            { url: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80", label: "Bespoke Salon" },
-            { url: "https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&w=800&q=80", label: "Panoramic Deck" }
-        ],
-    },
-];
 
 /* --------------------------------------------------------------------------
    Mini Gallery Slideshow (Left box in the bottom bar - with smooth slide transition)
    -------------------------------------------------------------------------- */
 function SiteImageSlideshow({ images = [], projectName = "Project" }) {
-    const safeImages = Array.isArray(images) && images.length > 0
-        ? images
-        : [{ url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80", label: "Site Elevation & Towers" }];
+    const safeImages = images.filter(Boolean);
     const [currentIdx, setCurrentIdx] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const [touchStartX, setTouchStartX] = useState(0);
@@ -325,6 +114,7 @@ function SiteImageSlideshow({ images = [], projectName = "Project" }) {
         setTouchEndX(0);
     };
 
+    if (!total) return null;
     const currentImg = safeImages[currentIdx] || safeImages[0] || {};
     const imgLabel = typeof currentImg === "object" && currentImg.label ? currentImg.label : "Site Elevation & Towers";
 
@@ -462,12 +252,9 @@ export function FeaturedPropertyCard({
     const galleryImages =
         Array.isArray(project.siteImages) && project.siteImages.length > 0
             ? project.siteImages
-            : [{ url: project.thumbnail || project.thumbnailUrl || "/images/mantra-magnus-site-elevation.jpg", label: project.name }];
-
-    const posterUrl =
-        resolveCustomVideoThumbnail(project) ||
-        normalizeFeaturedMediaUrl(project.thumbnail || project.thumbnailUrl) ||
-        `${basePath}/images/mantra-magnus-shorts-thumb.jpg`;
+            : [project.thumbnail ?? project.thumbnailUrl].filter(Boolean);
+    const posterUrl = normalizeFeaturedMediaUrl(project.thumbnail ?? project.thumbnailUrl)
+        || (resolvedYtId ? "https://i.ytimg.com/vi/" + resolvedYtId + "/hqdefault.jpg" : undefined);
 
     return (
         <div className="pune-project-slide">
@@ -701,61 +488,13 @@ export function FeaturedPropertyCard({
 }
 
 export default function FeaturedProperties({ previewData }) {
-    const [fetchedProperties, setFetchedProperties] = useState([]);
-    const [allProperties, setAllProperties] = useState([]);
-    const [propertiesLoaded, setPropertiesLoaded] = useState(false);
-    const [isLoading, setIsLoading] = useState(true);
-    const [loadError, setLoadError] = useState(null);
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadProperties = async () => {
-            try {
-                setIsLoading(true);
-                setLoadError(null);
-                const [featuredRes, propsRes] = await Promise.allSettled([
-                    featuredPropertyService.list(),
-                    propertyService.list(),
-                ]);
-                if (!isMounted) return;
-                if (featuredRes.status === "fulfilled") {
-                    const list = Array.isArray(featuredRes.value)
-                        ? featuredRes.value
-                        : featuredRes.value?.data;
-                    setFetchedProperties(Array.isArray(list) ? list : []);
-                } else {
-                    throw featuredRes.reason;
-                }
-                if (propsRes.status === "fulfilled") {
-                    const propList = Array.isArray(propsRes.value)
-                        ? propsRes.value
-                        : propsRes.value?.data;
-                    setAllProperties(Array.isArray(propList) ? propList : []);
-                    setPropertiesLoaded(true);
-                }
-            } catch (err) {
-                console.error("Failed to load featured properties from DB:", err);
-                if (isMounted) {
-                    setLoadError(err?.message || "Failed to load featured properties");
-                }
-            } finally {
-                if (isMounted) {
-                    setIsLoading(false);
-                }
-            }
-        };
-        loadProperties();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const activeProjects =
-        fetchedProperties.length > 0
-            ? fetchedProperties
-            : Array.isArray(previewData?.items) && previewData.items.length > 0
-                ? previewData.items
-                : [];
+    const configured = previewData?.items;
+    const { data, loading: isLoading, error: loadError } = usePublicData(
+        featuredPropertyService.list, Array.isArray(configured) ? null : "", "featured-properties");
+    const properties = usePublicData(propertyService.links, "", "properties");
+    const allProperties = properties.data ?? [];
+    const propertiesLoaded = Boolean(properties.data);
+    const activeProjects = useMemo(() => (configured ?? data ?? []).filter(item => item?.isActive !== false), [configured, data]);
     const showAllStacked = Boolean(previewData?.showAllStacked);
     const [activeIndex, setActiveIndex] = useState(0);
     const [isMuted, setIsMuted] = useState(true);
@@ -946,14 +685,21 @@ export default function FeaturedProperties({ previewData }) {
                 />
 
                 {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
-                <div
-                    className="pune-projects-slider-wrapper"
-                    ref={stageContainerRef}
-                    onTouchStart={handleTouchStart}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
-                    onMouseDown={handleMouseDown}
-                >
+                <div className="pune-projects-santa-wrapper">
+                    <img
+                        src={SANTA_SCARF_IMAGE}
+                        alt=""
+                        className="pune-projects-santa-scarf"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="pune-projects-slider-wrapper"
+                        ref={stageContainerRef}
+                        onTouchStart={handleTouchStart}
+                        onTouchMove={handleTouchMove}
+                        onTouchEnd={handleTouchEnd}
+                        onMouseDown={handleMouseDown}
+                    >
                     {/* Floating Side Navigation Arrows for Desktop */}
                     {!showAllStacked && totalSlides > 1 && (
                         <>
@@ -1007,6 +753,7 @@ export default function FeaturedProperties({ previewData }) {
                             />
                         ))}
                     </div>
+                </div>
                 </div>
 
                 {/* Bottom Pagination Dots (Active Gold Pill + Grey Dots for the 6 projects) */}

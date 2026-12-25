@@ -88,6 +88,38 @@
    All containers have identical width and height
    ========================================================================== */
 
+.pune-projects-santa-wrapper {
+    position: relative;
+    width: 100%;
+    margin-top: 72px;
+}
+
+.pune-projects-santa-scarf {
+    position: absolute;
+    top: 0;
+    right: 22px;
+    width: 120px;
+    height: auto;
+    transform: translateY(-88%);
+    z-index: 12;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
+}
+
+@media (max-width: 768px) {
+    .pune-projects-santa-wrapper {
+        margin-top: 54px;
+    }
+
+    .pune-projects-santa-scarf {
+        top: 0;
+        right: 14px;
+        width: 84px;
+        transform: translateY(-88%);
+    }
+}
+
 .pune-projects-slider-wrapper {
     position: relative;
     width: 100%;

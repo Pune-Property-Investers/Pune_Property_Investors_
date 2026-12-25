@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { usePublicData } from "../../hooks/usePublicData";
 import Link from "next/link";
 import {
     ArrowRight,
@@ -16,46 +17,25 @@ import { contactSettingService } from "../../services/contactSetting.service";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./HomeContact.css";
 
-const WHATSAPP_NUMBER = "917019707070";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VILLA_BG_IMAGE = `${BASE_PATH}/images/luxury-villa-bg.webp`;
+const SANTA_PEEKING_IMAGE = `${BASE_PATH}/images/santa-peeking.png`;
 
 export default function HomeContact({ previewData }) {
-    const [dbContact, setDbContact] = useState(null);
+  const { data: dbContact, error, retry } = usePublicData(contactSettingService.get, "", "contact-settings");
 
-    useEffect(() => {
-        let isMounted = true;
-        contactSettingService
-            .get()
-            .then((res) => {
-                const data = res?.data || res;
-                if (isMounted && data) {
-                    setDbContact(data);
-                }
-            })
-            .catch((err) => console.error("Failed to load contact settings:", err));
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const sectionEyebrow = previewData?.sectionEyebrow || dbContact?.eyebrow || "GET IN TOUCH";
-    const sectionTitle = previewData?.sectionTitle || dbContact?.title || "Connect With Our Property Advisors";
-    const cardEyebrow = previewData?.eyebrow || dbContact?.cardEyebrow || "PUNE PROPERTY INVESTORS";
-    const cardTitle = previewData?.heading || dbContact?.cardTitle || "Start your Pune property journey today";
+    const sectionEyebrow = previewData?.sectionEyebrow ?? dbContact?.eyebrow ?? "GET IN TOUCH";
+    const sectionTitle = previewData?.sectionTitle ?? dbContact?.title ?? "Connect With Our Property Advisors";
+    const cardEyebrow = previewData?.eyebrow ?? dbContact?.cardEyebrow ?? "PUNE PROPERTY INVESTORS";
+    const cardTitle = previewData?.heading ?? dbContact?.cardTitle ?? "Start your Pune property journey today";
     const cardSubtitle =
-        previewData?.subtitle ||
-        dbContact?.cardSubtitle ||
+        previewData?.subtitle ??
+        dbContact?.cardSubtitle ??
         "Complete the form and get a personalized list of verified properties within 24 hours.";
-    const officeLocation = previewData?.officeLocation || dbContact?.officeLocation || "Gera Imperium Alpha, Kharadi";
-    const phoneNumber = previewData?.phoneNumber || dbContact?.phoneNumber || "+91 70197 07070 / +91 73981 74444";
-    const rawWa = (previewData?.whatsappNumber || dbContact?.whatsappNumber || WHATSAPP_NUMBER).replace(/\D/g, "");
-    const whatsappNum = rawWa === "917398174444" || !rawWa ? WHATSAPP_NUMBER : rawWa;
-    const configuredBgImage = previewData?.backgroundImage || dbContact?.backgroundImage || VILLA_BG_IMAGE;
-    const bgImage = configuredBgImage.endsWith("/images/luxury-villa-bg.jpg")
-        ? VILLA_BG_IMAGE
-        : configuredBgImage;
+  const officeLocation = previewData?.officeLocation ?? dbContact?.officeLocation;
+  const phoneNumber = previewData?.phoneNumber ?? dbContact?.phoneNumber;
+  const whatsappNum = String(previewData?.whatsappNumber ?? dbContact?.whatsappNumber ?? "").replace(/\D/g, "");
+  const bgImage = previewData?.backgroundImage ?? dbContact?.backgroundImage ?? VILLA_BG_IMAGE;
 
     const [formData, setFormData] = useState({
         name: "",
@@ -71,6 +51,8 @@ export default function HomeContact({ previewData }) {
     const [isSuccess, setIsSuccess] = useState(false);
     const [serverError, setServerError] = useState("");
 
+  if ((previewData?.isActive ?? dbContact?.isActive) === false) return null;
+  if (error && !Object.keys(previewData ?? {}).length) return <div role="alert">Contact form unavailable. <button onClick={retry}>Retry</button></div>;
     const validate = () => {
         const errs = {};
         const cleanName = formData.name.trim();
@@ -122,9 +104,9 @@ export default function HomeContact({ previewData }) {
                 phone: formData.phone.trim(),
                 email: formData.email.trim(),
                 propertyTitle: "Home Showcase Inquiry",
-                locality: formData.localityBudget.trim() || "Pune",
-                budget: formData.localityBudget.trim() || "Open Consultation",
-                message: formData.message.trim() || `Locality & Budget: ${formData.localityBudget.trim() || "Pune"}`,
+        locality: formData.localityBudget.trim(),
+        budget: formData.localityBudget.trim(),
+        message: formData.message.trim(),
             });
 
             setIsSuccess(true);
@@ -135,16 +117,14 @@ export default function HomeContact({ previewData }) {
                 `*Name:* ${formData.name.trim()}`,
                 `*Phone:* ${formData.phone.trim()}`,
                 `*Email:* ${formData.email.trim() || "Not provided"}`,
-                `*Preferred Locality & Budget:* ${formData.localityBudget.trim() || "Pune General"}`,
+                `*Preferred Locality & Budget:* ${formData.localityBudget.trim() || "Not provided"}`,
                 `*Requirement:* ${formData.message.trim() || "Assistance requested"}`,
             ];
             const waUrl = `https://wa.me/${whatsappNum}?text=${encodeURIComponent(
                 messageLines.join("\n")
             )}`;
 
-            setTimeout(() => {
-                window.open(waUrl, "_blank", "noopener,noreferrer");
-            }, 800);
+      if (whatsappNum) window.open(waUrl, "_blank", "noopener,noreferrer");
 
             setTimeout(() => {
                 setFormData({
@@ -158,7 +138,7 @@ export default function HomeContact({ previewData }) {
             }, 4500);
         } catch (err) {
             console.error("Failed to submit inquiry:", err);
-            setServerError("Could not submit. Please connect on WhatsApp directly.");
+      setServerError("Could not submit your inquiry. Please try again.");
         } finally {
             setIsSubmitting(false);
         }
@@ -178,19 +158,26 @@ export default function HomeContact({ previewData }) {
                 />
 
                 {/* 2. Outer Showcase Frame with Background Image (Desktop Only) */}
-                <div
-                    className="editorial-showcase-frame home-contact-desktop-only"
-                    style={{ backgroundImage: `url(${bgImage})` }}
-                >
+                <div className="home-contact-showcase-wrapper home-contact-desktop-only">
+                    <img
+                        src={SANTA_PEEKING_IMAGE}
+                        alt=""
+                        className="home-contact-santa-peeking"
+                        aria-hidden="true"
+                    />
+                    <div
+                        className="editorial-showcase-frame"
+                        style={{ backgroundImage: bgImage && `url(${bgImage})` }}
+                    >
                     {/* Top-Right Badge: Office Location */}
-                    <div className="home-showcase__tag home-showcase__tag--top">
+                    {officeLocation && <div className="home-showcase__tag home-showcase__tag--top">
                         <span className="home-tag-dot" aria-hidden="true" />
                         <Building2 size={14} className="home-tag-icon" />
                         <span>{officeLocation}</span>
-                    </div>
+                    </div>}
 
                     {/* Bottom-Right Badge: Fast-Track Hotline */}
-                    <a
+                    {whatsappNum && phoneNumber && <a
                         href={`https://wa.me/${whatsappNum}?text=${encodeURIComponent(
                             "Hello Pune Property Investors, I would like to consult with a property advisor."
                         )}`}
@@ -201,7 +188,7 @@ export default function HomeContact({ previewData }) {
                     >
                         <FaWhatsapp size={15} className="home-tag-icon-wa" />
                         <span>Fast-Track Hotline: {phoneNumber}</span>
-                    </a>
+                    </a>}
 
                     {/* Compact Floating Form Card */}
                     <div className="home-form-card">
@@ -365,12 +352,13 @@ export default function HomeContact({ previewData }) {
                         </form>
                     </div>
                 </div>
+                </div>
 
                 {/* 3. Mobile View Contact Card (Matching Exact Reference Screenshot 1-to-1) */}
                 <div className="home-contact-mobile-card home-contact-mobile-only">
                     {/* Left Visual Panel with Villa Image & Overlay Typography */}
                     <div className="home-contact-mobile-card__visual">
-                        <img
+                        {bgImage && <img
                             src={bgImage}
                             alt="Luxury Property in Pune"
                             className="home-contact-mobile-card__img"
@@ -378,7 +366,7 @@ export default function HomeContact({ previewData }) {
                             decoding="async"
                             width="694"
                             height="1333"
-                        />
+                        />}
                         <div className="home-contact-mobile-card__img-overlay" />
                         <h3 className="home-contact-mobile-card__title">
                             <span>Tell us</span><br />

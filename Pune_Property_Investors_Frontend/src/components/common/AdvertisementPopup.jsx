@@ -1,11 +1,12 @@
 "use client";
+import { usePublicData } from "../../hooks/usePublicData";
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { X, Volume2, VolumeX, Maximize2 } from "lucide-react";
 
 import { propertyShortService } from "../../services/propertyShort.service.js";
-import { advertisementService } from "../../services/advertisement.service.js";
+import { contentService } from "../../services/content.service";
 import { advertisementPopupService } from "../../services/advertisementPopup.service.js";
 import { extractYouTubeId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
@@ -29,53 +30,17 @@ function AdvertisementPopup({ customAds }) {
     const [hasStayedDelay, setHasStayedDelay] = useState(false);
     const [hasScrolledBelowHero, setHasScrolledBelowHero] = useState(false);
 
-    const [popupConfig, setPopupConfig] = useState(null);
-    const [dbShorts, setDbShorts] = useState([]);
-    const [dbAds, setDbAds] = useState([]);
-
+    const popupConfig = usePublicData(advertisementPopupService.getSettings,
+        hasScrolledBelowHero ? "" : null, "advertisement-popup-settings").data;
+    const active = popupConfig?.isEnabled === true;
+    const dbShorts = usePublicData(propertyShortService.list, active ? "" : null, "property-shorts").data ?? [];
+    const dbAds = usePublicData(contentService.listAds, active && !customAds ? "" : null, "content,advertisements").data ?? [];
     useEffect(() => {
-        if (!hasScrolledBelowHero) return undefined;
-        let isMounted = true;
-
-        advertisementPopupService
-            .getSettings()
-            .then((res) => {
-                const data = res?.data || res;
-                if (isMounted && data) {
-                    setPopupConfig(data);
-                    if (data.autoMute !== undefined) {
-                        setIsMuted(Boolean(data.autoMute));
-                    }
-                }
-            })
-            .catch((err) => console.error("Failed to load popup settings:", err));
-
-        propertyShortService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbShorts(list);
-                }
-            })
-            .catch((err) => console.error("Failed to load shorts for popup:", err));
-
-        advertisementService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbAds(list);
-                }
-            })
-            .catch((err) => console.error("Failed to load ads for popup:", err));
-
-        return () => {
-            isMounted = false;
-        };
-    }, [hasScrolledBelowHero]);
+        if (popupConfig) setIsMuted(popupConfig.autoMute ?? true);
+    }, [popupConfig]);
 
     const shortsList = useMemo(() => {
+        if (!popupConfig?.isEnabled) return [];
         const list = [];
 
         // 1. Pinned Video if set in MySQL settings
@@ -105,12 +70,7 @@ function AdvertisementPopup({ customAds }) {
         }
 
         // 3. Database Advertisements (or customAds)
-        const sourceAds =
-            Array.isArray(customAds) && customAds.length > 0
-                ? customAds
-                : dbAds.length > 0
-                    ? dbAds
-                    : [];
+        const sourceAds = (customAds ?? dbAds).filter(ad => ad.visible !== false && ad.isActive !== false);
 
         sourceAds.forEach((ad) => {
             const vid = resolveVideoId(ad);
@@ -133,7 +93,7 @@ function AdvertisementPopup({ customAds }) {
         if (isDismissed || shortsList.length === 0) return undefined;
 
         const configuredDelay = Number(popupConfig?.delaySeconds);
-        const delayMs = Math.max(1, Number.isFinite(configuredDelay) ? configuredDelay : 3) * 1000;
+        const delayMs = Math.max(0, Number.isFinite(configuredDelay) ? configuredDelay : 3) * 1000;
         const timer = setTimeout(() => {
             setHasStayedDelay(true);
         }, delayMs);

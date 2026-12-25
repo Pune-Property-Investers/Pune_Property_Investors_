@@ -10,7 +10,10 @@ import { renderSuccess } from "../views/responseView.js";
 export const getAllProperties = async (req, res, next) => {
     try {
         const filterDTO = validatePropertyFilterDTO(req.query);
-        const allProperties = await PropertyService.getProperties(filterDTO);
+        const properties = await PropertyService.getProperties(filterDTO);
+        const allProperties = req.query.view === "links"
+            ? properties.map(({ id, slug, title, projectName }) => ({ id, slug, title, projectName }))
+            : properties;
 
         const page = req.query.page ? Math.max(1, parseInt(req.query.page, 10) || 1) : null;
         const limit = req.query.limit ? Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20)) : null;

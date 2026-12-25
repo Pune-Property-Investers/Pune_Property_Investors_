@@ -17,12 +17,12 @@ const EMPTY_NEW_LAUNCH = {
     slug: "",
     developer: "",
     developerLogoSize: 125,
-    propertyType: "Luxury Residences",
-    typeBadge: "New Launch",
-    price: "₹ 1.25 Cr*",
-    area: "1,150 Sq. Ft.",
-    location: "Pune",
-    configuration: "2 & 3 BHK",
+    propertyType: "",
+    typeBadge: "",
+    price: "",
+    area: "",
+    location: "",
+    configuration: "",
     isFeatured: true,
     displayOrder: 0,
     gallery: [""],
@@ -99,8 +99,8 @@ export default function NewLaunchManager() {
             ...EMPTY_NEW_LAUNCH,
             ...item,
             name: item.name || item.title || "",
-            propertyType: item.propertyType || item.type || "Luxury Residences",
-            typeBadge: item.typeBadge || item.badge || "New Launch",
+            propertyType: item.propertyType || item.type || "",
+            typeBadge: item.typeBadge || item.badge || "",
             developerLogoSize: Number(item.developerLogoSize) || 125,
             isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : true,
             gallery: imgs,
@@ -154,18 +154,18 @@ export default function NewLaunchManager() {
         () => ({
             id: editingId || "preview",
             slug: form.slug || "preview-launch",
-            name: form.name || "New Launch Project",
-            title: form.name || "New Launch Project",
-            developer: form.developer || "Prime Developer",
+            name: form.name || "",
+            title: form.name || "",
+            developer: form.developer || "",
             developerLogo: selectedDeveloperLogo,
             developerLogoSize: Number(form.developerLogoSize) || 125,
-            propertyType: form.propertyType || "Contemporary Suites",
-            type: form.propertyType || "Contemporary Suites",
-            typeBadge: form.typeBadge || "Best Investment Value",
-            badge: form.typeBadge || "Best Investment Value",
-            price: form.price || "₹85 Lacs*",
-            area: form.area || "1,150 Sq. Ft.",
-            location: form.location || "Wakad, Pune",
+            propertyType: form.propertyType || "",
+            type: form.propertyType || "",
+            typeBadge: form.typeBadge || "",
+            badge: form.typeBadge || "",
+            price: form.price || "",
+            area: form.area || "",
+            location: form.location || "",
             isFeatured: Boolean(form.isFeatured),
             images: validImages,
             gallery: validImages,
@@ -196,22 +196,22 @@ export default function NewLaunchManager() {
                         .trim()
                         .replace(/[^a-z0-9]+/g, "-")
                         .replace(/^-+|-+$/g, ""),
-                developer: (form.developer || "").trim() || "Prime Developer",
+                developer: (form.developer || "").trim() || "",
                 developerLogo: selectedDeveloperLogo || "",
                 developerLogoSize: Number(form.developerLogoSize) || 125,
-                location: form.location || "Pune",
-                type: form.propertyType || "Luxury Residences",
-                propertyType: form.propertyType || "Luxury Residences",
-                badge: form.typeBadge || "New Launch",
-                typeBadge: form.typeBadge || "New Launch",
-                configuration: form.configuration || "2 & 3 BHK",
+                location: form.location || "",
+                type: form.propertyType || "",
+                propertyType: form.propertyType || "",
+                badge: form.typeBadge || "",
+                typeBadge: form.typeBadge || "",
+                configuration: form.configuration || "",
                 area: form.area || "",
-                price: form.price || "Price on Request",
+                price: form.price || "",
                 image: validImages[0],
                 imageUrl: validImages[0],
                 gallery: validImages,
                 displayOrder: Number(form.displayOrder) || 0,
-                isActive: true,
+                isActive: form.isActive ?? true,
             };
 
             if (editingId) {
@@ -280,7 +280,7 @@ export default function NewLaunchManager() {
             label: "Price & Area",
             render: (row) => (
                 <div>
-                    <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.price || "Price on Request"}</div>
+                    <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.price || ""}</div>
                     <div style={{ fontSize: 12, color: "#64748b" }}>{row.area || "—"}</div>
                 </div>
             ),
@@ -290,8 +290,8 @@ export default function NewLaunchManager() {
             label: "Location & Badge",
             render: (row) => (
                 <div>
-                    <div style={{ fontWeight: 500, color: "#0f172a" }}>{row.location || "Pune"}</div>
-                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>{row.typeBadge || row.badge || "New Launch"}</div>
+                    <div style={{ fontWeight: 500, color: "#0f172a" }}>{row.location || ""}</div>
+                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>{row.typeBadge || row.badge || ""}</div>
                 </div>
             ),
         },

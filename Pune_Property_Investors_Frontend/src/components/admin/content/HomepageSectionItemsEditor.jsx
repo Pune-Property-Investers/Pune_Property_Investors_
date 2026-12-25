@@ -4,10 +4,6 @@ import { useState } from "react";
 import { Plus, Trash2, ChevronDown, ChevronRight, Image as ImageIcon } from "lucide-react";
 import ImageUploader from "./ImageUploader";
 import VideoUploader from "./VideoUploader";
-import { featuredPuneProjects } from "../../home/FeaturedProperties";
-import { newLaunchProjects } from "../../home/NewLaunchProjects";
-import { developers as defaultDevelopers } from "../../home/DeveloperLogos";
-import { stats as defaultStats } from "../../home/TrustStats";
 
 function extractYtId(url) {
     if (!url) return "";
@@ -76,7 +72,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
         const items =
             Array.isArray(sectionData.items) && sectionData.items.length > 0
                 ? sectionData.items
-                : featuredPuneProjects;
+                : [];
 
         const updateSlide = (idx, patch) => {
             const next = items.map((item, i) => (i === idx ? { ...item, ...patch } : item));
@@ -88,30 +84,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                 ...items,
                 {
                     id: Date.now(),
-                    name: "New Featured Project",
-                    brandName: "PPI",
-                    location: "Pune",
-                    youtubeUrl: "https://www.youtube.com/watch?v=v1KcS0G22EQ",
-                    youtubeId: "v1KcS0G22EQ",
-                    title: "Project Walkthrough Video",
-                    tagline: "Describe project highlights.",
-                    completion: "Under Construction",
-                    completionSub: "MahaRERA",
-                    configurations: "2 & 3 BHK",
-                    configSub: "Luxury Residences",
-                    carpet: "1,150 SQ.FT",
-                    carpetSub: "Spacious Layouts",
-                    price: "₹ 1.25 Cr*",
-                    priceSub: "Direct Price",
-                    badge: "SAMPLE FLAT TOUR",
-                    propertySlug: "new-project",
-                    thumbnail: "",
-                    siteImages: [
-                        {
-                            url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
-                            label: "Sample Flat Living Room",
-                        },
-                    ],
+                    name: "", siteImages: [], youtubeUrl: "", thumbnail: "",
                 },
             ];
             updateSectionData("items", next);
@@ -398,7 +371,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
         const items =
             Array.isArray(sectionData.items) && sectionData.items.length > 0
                 ? sectionData.items
-                : newLaunchProjects;
+                : [];
 
         const updateItem = (idx, patch) => {
             updateSectionData(
@@ -412,13 +385,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                 ...items,
                 {
                     id: Date.now(),
-                    title: "New Launch Residence",
-                    propertyType: "Apartment",
-                    typeBadge: "New Launch",
-                    price: "₹1.20 Cr",
-                    rate: "₹7,500/sq.ft",
-                    area: "1,400 sq.ft",
-                    location: "Pune",
+                    title: "", propertyType: "", price: "", rate: "", area: "", location: "",
                     images: [""],
                     isFeatured: true,
                     link: "/buy",
@@ -531,16 +498,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                 ...items,
                 {
                     id: Date.now(),
-                    name: "Luxury Residence",
-                    location: "Koregaon Park, Pune",
-                    heroLocation: "Koregaon Park, Pune",
-                    config: "3 & 4 BHK",
-                    area: "1,800 Sq. Ft.",
-                    price: "₹2.10 Cr*",
-                    badge: "Signature Living",
-                    image: "",
-                    developer: "PPI Partner",
-                    tagline: "Bespoke luxury residences.",
+                    name: "", image: "",
                 },
             ];
             updateSectionData("items", next);
@@ -714,7 +672,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
         const items =
             Array.isArray(sectionData.items) && sectionData.items.length > 0
                 ? sectionData.items
-                : defaultDevelopers;
+                : [];
 
         const addDeveloperContainer = () => {
             const next = [...items, { name: "New Developer", domain: "example.com", logoUrl: "" }];
@@ -805,7 +763,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
         const statItems =
             Array.isArray(sectionData.stats) && sectionData.stats.length > 0
                 ? sectionData.stats
-                : defaultStats.map(({ target, suffix, label }) => ({ target, suffix, label }));
+                : [];
 
         const addStatContainer = () => {
             const next = [...statItems, { target: 100, suffix: " +", label: "New Milestone" }];
@@ -910,14 +868,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                 ...items,
                 {
                     id: Date.now(),
-                    name: "New Locality",
-                    zone: "West Pune",
-                    subtitle: "Prime Residential Corridor",
-                    description: "High growth, excellent connectivity and infrastructure.",
-                    avgRate: "₹8,500 / sq.ft",
-                    listingsCount: "10+ Properties",
-                    image: "",
-                    searchLocation: "Pune",
+                    name: "", image: "",
                 },
             ];
             updateSectionData("items", next);
@@ -1044,18 +995,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                 ...items,
                 {
                     id: Date.now(),
-                    name: "New Landmark Project",
-                    developer: "Leading Builder",
-                    location: "Pune",
-                    price: "₹ 1.25 - 2.80 Cr",
-                    configuration: "2, 3 BHK Luxury Residences",
-                    subtitle: "2, 3 BHK Luxury Residences, Pune",
-                    status: "Under Construction",
-                    possession: "Under Construction",
-                    reraId: "RERA Approved",
-                    badge: "Featured",
-                    image: "",
-                    logo: "",
+                    name: "", developer: "", image: "", logo: "",
                 },
             ];
             updateSectionData("items", next);
@@ -1179,11 +1119,7 @@ export default function HomepageSectionItemsEditor({ sectionType, sectionData, u
                 ...items,
                 {
                     id: Date.now(),
-                    name: "Customer Name",
-                    role: "Verified Homebuyer",
-                    location: "Pune",
-                    rating: 5,
-                    text: "Pune Property Investors provided outstanding support throughout our journey to purchase a luxury home.",
+                    name: "", role: "", text: "", location: "", rating: 0,
                 },
             ];
             updateSectionData("items", next);

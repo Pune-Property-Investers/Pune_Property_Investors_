@@ -18,10 +18,10 @@ const EMPTY_ARTICLE = {
     title: "",
     slug: "",
     category: "Market Insights",
-    author: "Pune Property Research Team",
+    author: "",
     image: "",
     excerpt: "",
-    content: "<p>Write your article content here...</p>",
+    content: "",
     status: "Draft",
     publishDate: new Date().toISOString().slice(0, 10),
     seo: { title: "", description: "", slug: "" },
@@ -52,7 +52,7 @@ export default function ArticlesManager() {
     async function load() {
         setLoading(true);
         try {
-            const data = await articleService.list();
+            const data = await articleService.listAdmin();
             setArticles(Array.isArray(data) ? data : []);
         } catch (err) {
             showToast(err.message || "Failed to load articles", "error");

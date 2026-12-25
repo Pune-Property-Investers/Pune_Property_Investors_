@@ -1,22 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Header from "../layouts/Header";
 import HeroSection from "../home/HeroSection";
 import TrustHighlights from "../home/TrustHighlights";
-import FeaturedProperties from "../home/FeaturedProperties";
 import Footer from "../layouts/Footer";
-import PropertyReels from "../property-details/PropertyReels";
-import BrowseLocations from "../home/BrowseLocations";
-import NewLaunchProjects from "../home/NewLaunchProjects";
-import UpcomingProjects from "../home/UpcomingProjects";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
-import FeaturedProjects from "../home/FeaturedProjects";
-import { usePublishedCms } from "../../services/liveContent";
+import ErrorBoundary from "../common/ErrorBoundary";
+import { homeSections } from "../../lib/homeLayout";
+import { useCmsState } from "../../services/liveContent";
 import "./Home.css";
 
 // Lazy-load below-the-fold sections & floating popups to reduce initial JS bundle & improve LCP/INP
+const FeaturedProperties = dynamic(() => import("../home/FeaturedProperties"));
+const NewLaunchProjects = dynamic(() => import("../home/NewLaunchProjects"));
+const PropertyReels = dynamic(() => import("../property-details/PropertyReels"));
+const BrowseLocations = dynamic(() => import("../home/BrowseLocations"));
+const UpcomingProjects = dynamic(() => import("../home/UpcomingProjects"));
+const FeaturedProjects = dynamic(() => import("../home/FeaturedProjects"));
 const AdvertisementPopup = dynamic(() => import("../common/AdvertisementPopup"), { ssr: false });
 const TrustStats = dynamic(() => import("../home/TrustStats"));
 const Workflow = dynamic(() => import("../home/Workflow"));
@@ -108,152 +110,75 @@ function renderPublishedSection(section, activeTab, setActiveTab, published) {
     }
 }
 
+const deferredSections = {
+    "featured-properties": "featured-properties", "new-launches": "new-launch-projects",
+    "property-reels": "", reels: "", shorts: "", "browse-locations": "browse-locations",
+    "featured-projects": "projects", "upcoming-projects": "upcoming-projects",
+    "developer-logos": "", testimonials: "testimonials", workflow: "", "trust-stats": "",
+};
+
+// Keep anchor targets available while carousels and embeds are outside the viewport.
+function NearbySection({ type, children, showcasesReady, setShowcasesReady }) {
+    const marker = useRef(null);
+    const [near, setNear] = useState(false);
+    // These two carousels share the same property link lookup.
+    const showcase = type === "featured-properties" || type === "new-launches";
+    const visible = showcase ? showcasesReady : near;
+    const setVisible = showcase ? setShowcasesReady : setNear;
+    const anchor = deferredSections[type];
+    useEffect(() => {
+        if (visible || anchor === undefined) return;
+        if (!window.IntersectionObserver) {
+            setVisible(true);
+            return;
+        }
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) setVisible(true);
+        }, { rootMargin: showcase ? "0px" : "350px 0px" });
+        observer.observe(marker.current);
+        return () => observer.disconnect();
+    }, [anchor, visible, setVisible, showcase]);
+    if (visible || anchor === undefined) return children;
+    return <div ref={marker} id={anchor || undefined} style={{ minHeight: 480 }} aria-hidden="true" />;
+}
+
 function Home() {
     const [activeTab, setActiveTab] = useState("");
-    const published = usePublishedCms("homepage", true);
-
-    let sections = Array.isArray(published?.homepage?.sections)
-        ? [...published.homepage.sections].sort((a, b) => (a.order || 0) - (b.order || 0))
-        : null;
-
-    if (sections && sections.length > 0) {
-        const hasReels = sections.some((s) => s.type === "property-reels" || s.type === "shorts" || s.type === "reels");
-        if (!hasReels) {
-            const browseIdx = sections.findIndex((s) => s.type === "browse-locations");
-            const reelsSection = {
-                id: "property-reels",
-                type: "property-reels",
-                enabled: true,
-                order: browseIdx !== -1 ? (sections[browseIdx].order || 5) - 0.5 : 4.5,
-                data: {},
-            };
-            if (browseIdx !== -1) {
-                sections = [
-                    ...sections.slice(0, browseIdx),
-                    reelsSection,
-                    ...sections.slice(browseIdx),
-                ];
-            } else {
-                sections = [...sections, reelsSection];
-            }
-        }
-        // Ensure Testimonials section is enabled
-        const testIdx = sections.findIndex((s) => s.type === "testimonials");
-        if (testIdx !== -1) {
-            sections[testIdx] = { ...sections[testIdx], enabled: true };
-        } else {
-            sections = [
-                ...sections,
-                {
-                    id: "testimonials",
-                    type: "testimonials",
-                    enabled: true,
-                    order: 12,
-                    data: {},
-                },
-            ];
-        }
-
-        // Hide smart-calculator for now per user request
-        sections = sections.filter((s) => s.type !== "smart-calculator");
-
-        const adSection = sections.find((s) => s.type === "advertisements");
-        const showSidebar = adSection ? adSection.enabled : true;
-
-        const fullWidthTop = sections.filter((s) => s.type === "hero");
-        const mainColumn = sections.filter((s) => MAIN_COLUMN_TYPES.has(s.type));
-        const fullWidthBottom = sections.filter(
-            (s) => s.type !== "hero" && s.type !== "advertisements" && !MAIN_COLUMN_TYPES.has(s.type)
-        );
-
-        return (
-            <>
-                <Header />
-
-                <main className="home-page">
-                    {fullWidthTop.filter((section) => section.enabled).map((section, index) => (
-                        <HeroSection
-                            key={index === 0 ? "primary-hero" : section.id}
-                            activeTab={activeTab}
-                            onTabChange={setActiveTab}
-                            previewData={section.data}
-                        />
-                    ))}
-
-                    <div className="home-page__content-layout">
-                        <div className="home-page__main-content">
-                            {mainColumn.map((sec) =>
-                                renderPublishedSection(sec, activeTab, setActiveTab, published)
-                            )}
-                        </div>
-
-                        {showSidebar && (
-                            <aside className="home-page__sidebar">
-                                <AdvertisementSidebar customAds={published?.advertisements} />
-                            </aside>
-                        )}
-                    </div>
-
-                    {fullWidthBottom.map((sec) =>
-                        renderPublishedSection(sec, activeTab, setActiveTab, published)
-                    )}
-                </main>
-
-                <Footer />
-                <AdvertisementPopup customAds={published?.advertisements} />
-            </>
-        );
-    }
-
+    const [showcasesReady, setShowcasesReady] = useState(false);
+    const { data: published, error, retry } = useCmsState("layout");
+    const sections = published ? [...homeSections(published.homepage)]
+        .filter(section => section?.enabled)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) : [];
+    const render = section => (
+        <ErrorBoundary key={section.id}>
+            <NearbySection type={section.type} showcasesReady={showcasesReady} setShowcasesReady={setShowcasesReady}>
+                {renderPublishedSection(section, activeTab, setActiveTab, published)}
+            </NearbySection>
+        </ErrorBoundary>
+    );
+    const sidebar = sections.find(section => section.type === "advertisements");
+    const main = sections.filter(section => MAIN_COLUMN_TYPES.has(section.type));
     return (
         <>
             <Header />
-
-            <main className="home-page">
-                {/* Full-width hero */}
-                {[<HeroSection
-                    key="primary-hero"
-                    activeTab={activeTab}
-                    onTabChange={setActiveTab}
-                />]}
-
-                {/* Main content and right advertisement sidebar */}
-                <div className="home-page__content-layout">
-                    <div className="home-page__main-content">
-                        {/* 100% Trust, Zero Brokerage, Best Launch Price Highlights */}
-                        <TrustHighlights />
-
-                        {/* 1. Projects in Pune showcase with YouTube Video Tours in Play */}
-                        <FeaturedProperties
-                            filters={{ projectType: activeTab }}
-                        />
-
-                        <NewLaunchProjects />
-                        <PropertyReels />
-                        <BrowseLocations />
-
-                        {/* 3. Upcoming Projects & Pre-Launch Milestones */}
-                        <FeaturedProjects />
-                        <UpcomingProjects />
+            <main className="home-page" aria-busy={!published && !error}>
+                {error && <p role="alert">Unable to load homepage sections. <button onClick={retry}>Try again</button></p>}
+                {!published && !error && <div style={{ minHeight: "100dvh" }} />}
+                {sections.filter(section => section.type === "hero").map(render)}
+                {(main.length > 0 || sidebar) && (
+                    <div className="home-page__content-layout">
+                        <div className="home-page__main-content">{main.map(render)}</div>
+                        {sidebar && (
+                            <aside className="home-page__sidebar">
+                                <ErrorBoundary><AdvertisementSidebar customAds={sidebar.data?.items} /></ErrorBoundary>
+                            </aside>
+                        )}
                     </div>
-
-                    <aside className="home-page__sidebar">
-                        <AdvertisementSidebar />
-                    </aside>
-                </div>
-
-                <Workflow />
-                <DeveloperLogos />
-                <Testimonials />
-
-                {/* Full-width Architectural Contact Us section */}
-                <HomeContact />
-
-                <TrustStats />
+                )}
+                {sections.filter(section => !["hero", "advertisements"].includes(section.type) && !MAIN_COLUMN_TYPES.has(section.type)).map(render)}
             </main>
-
             <Footer />
-            <AdvertisementPopup />
+            <ErrorBoundary><AdvertisementPopup /></ErrorBoundary>
         </>
     );
 }

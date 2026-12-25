@@ -13,7 +13,7 @@ export const listProjects = async (req, res, next) => {
 export const getProjectById = async (req, res, next) => {
     try {
         const project = await ProjectModel.getById(req.params.id);
-        if (!project) return renderError(res, "Project not found", 404);
+        if (project?.publicationStatus !== "Published") return renderError(res, "Project not found", 404);
         return renderSuccess(res, project, "Project retrieved successfully");
     } catch (err) {
         next(err);

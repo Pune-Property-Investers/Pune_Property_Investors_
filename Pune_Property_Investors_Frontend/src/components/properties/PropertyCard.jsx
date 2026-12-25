@@ -3,13 +3,11 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Star, Crown, ArrowUpRight, Sparkles } from "lucide-react";
-import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
+import { configurationText, priceText, reraText } from "../../lib/propertyDisplay";
 import "./PropertyCard.css";
 
-const FALLBACK_IMAGE =
-    "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 function normalizeSlideUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -29,7 +27,7 @@ function PropertyCard({ property, disableLink = false }) {
     const [logoFailed, setLogoFailed] = useState(false);
 
     const slides = useMemo(() => {
-        if (!property) return [FALLBACK_IMAGE];
+        if (!property) return [];
         const rawList = Array.isArray(property.imageUrls)
             ? property.imageUrls
             : Array.isArray(property.images)
@@ -39,7 +37,7 @@ function PropertyCard({ property, disableLink = false }) {
             .map((u) => normalizeSlideUrl(u))
             .filter(Boolean);
         const unique = Array.from(new Set(combined));
-        return unique.length > 0 ? unique : [FALLBACK_IMAGE];
+        return unique;
     }, [property]);
 
     useEffect(() => {
@@ -61,46 +59,17 @@ function PropertyCard({ property, disableLink = false }) {
 
     if (!property) return null;
 
-    const activeRawImg = slides[slideIdx % slides.length] || FALLBACK_IMAGE;
-    const imgSrc = failedUrls[activeRawImg] ? FALLBACK_IMAGE : activeRawImg;
+    const activeRawImg = slides[slideIdx % slides.length];
+    const imgSrc = failedUrls[activeRawImg] ? null : activeRawImg;
 
     const propertyUrl = property.slug
         ? `/properties/${property.slug}`
         : (property.id ? `/property/${property.id}` : "/buy");
-    const badgeText = property.badge || "Featured";
-
-    const configText =
-        property.configuration ||
-        (property.bedrooms
-            ? `${property.bedrooms} BHK Apartment`
-            : property.propertyType || "Residential");
-
-    const developerName = property.developer || property.brandName || "Prime Realty";
-
-    /* ── Price: split into amount line + "Cr" line ── */
-    let priceAmount = "Price on Request";
-    let priceUnit = "";
-    if (typeof property.price === "string") {
-        const priceMatch = property.price.match(/^(₹\s*[\d.,]+\s*-\s*[\d.,]+)\s*(Cr|Lac|L)?$/i);
-        priceAmount = priceMatch ? priceMatch[1] : property.price;
-        priceUnit = priceMatch ? priceMatch[2] || "" : "";
-    } else if (typeof property.price === "number" && property.price > 0) {
-        if (property.price >= 10000000) {
-            priceAmount = `₹ ${(property.price / 10000000).toFixed(2)}`;
-            priceUnit = "Cr";
-        } else if (property.price >= 100000) {
-            priceAmount = `₹ ${(property.price / 100000).toFixed(2)}`;
-            priceUnit = "Lakh";
-        } else {
-            priceAmount = `₹ ${property.price.toLocaleString("en-IN")}`;
-        }
-    }
-
-    const rawLogo = property.logo || property.logoUrl;
-    const developerDomain = property.domain || "parasbuildtech.com";
-    const logoSrc =
-        resolveDeveloperLogoUrl(rawLogo, developerName) ||
-        `https://www.google.com/s2/favicons?domain=${developerDomain}&sz=128`;
+    const badgeText = property.badge;
+    const configText = configurationText(property);
+    const developerName = property.developer ?? property.brandName ?? "";
+    const priceAmount = priceText(property);
+    const logoSrc = normalizeSlideUrl(property.developerLogo ?? property.logo ?? property.logoUrl);
 
     const toggleStar = (e) => {
         e.preventDefault();
@@ -112,7 +81,7 @@ function PropertyCard({ property, disableLink = false }) {
         <>
             {/* TOP MEDIA AREA WITH BUILDING SITE IMAGE SLIDESHOW */}
             <div className="property-card__media">
-                <img
+                    {imgSrc && <img
                     src={imgSrc}
                     alt={`${property.name} site view ${slideIdx + 1}`}
                     className="property-card__img"
@@ -121,7 +90,7 @@ function PropertyCard({ property, disableLink = false }) {
                     onError={() =>
                         setFailedUrls((prev) => ({ ...prev, [activeRawImg]: true }))
                     }
-                />
+                    />}
 
                 {/* Featured Tag (Golden Pill) */}
                 <span className="property-card__badge">
@@ -192,10 +161,10 @@ function PropertyCard({ property, disableLink = false }) {
                                 <div className="property-card__logo-fallback">
                                     <Crown size={14} className="property-card__crown-icon" />
                                     <span className="property-card__logo-top">
-                                        {property.logoBrand || developerName.split(" ")[0] || "PARAS"}
+                                    {property.logoBrand || developerName}
                                     </span>
                                     <span className="property-card__logo-mid">
-                                        {property.name?.split(" ")[1]?.toUpperCase() || "EMPEROR"}
+                                    {property.logoSub}
                                     </span>
                                 </div>
                             )}
@@ -206,28 +175,24 @@ function PropertyCard({ property, disableLink = false }) {
                     <div className="property-card__body">
                         {/* Project Title */}
                         <h3 className="property-card__title">
-                            {property.name}
+                    {property.name ?? property.title}
                         </h3>
 
                         {/* Configuration & Locality Subtitle (truncated with ellipsis) */}
                         <p className="property-card__sub">
-                            {configText},…
+                    {configText}
                         </p>
 
                         {/* Price Row */}
                         <div className="property-card__price-row">
                             <strong className="property-card__price">
                                 <span className="property-card__price-amount">{priceAmount}</span>
-                                {priceUnit && (
-                                    <span className="property-card__price-unit">{priceUnit}</span>
-                                )}
                             </strong>
                         </div>
 
-                        {/* Footer Row: Static RERA Approved & View Project CTA */}
                         <div className="property-card__footer">
                             <span className="property-card__rera">
-                                RERA Approved
+                        {reraText(property)}
                             </span>
 
                             <span className="property-card__cta">

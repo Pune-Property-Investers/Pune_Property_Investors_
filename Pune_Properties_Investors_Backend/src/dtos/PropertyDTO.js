@@ -4,16 +4,13 @@
  */
 
 const VALID_CATEGORIES = ["residential", "commercial", "plot", "luxury"];
-const VALID_STATUSES = ["Under Construction", "Ready to Move", "New Launch"];
-
-function normalizeStatus(status, possession = "") {
-    const s = String(status || "").trim();
-    if (VALID_STATUSES.includes(s)) return s;
-    const p = String(possession || "").toLowerCase();
-    if (p.includes("ready") || p.includes("immediate")) return "Ready to Move";
-    if (p.includes("new")) return "New Launch";
-    return "Under Construction";
+function normalizeStatus(value) {
+    // Publication is independent of construction progress.
+    return ["Published", "Draft"].includes(value) ? "" : String(value ?? "").trim();
 }
+
+const text = value => String(value ?? "").trim();
+const flag = value => value === true || value === 1 || value === "1" || value === "true";
 
 /**
  * Validates and sanitizes incoming property creation / update payloads
@@ -28,14 +25,16 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
     }
 
     if (!isUpdate || data.location !== undefined) {
-        if (!data.location || typeof data.location !== "string") {
+        if (typeof data.location !== "string" || !data.location.trim()) {
             errors.push("Location is required");
         }
     }
 
-    if (!isUpdate || (data.price !== undefined && data.numericPrice === undefined)) {
-        const numeric = Number(data.numericPrice ?? data.price);
-        if (data.price !== undefined && (isNaN(numeric) || numeric < 0)) {
+    const rawPrice = data.numericPrice !== undefined ? data.numericPrice : data.price;
+    const numericPrice = rawPrice == null || text(rawPrice) === "" ? null : Number(rawPrice);
+    if (numericPrice !== null) {
+        const numeric = numericPrice;
+        if (!Number.isFinite(numeric) || numeric < 0) {
             errors.push("A valid price is required");
         }
     }
@@ -47,6 +46,8 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         }
     }
 
+    if (data.publicationStatus !== undefined && !["Published", "Draft"].includes(data.publicationStatus)) errors.push("Invalid publication status");
+
     if (errors.length > 0) {
         const error = new Error("Validation Error");
         error.statusCode = 400;
@@ -57,8 +58,12 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
     if (isUpdate) {
         const patch = {};
         if (data.title !== undefined) patch.title = data.title.trim();
-        if (data.developer !== undefined || data.projectName !== undefined) {
-            patch.developer = (data.developer || data.projectName || "").trim();
+        if (data.developer !== undefined) patch.developer = text(data.developer);
+        if (data.projectName !== undefined) patch.projectName = text(data.projectName);
+        if (data.areaUnit !== undefined) patch.areaUnit = text(data.areaUnit);
+        if (data.brochureUrl !== undefined) patch.brochureUrl = text(data.brochureUrl);
+        if (data.publicationStatus !== undefined || ["Draft", "Published"].includes(data.status)) {
+            patch.publicationStatus = data.publicationStatus ?? data.status;
         }
         if (data.developerLogoSize !== undefined) {
             const parsed = Number(data.developerLogoSize);
@@ -71,24 +76,22 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         if (data.propertyType !== undefined) patch.propertyType = data.propertyType;
         if (data.purpose !== undefined) patch.purpose = String(data.purpose).toLowerCase();
         if (data.priceLabel !== undefined || data.priceDisplay !== undefined || data.price !== undefined) {
-            patch.price = String(data.priceLabel || data.priceDisplay || data.price);
+            patch.price = text(data.priceLabel ?? data.priceDisplay ?? data.price);
+            patch.priceLabel = text(data.priceLabel ?? data.priceDisplay);
         }
-        if (data.numericPrice !== undefined || data.price !== undefined) {
-            const num = Number(data.numericPrice ?? data.price);
-            if (!isNaN(num)) patch.numericPrice = num;
-        }
-        if (data.area !== undefined) patch.area = String(data.area);
+        if (data.numericPrice !== undefined || patch.price !== undefined) patch.numericPrice = numericPrice;
+        if (data.area !== undefined) patch.area = text(data.area);
         if (data.bhk !== undefined) patch.bhk = Array.isArray(data.bhk) ? data.bhk : [data.bhk];
-        if (data.status !== undefined) patch.status = normalizeStatus(data.status, data.possession);
-        if (data.possession !== undefined) patch.possession = data.possession;
-        if (data.isNewLaunch !== undefined) patch.isNewLaunch = Boolean(data.isNewLaunch);
+        if (data.status !== undefined && !["Published", "Draft"].includes(data.status)) patch.status = normalizeStatus(data.status);
+        if (data.possession !== undefined) patch.possession = text(data.possession);
+        if (data.isNewLaunch !== undefined) patch.isNewLaunch = flag(data.isNewLaunch);
         if (data.isFeatured !== undefined || data.featured !== undefined) {
-            patch.isFeatured = Boolean(data.isFeatured ?? data.featured);
+            patch.isFeatured = flag(data.isFeatured ?? data.featured);
         }
-        if (data.isTrending !== undefined) patch.isTrending = Boolean(data.isTrending);
-        if (data.isVisible !== undefined) patch.isVisible = Boolean(data.isVisible);
+        if (data.isTrending !== undefined) patch.isTrending = flag(data.isTrending);
+        if (data.isVisible !== undefined) patch.isVisible = flag(data.isVisible);
         if (data.displayOrder !== undefined) patch.displayOrder = Math.max(0, Math.round(Number(data.displayOrder) || 0));
-        if (data.verified !== undefined) patch.verified = Boolean(data.verified);
+        if (data.verified !== undefined) patch.verified = flag(data.verified);
         if (data.badge !== undefined) patch.badge = data.badge;
         if (data.image !== undefined) patch.image = data.image;
         if (data.cardImages !== undefined) patch.cardImages = Array.isArray(data.cardImages) ? data.cardImages : [];
@@ -99,57 +102,60 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         if (data.floorPlans !== undefined) patch.floorPlans = Array.isArray(data.floorPlans) ? data.floorPlans : [];
         if (data.videoUrl !== undefined) patch.videoUrl = data.videoUrl;
         if (data.amenities !== undefined) patch.amenities = Array.isArray(data.amenities) ? data.amenities : [];
-        if (data.description !== undefined) patch.description = String(data.description).trim();
-        if (data.configuration !== undefined) patch.configuration = String(data.configuration).trim();
-        if (data.availableFlats !== undefined) patch.availableFlats = String(data.availableFlats).trim();
-        if (data.landArea !== undefined) patch.landArea = String(data.landArea).trim();
-        if (data.towersCount !== undefined) patch.towersCount = String(data.towersCount).trim();
-        if (data.towers !== undefined) patch.towers = String(data.towers).trim();
-        if (data.floorsCount !== undefined) patch.floorsCount = String(data.floorsCount).trim();
-        if (data.reraId !== undefined) patch.reraId = String(data.reraId).trim();
-        if (data.developerLogo !== undefined) patch.developerLogo = String(data.developerLogo).trim();
-        if (data.priceLabel !== undefined) patch.priceLabel = String(data.priceLabel).trim();
+        if (data.description !== undefined) patch.description = text(data.description);
+        if (data.configuration !== undefined) patch.configuration = text(data.configuration);
+        if (data.availableFlats !== undefined) patch.availableFlats = text(data.availableFlats);
+        if (data.landArea !== undefined) patch.landArea = text(data.landArea);
+        if (data.towersCount !== undefined) patch.towersCount = text(data.towersCount);
+        if (data.towers !== undefined) patch.towers = text(data.towers);
+        if (data.floorsCount !== undefined) patch.floorsCount = text(data.floorsCount);
+        if (data.reraId !== undefined) patch.reraId = text(data.reraId);
+        if (data.developerLogo !== undefined) patch.developerLogo = text(data.developerLogo);
+        if (data.priceLabel !== undefined) patch.priceLabel = text(data.priceLabel);
         if (data.bedrooms !== undefined) patch.bedrooms = Number(data.bedrooms) || 0;
-        if (data.bathrooms !== undefined) patch.bathrooms = Number(data.bathrooms) || 1;
-        if (data.furnishing !== undefined) patch.furnishing = String(data.furnishing).trim();
-        if (data.aboutPopupDetails !== undefined) patch.aboutPopupDetails = String(data.aboutPopupDetails).trim();
-        if (data.popupBhkDetails !== undefined) patch.popupBhkDetails = String(data.popupBhkDetails).trim();
-        if (data.popupPriceDetails !== undefined) patch.popupPriceDetails = String(data.popupPriceDetails).trim();
-        if (data.popupHighlights !== undefined) patch.popupHighlights = String(data.popupHighlights).trim();
-        if (data.possessionDetails !== undefined) patch.possessionDetails = String(data.possessionDetails).trim();
+        if (data.bathrooms !== undefined) patch.bathrooms = Number(data.bathrooms) || 0;
+        if (data.furnishing !== undefined) patch.furnishing = text(data.furnishing);
+        if (data.aboutPopupDetails !== undefined) patch.aboutPopupDetails = text(data.aboutPopupDetails);
+        if (data.popupBhkDetails !== undefined) patch.popupBhkDetails = text(data.popupBhkDetails);
+        if (data.popupPriceDetails !== undefined) patch.popupPriceDetails = text(data.popupPriceDetails);
+        if (data.popupHighlights !== undefined) patch.popupHighlights = text(data.popupHighlights);
+        if (data.possessionDetails !== undefined) patch.possessionDetails = text(data.possessionDetails);
         if (data.towersList !== undefined) patch.towersList = Array.isArray(data.towersList) ? data.towersList : [];
         if (data.popupFaqs !== undefined) patch.popupFaqs = Array.isArray(data.popupFaqs) ? data.popupFaqs : [];
         return patch;
     }
 
-    const numericPrice = Number(data.numericPrice ?? data.price ?? 0) || 0;
-    const priceStr = data.priceLabel || data.priceDisplay || (numericPrice > 0 ? `₹${numericPrice.toLocaleString("en-IN")}` : String(data.price || "On Request"));
+    const priceStr = text(data.priceLabel ?? data.priceDisplay ?? data.price);
 
     return {
         title: data.title?.trim(),
         slug: data.slug || `${String(data.title || "property").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}-${Date.now()}`,
-        developer: (data.developer || data.projectName || "Independent Developer").trim(),
+        developer: text(data.developer),
+        projectName: text(data.projectName),
+        areaUnit: text(data.areaUnit ?? "sq.ft."),
+        brochureUrl: text(data.brochureUrl),
+        publicationStatus: data.publicationStatus ?? (data.status === "Draft" ? "Draft" : "Published"),
         developerLogoSize: Number.isFinite(Number(data.developerLogoSize))
             ? Math.min(250, Math.max(50, Math.round(Number(data.developerLogoSize))))
             : 100,
         location: data.location?.trim(),
-        locality: data.locality?.trim() || data.location?.split(",")[0]?.trim(),
-        city: data.city?.trim() || "Pune",
+        locality: text(data.locality),
+        city: text(data.city),
         propertyCategory: (data.propertyCategory || "residential").toLowerCase(),
-        propertyType: data.propertyType || "Apartment",
+        propertyType: text(data.propertyType),
         purpose: (data.purpose || "buy").toLowerCase(),
         price: priceStr,
         numericPrice,
-        area: data.area ? String(data.area) : "",
+        area: text(data.area),
         bhk: Array.isArray(data.bhk) ? data.bhk : (data.bhk !== undefined ? [data.bhk] : []),
-        status: normalizeStatus(data.status, data.possession),
-        possession: data.possession || "Under Construction",
-        isNewLaunch: Boolean(data.isNewLaunch),
-        isFeatured: Boolean(data.isFeatured ?? data.featured),
-        isTrending: Boolean(data.isTrending),
-        isVisible: data.isVisible !== undefined ? Boolean(data.isVisible) : true,
+        status: normalizeStatus(data.status),
+        possession: text(data.possession),
+        isNewLaunch: flag(data.isNewLaunch),
+        isFeatured: flag(data.isFeatured ?? data.featured),
+        isTrending: flag(data.isTrending),
+        isVisible: data.isVisible !== undefined ? flag(data.isVisible) : true,
         displayOrder: Math.max(0, Math.round(Number(data.displayOrder) || 0)),
-        verified: data.verified !== undefined ? Boolean(data.verified) : true,
+        verified: flag(data.verified),
         badge: data.badge || "",
         image: data.image || "",
         cardImages: Array.isArray(data.cardImages) ? data.cardImages : (data.image ? [data.image] : []),
@@ -159,23 +165,23 @@ export const validatePropertyDTO = (data, isUpdate = false) => {
         videoUrl: data.videoUrl || "",
         amenities: Array.isArray(data.amenities) ? data.amenities : [],
         description: data.description?.trim() || "",
-        configuration: data.configuration ? String(data.configuration).trim() : "",
-        availableFlats: data.availableFlats ? String(data.availableFlats).trim() : "",
-        landArea: data.landArea ? String(data.landArea).trim() : "",
-        towersCount: data.towersCount ? String(data.towersCount).trim() : "",
-        towers: data.towers ? String(data.towers).trim() : "",
-        floorsCount: data.floorsCount ? String(data.floorsCount).trim() : "",
-        reraId: data.reraId ? String(data.reraId).trim() : "",
-        developerLogo: data.developerLogo ? String(data.developerLogo).trim() : "",
-        priceLabel: data.priceLabel ? String(data.priceLabel).trim() : "",
+        configuration: text(data.configuration),
+        availableFlats: text(data.availableFlats),
+        landArea: text(data.landArea),
+        towersCount: text(data.towersCount),
+        towers: text(data.towers),
+        floorsCount: text(data.floorsCount),
+        reraId: text(data.reraId),
+        developerLogo: text(data.developerLogo),
+        priceLabel: text(data.priceLabel ?? data.priceDisplay),
         bedrooms: Number(data.bedrooms) || 0,
-        bathrooms: Number(data.bathrooms) || 1,
-        furnishing: data.furnishing ? String(data.furnishing).trim() : "",
-        aboutPopupDetails: data.aboutPopupDetails ? String(data.aboutPopupDetails).trim() : "",
-        popupBhkDetails: data.popupBhkDetails ? String(data.popupBhkDetails).trim() : "",
-        popupPriceDetails: data.popupPriceDetails ? String(data.popupPriceDetails).trim() : "",
-        popupHighlights: data.popupHighlights ? String(data.popupHighlights).trim() : "",
-        possessionDetails: data.possessionDetails ? String(data.possessionDetails).trim() : "",
+        bathrooms: Number(data.bathrooms) || 0,
+        furnishing: text(data.furnishing),
+        aboutPopupDetails: text(data.aboutPopupDetails),
+        popupBhkDetails: text(data.popupBhkDetails),
+        popupPriceDetails: text(data.popupPriceDetails),
+        popupHighlights: text(data.popupHighlights),
+        possessionDetails: text(data.possessionDetails),
         towersList: Array.isArray(data.towersList) ? data.towersList : [],
         popupFaqs: Array.isArray(data.popupFaqs) ? data.popupFaqs : []
     };
@@ -191,8 +197,8 @@ export const validatePropertyFilterDTO = (query) => {
         propertyType: query.propertyType && query.propertyType !== "all" ? String(query.propertyType).trim() : null,
         propertyCategory: query.category && query.category !== "all" ? String(query.category).toLowerCase().trim() : null,
         bhk: query.bhk && query.bhk !== "all" ? String(query.bhk).trim() : null,
-        minPrice: query.minPrice ? Number(query.minPrice) : null,
-        maxPrice: query.maxPrice ? Number(query.maxPrice) : null,
+        minPrice: query.minPrice != null && query.minPrice !== "" ? Number(query.minPrice) : null,
+        maxPrice: query.maxPrice != null && query.maxPrice !== "" ? Number(query.maxPrice) : null,
         isNewLaunch: query.isNewLaunch === "true" || query.isNewLaunch === true,
         isFeatured: query.isFeatured === "true" || query.isFeatured === true,
         includeHidden: query.includeHidden === "true" || query.isVisible === "all",

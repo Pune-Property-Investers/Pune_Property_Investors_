@@ -47,20 +47,15 @@ const getAssetPath = (path) => {
 
 const WHATSAPP_NUMBER = "917019707070";
 
-const STATS = [
-    { prefix: "₹", target: 750, suffix: "+ Cr", label: "Advised Transactions", sub: "Across Luxury Corridors" },
-    { target: 1500, suffix: "+", label: "Happy Families", sub: "Homebuyers & NRI Investors" },
-    { target: 100, suffix: "%", label: "MahaRERA Verified", sub: "Zero-Litigation Mandates" },
-    { target: 15, suffix: "+ Yrs", label: "Executive Leadership", sub: "Pune Real Estate Mastery" },
-];
+import { usePublicData } from "../../hooks/usePublicData";
+import { trustStatService } from "../../services/trustStat.service";
+import { developerService } from "../../services/developer.service";
 
 function AnimatedStatNumber({ target, prefix = "", suffix = "", started }) {
     const [count, setCount] = useState(0);
-    const hasAnimated = useRef(false);
 
     useEffect(() => {
-        if (!started || hasAnimated.current) return;
-        hasAnimated.current = true;
+        if (!started) return;
 
         const duration = 2000;
         let frameId;
@@ -124,16 +119,6 @@ const PILLARS = [
     },
 ];
 
-const BUILDERS = [
-    { name: "Panchshil Realty", tag: "Luxury Commercial & Residential" },
-    { name: "Godrej Properties", tag: "Premium Integrated Townships" },
-    { name: "Lodha Group", tag: "Iconic Landmarks & Penthouses" },
-    { name: "VTP Realty", tag: "High-Rise Living & High ROI" },
-    { name: "Kohinoor Group", tag: "Quality Residential Corridors" },
-    { name: "Mantra Properties", tag: "Modern Urban Living" },
-    { name: "Gera Developments", tag: "ChildCentric® & Commercial Hubs" },
-];
-
 const OFFICES = [
     {
         id: "kharadi",
@@ -177,6 +162,8 @@ export default function AboutPage() {
     const published = usePublishedCms("about");
     const aboutData = published?.homepage?.about || null;
     const [activeOfficeTab, setActiveOfficeTab] = useState(0);
+    const stats = usePublicData(trustStatService.list, "", "trust-stats").data ?? [];
+    const builders = usePublicData(developerService.list, "", "developers").data ?? [];
     const [customHeroBg, setCustomHeroBg] = useState("");
 
     useEffect(() => {
@@ -241,29 +228,31 @@ export default function AboutPage() {
                 {/* 1. ARCHITECTURAL EDITORIAL HERO */}
                 <section className="about-hero">
                     <div className="about-hero__bg-wrap">
-                        <Image
-                            src={customHeroBg || "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85"}
+                        {(aboutData?.backgroundImage ?? customHeroBg) && <Image
+                            src={resolveAssetUrl(aboutData?.backgroundImage ?? customHeroBg)}
                             alt="Luxury Pune Real Estate Architecture"
                             fill
                             priority
                             sizes="100vw"
                             className="about-hero__bg-image"
-                        />
+                        />}
                         <div className="about-hero__overlay" />
                     </div>
 
                     <div className="container about-hero__content">
+                        {aboutData?.eyebrow && <span>{aboutData.eyebrow}</span>}
                         <h1 className="about-hero__title">
-                            Architecting Trust in <em>Pune&apos;s Prime Real Estate.</em>
+                            {aboutData?.title ?? "Architecting Trust in"} <em>{aboutData?.titleAccent ?? "Pune’s Prime Real Estate."}</em>
                         </h1>
-
+                        {aboutData?.description && <p>{aboutData.description}</p>}
                         {/* Floating Live Metrics Bar */}
                         <div ref={statsRef} className="about-stats-card">
-                            {STATS.map((stat) => (
+                            {stats.filter(s => s.isActive !== false && String(s.targetValue ?? s.target ?? "").trim()
+                                && Number.isFinite(Number(s.targetValue ?? s.target))).map((stat) => (
                                 <div key={stat.label} className="about-stat-item">
                                     <div className="about-stat-value">
                                         <AnimatedStatNumber
-                                            target={stat.target}
+                                            target={Number(stat.targetValue ?? stat.target)}
                                             prefix={stat.prefix}
                                             suffix={stat.suffix}
                                             started={statsStarted}
@@ -284,10 +273,12 @@ export default function AboutPage() {
                             <div className="about-story__copy">
                                 <span className="about-section-tag">OUR HERITAGE &amp; MISSION</span>
                                 <h2 className="about-section-heading">
-                                    Empowering Homebuyers With <em>Uncompromising Transparency.</em>
+                                    {aboutData?.storyTitle ?? <>Empowering Homebuyers With <em>Uncompromising Transparency.</em></>}
                                 </h2>
 
-                                <p className="about-lead-text">
+                                {aboutData?.storyContent != null ? (
+                                    <div className="about-paragraph" dangerouslySetInnerHTML={{ __html: aboutData.storyContent }} />
+                                ) : <><p className="about-lead-text">
                                     Founded with a clear conviction that buying real estate should be guided by
                                     rigorous legal analysis, financial clarity, and institutional honesty—not aggressive
                                     sales pitches.
@@ -298,7 +289,7 @@ export default function AboutPage() {
                                     in Kharadi into a multi-branch network across Pune. Today, we advise top corporate
                                     executives, IT leaders, doctors, and NRI families looking for luxury penthouses,
                                     villas, and high-yielding commercial assets.
-                                </p>
+                                </p></>}
 
                                 <div className="about-values-list">
                                     <div className="about-value-item">
@@ -331,8 +322,8 @@ export default function AboutPage() {
                                 </div>
 
                                 <div className="about-story__cta">
-                                    <Link href="/buy" className="about-editorial-btn">
-                                        <span>Browse Verified Listings</span>
+                                    <Link href={aboutData?.ctaUrl || "/buy"} className="about-editorial-btn">
+                                        <span>{aboutData?.ctaText ?? "Browse Verified Listings"}</span>
                                         <ArrowRight size={16} />
                                     </Link>
                                     <div className="about-story__rera-badge">
@@ -410,7 +401,7 @@ export default function AboutPage() {
                         </div>
 
                         <div className="about-builders-grid">
-                            {BUILDERS.map((builder) => (
+                            {builders.filter(d => d.isActive !== false).map((builder) => (
                                 <div key={builder.name} className="about-builder-card">
                                     <div className="about-builder-logo-mark">
                                         <Building2 size={20} />

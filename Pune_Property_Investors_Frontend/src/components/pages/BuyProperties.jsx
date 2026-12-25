@@ -21,8 +21,7 @@ import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
 import { propertyService } from "../../services/property.service.js";
-import { locationService } from "../../services/location.service";
-import { usePublishedCms } from "../../services/liveContent";
+import { usePublicData } from "../../hooks/usePublicData";
 import { matchesBhkFilter } from "../../lib/propertyBhk";
 import { matchesPriceFilter, getSortablePrice } from "../../lib/propertyPrice";
 import { matchesLocationFilter, normalizeLocationText } from "../../lib/propertyLocation";
@@ -39,50 +38,8 @@ const DEFAULT_FILTERS = {
 };
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
-    const published = usePublishedCms("buy");
-    const [dbProjects, setDbProjects] = useState([]);
-    const [dbLocalities, setDbLocalities] = useState([]);
-    const [isLoadingDb, setIsLoadingDb] = useState(true);
-
-    useEffect(() => {
-        let isMounted = true;
-        Promise.allSettled([propertyService.list(), locationService.list()])
-            .then(([propRes, locRes]) => {
-                if (!isMounted) return;
-                if (propRes.status === "fulfilled") {
-                    const list = Array.isArray(propRes.value) ? propRes.value : propRes.value?.data;
-                    if (Array.isArray(list) && list.length > 0) {
-                        setDbProjects(list);
-                    }
-                }
-                if (locRes.status === "fulfilled") {
-                    const locList = Array.isArray(locRes.value) ? locRes.value : locRes.value?.data;
-                    if (Array.isArray(locList)) {
-                        setDbLocalities(
-                            locList.map((l) => String(l.name || l.title || "").trim()).filter(Boolean)
-                        );
-                    }
-                }
-            })
-            .finally(() => {
-                if (isMounted) setIsLoadingDb(false);
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const sourceProperties = useMemo(() => {
-        if (dbProjects.length > 0) {
-            return dbProjects;
-        }
-        const publishedList = Array.isArray(published?.properties) ? published.properties : [];
-        if (publishedList.length > 0) {
-            return publishedList;
-        }
-        return [];
-    }, [dbProjects, published?.properties]);
+    const { data, loading, error, retry } = usePublicData(propertyService.list, "", "properties");
+    const sourceProperties = data ?? [];
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
@@ -106,45 +63,10 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     useEffect(() => {
         setVisibleCount(10);
     }, [filters, searchQuery]);
-
-    // Sync filters and search box if searchParams change dynamically
     useEffect(() => {
-        const loc = searchParams?.get("location");
-        const proj = searchParams?.get("project");
-        const search = searchParams?.get("search") || searchParams?.get("q");
-        if (loc) {
-            setFilters((prev) => ({ ...prev, location: loc }));
-        }
-        if (proj && proj !== "true") {
-            setSearchQuery(proj);
-        } else if (search && search !== "true") {
-            const classified = classifyPropertySearch(search, dbLocalities, sourceProperties);
-            if (!loc && classified.type === "location") {
-                setFilters((prev) => ({ ...prev, location: classified.value }));
-                setSearchQuery("");
-            } else if (classified.type === "bhk") {
-                setFilters((prev) => ({ ...prev, bhk: classified.value }));
-                setSearchQuery("");
-            } else {
-                setSearchQuery(search);
-            }
-        }
-    }, [searchParams, dbLocalities, sourceProperties]);
-
-    const handleSmartSearchSubmit = useCallback(() => {
-        const q = String(searchQuery || "").trim();
-        if (!q) return;
-        const classified = classifyPropertySearch(q, dbLocalities, sourceProperties);
-        if (classified.type === "location") {
-            setFilters((prev) => ({ ...prev, location: classified.value }));
-            setSearchQuery("");
-        } else if (classified.type === "bhk") {
-            setFilters((prev) => ({ ...prev, bhk: classified.value }));
-            setSearchQuery("");
-        } else {
-            setSearchQuery(q);
-        }
-    }, [searchQuery, dbLocalities, sourceProperties]);
+        setFilters(prev => ({ ...prev, location: initialLocation, bhk: initialBhk, propertyType: initialType }));
+        setSearchQuery(initialProject === "true" ? "" : initialProject);
+    }, [initialLocation, initialBhk, initialType, initialProject]);
 
     // Scroll and focus on search input ("Search location, builder, or project...")
     const scrollToSearchSection = useCallback(() => {
@@ -164,15 +86,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                 behavior: "smooth",
             });
 
-            setTimeout(() => {
-                if (searchInputRef.current) {
-                    try {
-                        searchInputRef.current.focus({ preventScroll: true });
-                    } catch (e) {
-                        searchInputRef.current.focus();
-                    }
-                }
-            }, 350);
+            searchInputRef.current?.focus({ preventScroll: true });
         }
     }, []);
 
@@ -188,18 +102,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             // Keep mobile filter drawer closed so the property listings and search bar are directly shown
             setMobileFiltersOpen(false);
 
-            const timer1 = setTimeout(() => {
-                scrollToSearchSection();
-            }, 200);
-
-            const timer2 = setTimeout(() => {
-                scrollToSearchSection();
-            }, 550);
-
-            return () => {
-                clearTimeout(timer1);
-                clearTimeout(timer2);
-            };
+            scrollToSearchSection();
         }
 
         const handleFocusSearch = () => {
@@ -529,8 +432,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                                 {filteredProperties.length}
                                             </strong>{" "}
                                             {filteredProperties.length === 1
-                                                ? "verified property"
-                                                : "verified properties"}
+                                    ? "property" : "properties"}
                                         </p>
                                     </div>
 
@@ -545,7 +447,11 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                     )}
                                 </div>
 
-                                {filteredProperties.length > 0 ? (
+                        {error ? (
+                            <div role="alert">Unable to load properties. <button onClick={retry}>Try again</button></div>
+                        ) : loading && !data ? (
+                            <p role="status">Loading properties…</p>
+                        ) : filteredProperties.length > 0 ? (
                                     <>
                                         <div className="buy-properties-grid">
                                             {filteredProperties.slice(0, visibleCount).map((property) => (

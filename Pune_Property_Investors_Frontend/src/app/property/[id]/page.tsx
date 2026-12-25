@@ -7,86 +7,41 @@ type PageProps = {
 };
 
 export async function generateStaticParams() {
-    const properties = await fetchAllPropertiesFromApi();
-    if (properties.length === 0) {
+    try {
+        const properties = await fetchAllPropertiesFromApi();
+        if (!Array.isArray(properties) || properties.length === 0) {
+            return [{ id: "index" }];
+        }
+        return properties.map((item) => ({
+            id: String(item.id),
+        }));
+    } catch {
         return [{ id: "index" }];
     }
-    return properties.map((item) => ({
-        id: String(item.id),
-    }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { id } = await params;
-    const property = await findProperty(id);
-
-    if (!property) {
-        return {
-            title: "Property Details | Pune Property Investors",
-            description: "Explore verified real estate properties in Pune.",
-        };
+    let property: Awaited<ReturnType<typeof findProperty>> = null;
+    try {
+        property = await findProperty(id);
+    } catch {
+        return { robots: { index: false } };
     }
 
-    const title = property.title || property.name || "Property in Pune";
-    const description =
-        property.description ||
-        `Explore ${title} located in ${property.location || "Pune"}. Check pricing, configurations, and amenities.`;
-
-    const images = [
-        ...(Array.isArray(property.images) ? property.images : []),
-        property.image,
-    ].filter(Boolean);
-
-    return {
-        title: `${title} | Pune Property Investors`,
-        description,
-        alternates: {
-            canonical: `/properties/${property.slug || id}`,
-        },
-        openGraph: {
-            title: `${title} | Pune Property Investors`,
-            description,
-            images: images[0] ? [{ url: images[0] }] : [],
-        },
+    if (!property) return { robots: { index: false } };
+    const title = property.title ?? property.name;
+    const description = property.description;
+    const canonical = "/properties/" + (property.slug || property.id);
+    const image = property.image || property.images?.[0];
+    const metadata = {
+        title, description, alternates: { canonical },
+        openGraph: { title, description, images: image ? [{ url: image }] : [] },
     };
+    return metadata;
 }
 
-export default async function PropertyIdPage({ params }: PageProps) {
+export default async function PropertyPage({ params }: PageProps) {
     const { id } = await params;
-    const property = await findProperty(id);
-
-    const jsonLd = property
-        ? {
-              "@context": "https://schema.org",
-              "@type": "RealEstateListing",
-              name: property.title || property.name,
-              description: property.description,
-              image: property.image,
-              address: {
-                  "@type": "PostalAddress",
-                  addressLocality: property.locality || property.location || "Pune",
-                  addressRegion: "Maharashtra",
-                  addressCountry: "IN",
-              },
-              offers: property.price
-                  ? {
-                        "@type": "Offer",
-                        price: property.price,
-                        priceCurrency: "INR",
-                    }
-                  : undefined,
-          }
-        : null;
-
-    return (
-        <>
-            {jsonLd && (
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-                />
-            )}
-            <PropertyDetails propertyId={id} />
-        </>
-    );
+    return <PropertyDetails propertyId={id} />;
 }

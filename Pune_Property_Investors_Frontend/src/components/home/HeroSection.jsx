@@ -35,35 +35,15 @@ const ICON_MAP = {
     Calendar,
 };
 
+import { usePublicData } from "../../hooks/usePublicData";
+const loadHero = () => heroSettingService.get({ full: true });
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const GUMLET_VIDEO_URL =
     "https://play.gumlet.io/embed/6b14148a38c3adece815792b?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
 const MOBILE_HERO_VIDEO_URL =
     "https://play.gumlet.io/embed/6b13d909f7d67ad455067f06?background=true&autoplay=true&loop=true&disable_player_controls=true&preload=true";
-const DEFAULT_HERO_POSTER = "/images/hero-poster-1280.webp";
+const DEFAULT_HERO_POSTER = basePath + "/images/hero-poster-1280.webp";
 
-const locations = [
-    "All Locations",
-    "Wakad",
-    "Baner",
-    "Hinjewadi",
-    "Kharadi",
-    "Hadapsar",
-    "Kothrud",
-    "Viman Nagar",
-    "Ravet",
-    "Dhanori",
-    "Wagholi",
-    "Charholi",
-    "Mundhwa",
-    "NIBM",
-    "Keshav Nagar",
-    "Pimple Saudagar",
-    "Punawale",
-    "Tathawade",
-    "Undri",
-    "Mohammed Wadi",
-    "Balewadi",
-];
 
 const propertyTypes = [
     { label: "All Residential", value: "Residential" },
@@ -100,14 +80,6 @@ const searchTabs = [
     { key: "upcoming", label: "Upcoming", href: "/buy?status=Upcoming" },
 ];
 
-const trustStats = [
-    { icon: ShieldCheck, strong: "Since 2022", text: "in Pune" },
-    { icon: Star, strong: "4.9/5", text: "Client Rating" },
-    { icon: CirclePercent, strong: "0%", text: "Brokerage" },
-    { icon: Users, strong: "20,000+", text: "Happy Families" },
-    { icon: Building2, strong: "200+", text: "Team Size" },
-    { icon: MapPin, strong: "30+", text: "Pune Localities" },
-];
 
 function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const router = useRouter();
@@ -119,8 +91,8 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const [budget, setBudget] = useState("Any Budget");
     const [openMobileDropdown, setOpenMobileDropdown] = useState(null);
 
-    const [dbHero, setDbHero] = useState(null);
-    const [dbLocalities, setDbLocalities] = useState([]);
+    const dbHero = usePublicData(loadHero, "", "hero-settings,hero-trust-badges").data;
+    const dbLocalities = usePublicData(locationService.list, "", "locations").data ?? [];
     const [isMobileViewport, setIsMobileViewport] = useState(null);
     const [isMobileVideoPlaying, setIsMobileVideoPlaying] = useState(false);
     const [isDesktopVideoPlaying, setIsDesktopVideoPlaying] = useState(false);
@@ -167,40 +139,11 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
         }
     };
 
-    useEffect(() => {
-        let isMounted = true;
-        heroSettingService
-            .get({ full: true })
-            .then((res) => {
-                const data = res?.data || res;
-                if (isMounted && data && Object.entries(data).some(
-                    ([key, value]) => key !== "trustBadges" ? value != null : value?.length > 0,
-                )) {
-                    setDbHero(data);
-                }
-            })
-            .catch((err) => console.error("Failed to load hero settings:", err));
-
-        locationService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbLocalities(list);
-                }
-            })
-            .catch((err) => console.error("Failed to load localities for hero:", err));
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
     const locationOptions = useMemo(() => {
         if (dbLocalities.length > 0) {
             return ["All Locations", ...dbLocalities.map((l) => l.name || l.title)];
         }
-        return locations;
+        return ["All Locations"];
     }, [dbLocalities]);
 
     const badgesList = useMemo(() => {
@@ -211,33 +154,23 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                 text: b.labelText || b.text,
             }));
         }
-        return trustStats;
+        return [];
     }, [dbHero?.trustBadges]);
 
-    const heroEyebrow =
-        (previewData?.eyebrow && previewData.eyebrow.trim()) ||
-        (dbHero?.eyebrow && dbHero.eyebrow.trim()) ||
-        "YOUR PROPERTY PARTNER IN PUNE";
-    const heroHeading1 =
-        (previewData?.headingLine1 && previewData.headingLine1.trim()) ||
-        (dbHero?.headingLine1 && dbHero.headingLine1.trim()) ||
-        "Find Your Dream Home.";
-    const heroHeading2 =
-        (previewData?.headingLine2 && previewData.headingLine2.trim()) ||
-        (dbHero?.headingLine2 && dbHero.headingLine2.trim()) ||
-        "Invest in Your Future";
+    const heroEyebrow = previewData?.eyebrow ?? dbHero?.eyebrow ?? "YOUR PROPERTY PARTNER IN PUNE";
+    const heroHeading1 = previewData?.headingLine1 ?? dbHero?.headingLine1 ?? "Find Your Dream Home.";
+    const heroHeading2 = previewData?.headingLine2 ?? dbHero?.headingLine2 ?? "Invest in Your Future";
     const heroSubtitle = previewData?.subtitle ?? dbHero?.subtitle ?? "";
-    const rawVideoUrl = previewData?.videoUrl || dbHero?.videoUrl || "";
     const heroVideoUrl =
-        !rawVideoUrl || rawVideoUrl.includes("6aec1cf3981592d058d2775e")
-            ? GUMLET_VIDEO_URL
-            : rawVideoUrl;
-    const heroBgImage = previewData?.backgroundImage || dbHero?.backgroundImage || "";
-    const heroPoster = heroBgImage || DEFAULT_HERO_POSTER;
+        previewData?.videoUrl ||
+        dbHero?.videoUrl ||
+        (isMobileViewport === true ? MOBILE_HERO_VIDEO_URL : GUMLET_VIDEO_URL);
+    const heroBgImage = previewData?.backgroundImage ?? dbHero?.backgroundImage;
+    const heroPoster = heroBgImage ?? DEFAULT_HERO_POSTER;
     const showCategoryTabs = previewData?.showCategoryTabs ?? dbHero?.showCategoryTabs ?? true;
     const showSearchCard = previewData?.showSearchCard ?? dbHero?.showSearchCard ?? true;
-    const ctaText = previewData?.primaryCtaText || dbHero?.primaryCtaText || "";
-    const ctaUrl = previewData?.primaryCtaUrl || dbHero?.primaryCtaUrl || "/buy";
+    const ctaText = previewData?.primaryCtaText ?? dbHero?.primaryCtaText ?? "";
+    const ctaUrl = previewData?.primaryCtaUrl ?? dbHero?.primaryCtaUrl ?? "/buy";
 
     useEffect(() => {
         const mq = window.matchMedia("(max-width: 768px)");
@@ -395,6 +328,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
         router.push(`/buy?${params.toString()}`);
     };
 
+    if ((previewData?.isActive ?? dbHero?.isActive) === false) return null;
     return (
         <section className="hero-oyo-section" id="buy">
 
@@ -404,28 +338,34 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
             ========================================= */}
 
             <div className="hero-oyo-video-wrapper">
-                <img
-                    src={heroPoster}
-                    alt=""
-                    aria-hidden="true"
-                    className="hero-oyo-video hero-oyo-poster"
-                    width="1920"
-                    height="1080"
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                />
+                {heroPoster && <picture>
+                    {heroBgImage == null && <source media="(max-width: 768px)" srcSet={basePath + "/images/hero-mobile-poster.webp"} />}
+                    <img
+                        src={heroPoster}
+                        alt=""
+                        aria-hidden="true"
+                        className="hero-oyo-video hero-oyo-poster"
+                        width="1920"
+                        height="1080"
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="async"
+                    />
+                </picture>}
 
-                {isMobileViewport === true && (
+                {heroVideoUrl && isMobileViewport === true && (
                     <iframe
                         ref={mobileIframeRef}
-                        src={MOBILE_HERO_VIDEO_URL}
+                        src={heroVideoUrl}
                         title="Pune Property Investor"
                         className="hero-oyo-video hero-oyo-video--player hero-oyo-video--mobile"
                         allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write;"
                         referrerPolicy="origin"
                         loading="eager"
-                        onLoad={() => subscribeGumletEvents(mobileIframeRef.current)}
+                        onLoad={() => {
+                            subscribeGumletEvents(mobileIframeRef.current);
+                            setTimeout(() => setIsMobileVideoPlaying(true), 800);
+                        }}
                         aria-hidden="true"
                         tabIndex={-1}
                         style={{
@@ -445,7 +385,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                     />
                 )}
 
-                {isMobileViewport === false && (
+                {heroVideoUrl && isMobileViewport === false && (
                     <iframe
                         ref={desktopIframeRef}
                         src={heroVideoUrl}
@@ -454,7 +394,10 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                         allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen"
                         referrerPolicy="origin"
                         loading="eager"
-                        onLoad={() => subscribeGumletEvents(desktopIframeRef.current)}
+                        onLoad={() => {
+                            subscribeGumletEvents(desktopIframeRef.current);
+                            setTimeout(() => setIsDesktopVideoPlaying(true), 800);
+                        }}
                         aria-hidden="true"
                         tabIndex={-1}
                         style={{
@@ -599,7 +542,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                                 </button>
                             </div>
 
-                            <span className="hero-search-card__badge">30+ Localities</span>
+                            <span className="hero-search-card__badge">{dbLocalities.length} Localities</span>
 
                             <ChevronDown
                                 className={`hero-search-card__chevron ${openMobileDropdown === "location" ? "hero-search-card__chevron--open" : ""}`}

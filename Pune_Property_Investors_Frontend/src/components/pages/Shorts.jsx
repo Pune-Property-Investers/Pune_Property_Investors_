@@ -20,21 +20,15 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import { extractYouTubeId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
-import { usePublishedCms } from "../../services/liveContent";
-import { isBackendConfigured } from "../../services/api";
+import { useCmsState } from "../../services/liveContent";
 import Header from "../layouts/Header";
 import "./Shorts.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export default function Shorts() {
-    const published = usePublishedCms("shorts");
-    const backendActive = isBackendConfigured();
-    const hasPublishedShorts = Array.isArray(published?.shorts);
-    const publishedShorts = hasPublishedShorts
-        ? published.shorts.filter((s) => s.visible !== false)
-        : [];
-    const activeShorts = hasPublishedShorts ? publishedShorts : [];
+    const { data, loading, error, retry } = useCmsState("shorts");
+    const activeShorts = data?.shorts ?? [];
 
     const containerRef = useRef(null);
 
@@ -131,12 +125,14 @@ export default function Shorts() {
                 name: enquiryForm.name,
                 phone: enquiryForm.phone,
                 propertyTitle: selectedShort?.title || "PPI Shorts Enquiry",
-                locality: selectedShort?.location || "Pune",
-                budget: selectedShort?.price || "",
+                locality: selectedShort?.location ?? "",
+                budget: selectedShort?.price ?? "",
                 message: `Configurations: ${selectedShort?.configurations || "N/A"} — Send official brochure & schedule site visit.`,
             });
-        } catch {
-            // Continue to WhatsApp handoff even if lead logging fails
+        } catch (error) {
+            console.error("Short enquiry failed", error);
+            triggerToast("Could not send your enquiry. Please try again.");
+            return;
         }
         const msg = [
             `*PPI Shorts VIP Enquiry*`,
@@ -192,6 +188,7 @@ export default function Shorts() {
                 onScroll={handleScroll}
                 aria-label="PPI Shorts Video Feed"
             >
+                {error ? <p role="alert">Unable to load shorts. <button onClick={retry}>Retry</button></p> : !activeShorts.length && <p role="status">{loading ? "Loading shorts…" : "No shorts available."}</p>}
                 {activeShorts.map((short, index) => {
                     const videoId = extractYouTubeId(short.youtubeUrl);
                     const isActive = activeIndex === index;
@@ -250,7 +247,7 @@ export default function Shorts() {
                                         />
                                     </div>
                                     <span className="short-action-label">
-                                        {isLiked ? "Liked" : short.likes || "3.1K"}
+                                        {isLiked ? "Liked" : short.likes ?? "Like"}
                                     </span>
                                 </button>
 

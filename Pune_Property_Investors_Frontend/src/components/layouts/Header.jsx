@@ -20,6 +20,7 @@ import { FaWhatsapp } from "react-icons/fa";
 import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import PropertyFilters from "../properties/PropertyFilters";
 import { propertyService } from "../../services/property.service";
+import { usePublicData } from "../../hooks/usePublicData";
 import { locationService } from "../../services/location.service";
 import { settingsService } from "../../services/settings.service";
 import { isBackendConfigured } from "../../services/api";
@@ -117,7 +118,7 @@ function Header({
     const [searchQuery, setSearchQuery] = useState("");
     const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
     const [drawerFilters, setDrawerFilters] = useState(DEFAULT_DRAWER_FILTERS);
-    const [propertiesData, setPropertiesData] = useState(() => propertyService.getCachedList() || []);
+    const { data: propertiesData = [] } = usePublicData(propertyService.list, isFilterDrawerOpen ? "" : null, "properties");
     const [mobileNavBgColor, setMobileNavBgColor] = useState(null);
     const [headerBgColor, setHeaderBgColor] = useState(null);
 
@@ -161,19 +162,6 @@ function Header({
         };
     }, []);
 
-    useEffect(() => {
-        if (!isFilterDrawerOpen || propertiesData.length > 0) return;
-        let isMounted = true;
-        propertyService.list().then((res) => {
-            const list = Array.isArray(res) ? res : res?.data;
-            if (isMounted && Array.isArray(list)) {
-                setPropertiesData(list);
-            }
-        }).catch(() => { });
-        return () => {
-            isMounted = false;
-        };
-    }, [isFilterDrawerOpen, propertiesData.length]);
 
     const handleDrawerFilterChange = (key, value) => {
         setDrawerFilters((prev) => ({ ...prev, [key]: value }));

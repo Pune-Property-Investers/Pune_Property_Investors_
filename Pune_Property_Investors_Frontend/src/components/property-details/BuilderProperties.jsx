@@ -1,4 +1,5 @@
 "use client";
+import { usePublicData } from "../../hooks/usePublicData";
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
@@ -153,29 +154,10 @@ export default function BuilderProperties({ property, onEnquire }) {
     const rawDeveloperName = String(property.developer || property.builder || "").trim();
     const [activeTab, setActiveTab] = useState("All");
     const [logoFailed, setLogoFailed] = useState(false);
-    const [apiProperties, setApiProperties] = useState([]);
-    const [apiDevelopers, setApiDevelopers] = useState([]);
-    const [loadingProjects, setLoadingProjects] = useState(true);
+    const { data, loading: loadingProjects } = usePublicData(propertyService.list, rawDeveloperName ? "" : null, "properties");
+    const apiProperties = data ?? [];
+    const apiDevelopers = usePublicData(developerService.list, rawDeveloperName ? "" : null, "developers").data ?? [];
     const trackRef = useRef(null);
-
-    useEffect(() => {
-        let isMounted = true;
-        Promise.all([
-            propertyService.list().catch(() => []),
-            developerService.list().catch(() => []),
-        ])
-            .then(([props, devs]) => {
-                if (!isMounted) return;
-                setApiProperties(Array.isArray(props) ? props : props?.data || []);
-                setApiDevelopers(Array.isArray(devs) ? devs : devs?.data || []);
-            })
-            .finally(() => {
-                if (isMounted) setLoadingProjects(false);
-            });
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     const dbDeveloper = useMemo(() => {
         if (!rawDeveloperName) return null;
@@ -184,7 +166,6 @@ export default function BuilderProperties({ property, onEnquire }) {
                 (d) =>
                     String(d?.name || "").trim().toLowerCase() === rawDeveloperName.toLowerCase()
             ) ||
-            apiDevelopers.find((d) => isSameBuilder(d?.name, rawDeveloperName)) ||
             null
         );
     }, [apiDevelopers, rawDeveloperName]);
@@ -243,12 +224,12 @@ export default function BuilderProperties({ property, onEnquire }) {
             result.push({
                 id: item.id,
                 title: item.title || item.name,
-                location: item.location || item.locality || "Pune",
+                location: item.location ?? item.locality ?? "",
                 configuration: formatBhkConfig(item),
                 price: formatPropertyPrice(item),
                 area: formatArea(item.area),
                 possession: item.possession || "",
-                status: item.status || item.possession || "",
+                status: item.status ?? "",
                 rera: item.rera || item.reraNumber || item.reraId || "",
                 image: item.image || (Array.isArray(item.images) && item.images[0]) || "",
                 href: `/properties/${item.slug || item.id}`,

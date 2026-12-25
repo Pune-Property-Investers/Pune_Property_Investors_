@@ -37,32 +37,6 @@ export const LOCAL_DEVELOPER_LOGOS = [
     { name: "VTP Realty", file: "VTP_realty.jpg" },
 ];
 
-const FILENAME_ALIASES = {
-    "bhramhacorp.png": "bhramha_corp.png",
-    "citycorp.png": "city_corp.png",
-    "duvilleestate.png": "duville_estate.png",
-    "empyreanleela.jpg": "empyrean_leela.jpg",
-    "goel ganga.png": "goel_ganga.png",
-    "goel%20ganga.png": "goel_ganga.png",
-    "godrej.svg": "goorej.png",
-    "godrej.png": "goorej.png",
-    "kraheja.jpg": "K_raheja_corp.jpg",
-    "kraheja.png": "K_raheja_corp.jpg",
-    "kohinoor.png": "kohinoor_group.webp",
-    "kolte-patil.jpg": "kolte_patil.jpg",
-    "kumarreality.png": "kumar_reality.png",
-    "river-nest.png": "river_nest.png",
-    "rrlunkad.png": "rr_lunkad.png",
-    "sai-ananta.png": "sai_ananta.png",
-    "shapoorji.svg": "shapoorji_pallonji.jpg",
-    "uniquespace.jpg": "unique_space.jpg",
-    "vtp.png": "VTP_realty.jpg",
-};
-
-const NAME_TO_FILE = new Map(
-    LOCAL_DEVELOPER_LOGOS.map((item) => [item.name.toLowerCase(), item.file])
-);
-
 function withBasePath(path) {
     if (!path) return "";
     if (path.startsWith("http") || path.startsWith("data:") || path.startsWith("blob:")) {
@@ -71,24 +45,8 @@ function withBasePath(path) {
     return `${basePath}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-export function resolveDeveloperLogoUrl(rawUrl = "", developerName = "") {
-    const trimmed = String(rawUrl || "").trim();
-
-    if (trimmed) {
-        if (trimmed.startsWith("/logos/") || trimmed.startsWith("/images/logos/")) {
-            const filePart = trimmed.split("/").pop() || "";
-            const mapped = FILENAME_ALIASES[filePart.toLowerCase()] || filePart;
-            return withBasePath(`/logos/${mapped}`);
-        }
-        if (trimmed.includes("google.com/s2/favicons")) {
-            const byName = NAME_TO_FILE.get(String(developerName || "").trim().toLowerCase());
-            if (byName) return withBasePath(`/logos/${byName}`);
-        }
-        return withBasePath(trimmed);
-    }
-
-    const byName = NAME_TO_FILE.get(String(developerName || "").trim().toLowerCase());
-    if (byName) return withBasePath(`/logos/${byName}`);
-
-    return "";
+export function resolveDeveloperLogoUrl(rawUrl) {
+    const url = String(rawUrl ?? "").trim();
+    if (/^\/(uploads|media)\//.test(url)) return (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/api\/?$/, "") + url;
+    return withBasePath(url);
 }

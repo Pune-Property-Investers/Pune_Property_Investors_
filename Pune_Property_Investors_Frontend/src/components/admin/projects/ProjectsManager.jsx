@@ -22,21 +22,21 @@ const EMPTY_PROJECT = {
     location: "",
     price: "",
     propertyType: "Residential",
-    configuration: "2, 3 BHK Apartment",
+    configuration: "",
     subtitle: "",
-    area: "950 - 1,650 sq.ft.",
-    status: "New Launch",
-    possession: "Under Construction",
+    area: "",
+    status: "",
+    possession: "",
     reraId: "",
     image: "",
     images: [],
     floorPlans: [],
     brochureUrl: "",
-    badge: "Featured",
+    badge: "",
     publicationStatus: "Published",
-    featured: true,
+    featured: false,
     trending: false,
-    newLaunch: true,
+    newLaunch: false,
     description: "",
     amenities: ["Clubhouse", "Swimming Pool", "24x7 Security"],
 };
@@ -72,7 +72,7 @@ export default function ProjectsManager() {
         setLoading(true);
         try {
             const [projList, devList, locList] = await Promise.all([
-                projectService.list(),
+                projectService.list({ includeHidden: true }),
                 developerService.list(),
                 locationService.list(),
             ]);
@@ -119,9 +119,6 @@ export default function ProjectsManager() {
         setEditingId(null);
         setForm({
             ...EMPTY_PROJECT,
-            developer: developers[0]?.name || "",
-            logo: developers[0]?.logo || "",
-            location: locations[0]?.name ? `${locations[0].name}, Pune` : "Kharadi, Pune",
         });
         setAmenityInput("");
         setGalleryInput("");
@@ -199,7 +196,8 @@ export default function ProjectsManager() {
         try {
             const payload = {
                 ...form,
-                subtitle: form.subtitle || `${form.configuration}, ${form.location}`,
+                configurations: form.configuration,
+                possessionDate: form.possession,
                 badge: form.featured ? "Featured" : form.newLaunch ? "New Launch" : form.trending ? "Trending" : "",
                 images: form.images.length > 0 ? form.images : form.image ? [form.image] : [],
             };
@@ -493,6 +491,7 @@ export default function ProjectsManager() {
                                     value={form.status}
                                     onChange={(e) => handleField("status", e.target.value)}
                                 >
+                                    <option value="">Select status</option>
                                     <option value="New Launch">New Launch</option>
                                     <option value="Under Construction">Under Construction</option>
                                     <option value="Ready to Move">Ready to Move</option>

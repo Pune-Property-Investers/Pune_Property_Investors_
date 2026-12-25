@@ -1,4 +1,5 @@
 "use client";
+import PublishedSeoRenderer from "../seo/PublishedSeoRenderer";
 
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -23,93 +24,30 @@ import { articleService } from "../../services/article.service";
 import { resolveAssetUrl } from "../admin/content/ImageUploader";
 import "./Blog.css";
 
-const DEFAULT_HEADER_SLIDES = [
-    {
-        id: "luxury-rebound-high-end-homes",
-        title: "Luxury Rebound: High-End Homes Back in Vogue?",
-        estateName: "The Grand Reserve",
-        estateLocation: "2715 Ash Dr. San Jose, South Dakota 83475",
-        heroImage:
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85",
-    },
-    {
-        id: "pune-expensive-penthouses",
-        title: "Inside Pune's Most Exclusive Penthouses: Architecture & Value",
-        estateName: "Trump Towers & Presidential Suites",
-        estateLocation: "Kalyani Nagar, Pune 411006",
-        heroImage:
-            "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=2000&q=85",
-    },
-    {
-        id: "rental-boom-infrastructure",
-        title: "Rental Boom & Infrastructure Corridors: Kharadi to Baner",
-        estateName: "The Riverside Promenade",
-        estateLocation: "Riverside Kharadi, Pune 411014",
-        heroImage:
-            "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=2000&q=85",
-    },
-    {
-        id: "biophilic-sanctuary-living",
-        title: "Biophilic Sanctuary Living: The Rise of Modern Garden Estates",
-        estateName: "Panchshil One North",
-        estateLocation: "Hadapsar South, Pune 411028",
-        heroImage:
-            "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=2000&q=85",
-    },
-];
+import { usePublicData } from "../../hooks/usePublicData";
 
-export default function Blog() {
-    const [customSlides, setCustomSlides] = useState([]);
-    const [customHeroBg, setCustomHeroBg] = useState("");
-    const [dbArticles, setDbArticles] = useState([]);
+async function loadArticles() {
+    const result = await articleService.list();
+    if (!Array.isArray(result)) throw new Error("Invalid article response");
+    return result.filter(article => article?.status === "Published");
+}
+
+export default function Blog({ articleSlug = "" }) {
+    const slides = usePublicData(contentService.listInsightsSlides, "", "content");
+    const backgrounds = usePublicData(contentService.getPageBackgrounds, "", "content");
+    const { data, loading, error, retry } = usePublicData(loadArticles, articleSlug, "articles");
+    const customHeroBg = resolveAssetUrl(backgrounds.data?.insights ?? "");
+    const customSlides = useMemo(() => (slides.data ?? []).filter(s => s.visible !== false && (s.heroImage || s.title)), [slides.data]);
+    const dbArticles = data ?? [];
     const [selectedArticleId, setSelectedArticleId] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        let isMounted = true;
-        Promise.allSettled([
-            contentService.listInsightsSlides(),
-            articleService.list(),
-            contentService.getPageBackgrounds(),
-        ])
-            .then(([slidesRes, articlesRes, bgRes]) => {
-                if (!isMounted) return;
-                if (bgRes.status === "fulfilled") {
-                    const bgData = bgRes.value?.data || bgRes.value;
-                    if (bgData?.insights) setCustomHeroBg(resolveAssetUrl(bgData.insights));
-                }
-                if (slidesRes.status === "fulfilled") {
-                    const list = Array.isArray(slidesRes.value) ? slidesRes.value : slidesRes.value?.data;
-                    if (Array.isArray(list)) {
-                        setCustomSlides(list.filter((s) => s.visible !== false && (s.heroImage || s.title)));
-                    }
-                }
-                if (articlesRes.status === "fulfilled") {
-                    const list = Array.isArray(articlesRes.value) ? articlesRes.value : articlesRes.value?.data;
-                    if (Array.isArray(list)) {
-                        const published = list.filter((a) => a.status !== "Draft");
-                        setDbArticles(published);
-                        if (published.length > 0) {
-                            setSelectedArticleId(published[0].id || published[0].slug);
-                        }
-                    }
-                }
-            })
-            .finally(() => {
-                if (isMounted) setLoading(false);
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
+    const requested = articleSlug ? dbArticles.find(a => (a.slug ?? String(a.id)) === articleSlug) : dbArticles[0];
 
     const activeSlides = useMemo(() => {
-        const source = customSlides.length > 0 ? customSlides : DEFAULT_HEADER_SLIDES;
+        const source = customSlides;
         return source.map((s, idx) => ({
             ...s,
             id: s.id || `custom-slide-${idx}`,
-            title: s.title || "Pune Real Estate Insights",
+            title: s.title ?? "",
             estateName: s.estateName || "",
             estateLocation: s.estateLocation || "",
             heroImage: resolveAssetUrl(s.heroImage) || customHeroBg,
@@ -161,13 +99,7 @@ export default function Blog() {
         return () => clearInterval(timer);
     }, [isPaused, showLearnMoreModal, currentSlideIndex, activeSlides.length]);
 
-    const selectedArticle = useMemo(() => {
-        if (dbArticles.length === 0) return null;
-        return (
-            dbArticles.find((a) => (a.id || a.slug) === selectedArticleId) ||
-            dbArticles[0]
-        );
-    }, [dbArticles, selectedArticleId]);
+    const selectedArticle = dbArticles.find(a => (a.id ?? a.slug) === selectedArticleId) ?? requested;
 
     const filteredArticles = useMemo(() => {
         if (selectedCategory === "All") return dbArticles;
@@ -177,15 +109,8 @@ export default function Blog() {
     const featuredArticle = dbArticles[0] || null;
 
     const handleSelectArticle = (article) => {
-        setSelectedArticleId(article.id || article.slug);
-        if (typeof window !== "undefined") {
-            setTimeout(() => {
-                const articleEl = document.getElementById("insights-active-article");
-                if (articleEl) {
-                    articleEl.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-            }, 50);
-        }
+        setSelectedArticleId(article.id ?? article.slug);
+        document.getElementById("insights-active-article")?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
     const handleNewsletterSubmit = (e) => {
@@ -226,6 +151,7 @@ export default function Blog() {
     return (
         <div className="dream-blog-page">
             <Header />
+            {articleSlug && requested && <PublishedSeoRenderer urlPath={"/insights/" + articleSlug} record={requested} />}
 
             <main className="dream-blog-main">
                 {/* 1. HEADER SLIDESHOW (Managed from Admin -> Insights Edits -> Header Slideshow) */}
@@ -332,13 +258,19 @@ export default function Blog() {
 
                 {/* 2. INSIGHTS CONTENT (Managed from Admin -> Insights Edits -> Insights Articles) */}
                 <div className="dream-content-container" id="insights-article-reader">
-                    {!loading && dbArticles.length === 0 ? (
+                    {error ? (
+                        <p role="alert">Unable to load insights. <button onClick={retry}>Try again</button></p>
+                    ) : loading && !data ? (
+                        <p role="status">Loading insights…</p>
+                    ) : articleSlug && !requested ? (
+                        <h2>Article not found</h2>
+                    ) : dbArticles.length === 0 ? (
                         <div style={{ textAlign: "center", padding: "64px 20px", color: "#64748b" }}>
                             <h2 style={{ fontFamily: "var(--font-serif)", color: "#0f172a", marginBottom: 8 }}>
                                 Insights Coming Soon
                             </h2>
                             <p style={{ margin: 0, fontSize: 15 }}>
-                                Published market insights and articles from the admin panel will appear here.
+                                No articles have been published yet.
                             </p>
                         </div>
                     ) : (
@@ -366,7 +298,7 @@ export default function Blog() {
                                             <div
                                                 className="dream-article-p"
                                                 dangerouslySetInnerHTML={{
-                                                    __html: selectedArticle.content || selectedArticle.excerpt || "",
+                                            __html: selectedArticle.content ?? selectedArticle.excerpt ?? "",
                                                 }}
                                             />
                                         </section>
@@ -438,7 +370,7 @@ export default function Blog() {
                                                     </p>
                                                 )}
                                                 <div className="dream-hero-card-meta">
-                                                    <span>{featuredArticle.publishDate || "Recent"}</span>
+                                            <span>{featuredArticle.publishDate}</span>
                                                     {featuredArticle.category && (
                                                         <>
                                                             <span>·</span>
@@ -487,7 +419,7 @@ export default function Blog() {
                                                         </div>
                                                     )}
                                                     <span className="dream-card-date">
-                                                        {card.publishDate || card.createdAt?.slice(0, 10) || "Recent"}
+                                                        {card.publishDate}
                                                     </span>
                                                     <h5 className="dream-card-title">{card.title}</h5>
                                                     {card.excerpt && (

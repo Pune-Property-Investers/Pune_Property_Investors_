@@ -6,26 +6,13 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { propertyService } from "../../services/property.service.js";
 import PropertyListingCard from "../properties/PropertyListingCard";
 import "./SimilarProperties.css";
+import { usePublicData } from "../../hooks/usePublicData";
 
 export default function SimilarProperties({ currentProperty }) {
-    const [dbProjects, setDbProjects] = useState(() => propertyService.getCachedList() || []);
+    const { data } = usePublicData(propertyService.list, "", "properties");
+    const dbProjects = data ?? [];
     const trackRef = useRef(null);
 
-    useEffect(() => {
-        let isMounted = true;
-        propertyService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbProjects(list);
-                }
-            })
-            .catch(() => {});
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     if (!currentProperty) return null;
 
@@ -33,9 +20,9 @@ export default function SimilarProperties({ currentProperty }) {
     const currentLocality = (
         currentProperty.locality ||
         currentProperty.location ||
-        "Pune"
+        ""
     ).toLowerCase();
-    const currentPrice = Number(currentProperty.price) || 10000000;
+    const currentPrice = Number(currentProperty.numericPrice ?? currentProperty.price);
 
     // Filter available listings from live database (exclude only the current property)
     const currentDisplayName = String(currentProperty.name || currentProperty.title || "")
@@ -61,8 +48,8 @@ export default function SimilarProperties({ currentProperty }) {
         }
 
         // Price proximity (within 35%)
-        if (item.price) {
-            const num = Number(String(item.price).replace(/\D/g, ""));
+        if (currentPrice > 0) {
+            const num = Number(item.numericPrice ?? item.price);
             if (num > 0) {
                 const diffRatio = Math.abs(num - currentPrice) / currentPrice;
                 if (diffRatio < 0.25) score += 30;

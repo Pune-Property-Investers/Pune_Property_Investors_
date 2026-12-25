@@ -52,18 +52,18 @@ function mapRowToLocality(row) {
         id: row.id,
         slug: row.slug || String(row.id),
         name: row.name,
-        zone: row.zone || "West Pune",
+        zone: row.zone ?? "",
         subtitle: row.subtitle || row.description || "",
         description: row.description || row.subtitle || "",
-        avgRate: row.avg_rate || (row.avg_price_per_sqft ? `₹${row.avg_price_per_sqft.toLocaleString("en-IN")} / sq.ft` : "₹8,500 / sq.ft"),
-        numericAvgRate: row.numeric_avg_rate || row.avg_price_per_sqft || 0,
+        avgRate: row.avg_rate ?? (row.avg_price_per_sqft != null ? `₹${row.avg_price_per_sqft.toLocaleString("en-IN")} / sq.ft` : ""),
+        numericAvgRate: row.numeric_avg_rate ?? row.avg_price_per_sqft ?? null,
         propertyCount: count,
         listingsCount: count === 1 ? "1 Property" : `${count} Properties`,
         image: primaryImage,
         imageUrls,
         searchLocation: row.search_location || row.name,
         isFeatured: Boolean(row.is_featured),
-        displayOrder: row.display_order || row.id || 0,
+        displayOrder: row.display_order ?? 0,
         createdAt: row.created_at,
         updatedAt: row.updated_at
     };
@@ -76,7 +76,8 @@ async function attachExactPropertyCounts(rows) {
     const props = await query(
         `SELECT locality, location, city, title, slug, description
          FROM properties
-         WHERE (status IS NULL OR status != 'Draft')
+         WHERE COALESCE(JSON_UNQUOTE(JSON_EXTRACT(NULLIF(details_meta, ''), '$.publicationStatus')),
+             IF(status = 'Draft', 'Draft', 'Published')) = 'Published'
            AND COALESCE(is_visible, 1) = 1`
     );
     return rows.map((row) => {
@@ -141,14 +142,14 @@ export const LocationModel = {
             [
                 slug,
                 payload.name || "Unnamed Locality",
-                payload.zone || "West Pune",
+                payload.zone ?? "",
                 payload.subtitle || "",
                 payload.description || "",
-                payload.avgRate || "₹8,500 / sq.ft",
-                Number(payload.numericAvgRate) || 8500,
+                payload.avgRate ?? "",
+                Number(payload.numericAvgRate ?? 0),
                 payload.image || payload.image_url || imageUrlsInput[0] || "",
                 JSON.stringify(imageUrlsInput),
-                payload.searchLocation || payload.name || "Pune",
+                payload.searchLocation ?? payload.name ?? "",
                 payload.isFeatured ? 1 : 0,
                 Number(payload.displayOrder) || 0
             ]

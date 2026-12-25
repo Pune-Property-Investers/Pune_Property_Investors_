@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getApiBaseUrl, isBackendConfigured, buildApiUrl } from "./api";
+import { usePublicData } from "../hooks/usePublicData";
+import { apiRequest } from "./api";
 
 export const LIVE_SNAPSHOT_KEY = "ppi_live_published_v1";
 export const PREVIOUS_SNAPSHOT_KEY = "ppi_live_previous_v1";
@@ -313,126 +313,16 @@ export function clearLiveSnapshot() {
     notifyLiveTabs(null, "all");
 }
 
-const publicCmsCache = new Map();
-const publicCmsInFlight = new Map();
-const PUBLIC_CMS_TTL_MS = 60_000;
-
-const PUBLIC_SCOPE_KEYS = {
-    homepage: ["homepage", "shorts", "testimonials", "advertisements", "locations", "projects", "developers"],
-    about: ["homepage"],
-    buy: ["properties", "locations", "developers"],
-    shorts: ["shorts"],
-    shell: ["festivalPopup"],
-};
-
-function selectPublicCmsScope(data, scope) {
-    const keys = PUBLIC_SCOPE_KEYS[scope];
-    if (!keys || !data || typeof data !== "object") return data;
-
-    return keys.reduce((selected, key) => {
-        if (Object.prototype.hasOwnProperty.call(data, key)) {
-            selected[key] = data[key];
-        }
-        return selected;
-    }, {});
+async function loadPublished(scope) {
+    const data = await apiRequest("/content/public?scope=" + encodeURIComponent(scope));
+    if (!data || Array.isArray(data) || typeof data !== "object") throw new Error("Invalid CMS response");
+    return data;
 }
 
-async function fetchPublicCmsShared(force = false, scope = "all") {
-    const cacheKey = scope || "all";
-    const cached = publicCmsCache.get(cacheKey);
-    if (!force && cached?.data && Date.now() < cached.expiresAt) {
-        return cached.data;
-    }
-    if (!force && publicCmsInFlight.has(cacheKey)) {
-        return publicCmsInFlight.get(cacheKey);
-    }
-
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 12_000) : null;
-
-    const request = fetch(buildApiUrl(`/content/public?scope=${encodeURIComponent(cacheKey)}`), {
-        signal: controller ? controller.signal : undefined,
-    })
-        .then((res) => (res.ok ? res.json() : null))
-        .then((payload) => {
-            const data = selectPublicCmsScope(payload?.data || payload, cacheKey);
-            if (data && typeof data === "object") {
-                publicCmsCache.set(cacheKey, {
-                    data,
-                    expiresAt: Date.now() + PUBLIC_CMS_TTL_MS,
-                });
-                return data;
-            }
-            return null;
-        })
-        .catch(() => null)
-        .finally(() => {
-            if (timeoutId) clearTimeout(timeoutId);
-            publicCmsInFlight.delete(cacheKey);
-        });
-
-    publicCmsInFlight.set(cacheKey, request);
-    return request;
+export function useCmsState(scope) {
+    return usePublicData(loadPublished, scope, "content,projects,locations,developers,testimonials,advertisements,property-shorts");
 }
 
-export function usePublishedCms(scope = "all", requireHomepage = false) {
-    const [snapshot, setSnapshot] = useState(() => {
-        const cached = publicCmsCache.get(scope)?.data || null;
-        if (requireHomepage && !Array.isArray(cached?.homepage?.sections)) return null;
-        return cached;
-    });
-
-    useEffect(() => {
-        let isMounted = true;
-        const backendActive = isBackendConfigured();
-
-        const syncFromBackend = (force = false) => {
-            if (!backendActive) return;
-            fetchPublicCmsShared(force, scope).then((data) => {
-                const hasRequiredHomepage = !requireHomepage || Array.isArray(data?.homepage?.sections);
-                if (isMounted && data) {
-                    setSnapshot(hasRequiredHomepage ? data : null);
-                }
-            });
-        };
-
-        const syncFromStorage = (force = false) => {
-            if (backendActive) {
-                syncFromBackend(force);
-            } else if (isMounted) {
-                setSnapshot(readLiveSnapshot());
-            }
-        };
-
-        syncFromStorage(false);
-
-        const handleStorage = (e) => {
-            if (!e.key || e.key === LIVE_SNAPSHOT_KEY) {
-                syncFromStorage(true);
-            }
-        };
-        window.addEventListener("storage", handleStorage);
-
-        let channel = null;
-        try {
-            if ("BroadcastChannel" in window) {
-                channel = new BroadcastChannel(LIVE_CHANNEL_NAME);
-                channel.onmessage = (event) => {
-                    if (event.data?.type === "PPI_CMS_PUBLISHED") {
-                        syncFromStorage(true);
-                    }
-                };
-            }
-        } catch {
-            // Ignore unsupported BroadcastChannel
-        }
-
-        return () => {
-            isMounted = false;
-            window.removeEventListener("storage", handleStorage);
-            if (channel) channel.close();
-        };
-    }, [scope, requireHomepage]);
-
-    return snapshot;
+export function usePublishedCms(scope = "all") {
+    return useCmsState(scope).data;
 }

@@ -42,7 +42,7 @@ export default function DevelopersManager() {
         try {
             const [devList, projList] = await Promise.all([
                 developerService.list(),
-                projectService.list(),
+                projectService.list({ includeHidden: true }),
             ]);
             setDevelopers(Array.isArray(devList) ? devList : []);
             setProjects(Array.isArray(projList) ? projList : []);
