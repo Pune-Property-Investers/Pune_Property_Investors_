@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { heroSettingService } from "../../services/heroSetting.service";
 import { locationService } from "../../services/location.service";
+import { useFestival } from "../festival/FestivalProvider";
 import "./HeroSection.css";
 
 import {
@@ -82,6 +83,7 @@ const searchTabs = [
 
 function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const router = useRouter();
+    const { isActive: isFestivalActive } = useFestival();
 
     const [location, setLocation] = useState("All Locations");
     const [propertyType, setPropertyType] = useState("Residential");
@@ -433,6 +435,15 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
 
                 {/* Eyebrow */}
                 <span className="hero-oyo-eyebrow">
+                    {isFestivalActive && (
+                        <img
+                            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/babysanta.png`}
+                            alt=""
+                            aria-hidden="true"
+                            className="hero-oyo-eyebrow__santa"
+                            draggable={false}
+                        />
+                    )}
                     <Sparkles size={12} strokeWidth={1.75} className="hero-oyo-eyebrow__icon" />
                     <span>{heroEyebrow}</span>
                 </span>

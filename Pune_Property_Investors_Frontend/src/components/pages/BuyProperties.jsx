@@ -25,6 +25,7 @@ import { usePublicData } from "../../hooks/usePublicData";
 import { matchesBhkFilter } from "../../lib/propertyBhk";
 import { matchesPriceFilter, getSortablePrice } from "../../lib/propertyPrice";
 import { matchesLocationFilter, normalizeLocationText } from "../../lib/propertyLocation";
+import { classifyPropertySearch } from "../../lib/propertySearch";
 import "./BuyProperties.css";
 
 const DEFAULT_FILTERS = {
@@ -267,50 +268,70 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             });
         }
 
-        // Search by property, project, builder, or locality.
-        const query = normalizeLocationText(searchQuery);
+        // Smart search: classify query into location, BHK, developer, or property name
+        const trimmedQuery = String(searchQuery || "").trim();
+        const query = normalizeLocationText(trimmedQuery);
 
         if (query) {
-            const exactMatches = properties.filter((property) => {
-                const titleVal = String(property.title || "").trim().toLowerCase();
-                const nameVal = String(property.name || "").trim().toLowerCase();
-                const slugVal = String(property.slug || "").trim().toLowerCase();
-                const devVal = String(property.developer || "").trim().toLowerCase();
-                const brandVal = String(property.brandName || "").trim().toLowerCase();
-                return (
-                    titleVal === query ||
-                    nameVal === query ||
-                    slugVal === query ||
-                    devVal === query ||
-                    brandVal === query
+            const classified = classifyPropertySearch(trimmedQuery, dbLocalities, sourceProperties);
+
+            if (classified.type === "location") {
+                properties = properties.filter((property) =>
+                    matchesLocationFilter(property, classified.value)
                 );
-            });
-
-            if (exactMatches.length > 0) {
-                properties = exactMatches;
-            } else {
-                const tokens = query.split(/\s+/).filter(Boolean);
+            } else if (classified.type === "bhk") {
+                properties = properties.filter((property) =>
+                    matchesBhkFilter(property, classified.value)
+                );
+            } else if (classified.type === "developer") {
+                const devTokens = query.split(/\s+/).filter(Boolean);
                 properties = properties.filter((property) => {
-                    const searchableText = normalizeLocationText(
-                        [
-                            property.title,
-                            property.name,
-                            property.projectName,
-                            property.developer,
-                            property.brandName,
-                            property.location,
-                            property.locality,
-                            property.city,
-                            property.propertyType,
-                            property.slug ? String(property.slug).replace(/-/g, " ") : "",
-                            property.description,
-                        ]
-                            .filter(Boolean)
-                            .join(" ")
+                    const devText = normalizeLocationText(
+                        [property.developer, property.brandName].filter(Boolean).join(" ")
                     );
-
-                    return searchableText.includes(query) || tokens.every((t) => searchableText.includes(t));
+                    return (
+                        devText.includes(query) ||
+                        (devTokens.length > 0 && devTokens.every((t) => devText.includes(t)))
+                    );
                 });
+            } else {
+                const exactMatches = properties.filter((property) => {
+                    const titleVal = String(property.title || "").trim().toLowerCase();
+                    const nameVal = String(property.name || "").trim().toLowerCase();
+                    const slugVal = String(property.slug || "").trim().toLowerCase();
+                    const devVal = String(property.developer || "").trim().toLowerCase();
+                    const brandVal = String(property.brandName || "").trim().toLowerCase();
+                    return (
+                        titleVal === query ||
+                        nameVal === query ||
+                        slugVal === query ||
+                        devVal === query ||
+                        brandVal === query
+                    );
+                });
+
+                if (exactMatches.length > 0) {
+                    properties = exactMatches;
+                } else {
+                    const tokens = query.split(/\s+/).filter(Boolean);
+                    properties = properties.filter((property) => {
+                        const searchableText = normalizeLocationText(
+                            [
+                                property.title,
+                                property.name,
+                                property.projectName,
+                                property.developer,
+                                property.brandName,
+                                property.propertyType,
+                                property.slug ? String(property.slug).replace(/-/g, " ") : "",
+                            ]
+                                .filter(Boolean)
+                                .join(" ")
+                        );
+
+                        return searchableText.includes(query) || tokens.every((t) => searchableText.includes(t));
+                    });
+                }
             }
         }
 
@@ -330,7 +351,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
         }
 
         return properties;
-    }, [filters, searchQuery, sourceProperties]);
+    }, [filters, searchQuery, sourceProperties, dbLocalities]);
 
     return (
         <div className="buy-properties-page">
@@ -350,6 +371,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                     onFilterChange={handleFilterChange}
                                     searchQuery={searchQuery}
                                     onSearchQueryChange={setSearchQuery}
+                                    onSearchSubmit={handleSmartSearchSubmit}
                                     onOpenFilterDrawer={() => setMobileFiltersOpen(true)}
                                     totalResults={filteredProperties.length}
                                     showBack={true}

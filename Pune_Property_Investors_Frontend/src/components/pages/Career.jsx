@@ -240,6 +240,8 @@ export default function Career() {
 
     // Filters
     const [customHeroBg, setCustomHeroBg] = useState("");
+    const [cultureSubImages, setCultureSubImages] = useState([]);
+    const [cultureSlideIdx, setCultureSlideIdx] = useState(0);
 
     useEffect(() => {
         contentService
@@ -247,9 +249,28 @@ export default function Career() {
             .then((res) => {
                 const data = res?.data || res;
                 if (data?.career) setCustomHeroBg(resolveAssetUrl(data.career));
+                if (Array.isArray(data?.careerSubImages) && data.careerSubImages.length > 0) {
+                    setCultureSubImages(
+                        data.careerSubImages.map((u) => resolveAssetUrl(u)).filter(Boolean)
+                    );
+                }
             })
             .catch(() => {});
     }, []);
+
+    const activeCultureImages = useMemo(() => {
+        return cultureSubImages.length > 0
+            ? cultureSubImages
+            : [getAssetPath("/images/ppi-team-office.webp")];
+    }, [cultureSubImages]);
+
+    useEffect(() => {
+        if (activeCultureImages.length <= 1) return;
+        const timer = setInterval(() => {
+            setCultureSlideIdx((prev) => (prev + 1) % activeCultureImages.length);
+        }, 3500);
+        return () => clearInterval(timer);
+    }, [activeCultureImages.length]);
 
     const [selectedDepartment, setSelectedDepartment] = useState("All");
     const [selectedLocation, setSelectedLocation] = useState("All");
@@ -316,7 +337,9 @@ export default function Career() {
                     ? "Dighi"
                     : job.location?.includes("Katraj")
                         ? "Katraj"
-                        : "Kharadi"
+                        : job.location?.includes("Wakad")
+                            ? "Wakad"
+                            : "Kharadi"
         );
         setApplicantNote("");
         setApplicantResume(null);
@@ -414,9 +437,7 @@ export default function Career() {
                             </h1>
 
                             <p className="career-hero__subtitle">
-                                Join our 80+ strong advisory network expanding across Kharadi HQ,
-                                Dighi, and Katraj. We offer unmatched incentive structures,
-                                mentorship by 15+ year veterans, and fast-track leadership opportunities.
+                                Join a dynamic team that&apos;s shaping the future of real estate in Pune. Explore exciting career opportunities, learn from experienced industry professionals, and unlock your true potential in a growth-driven environment.
                             </p>
                         </div>
 
@@ -445,21 +466,24 @@ export default function Career() {
                     <section className="career-culture-block">
                         <div className="career-culture__grid">
                             <div className="career-culture__media">
-                                <div className="career-culture-img-wrap">
-                                    <Image
-                                        src={getAssetPath("/images/ppi-team-office.webp")}
-                                        alt="PPI Corporate Culture at Kharadi Office"
-                                        width={600}
-                                        height={450}
-                                        className="career-culture-img"
-                                    />
-                                    <div className="career-culture-pill">
-                                        <Building2 size={18} className="pill-gold" />
-                                        <div>
-                                            <strong>Gera Imperium Alpha, Kharadi</strong>
-                                            <span>Corporate Headquarters &amp; Training Academy</span>
-                                        </div>
-                                    </div>
+                                <div className="career-culture-img-wrap" style={{ aspectRatio: "4 / 3" }}>
+                                    {activeCultureImages.map((imgSrc, idx) => (
+                                        <img
+                                            key={`${imgSrc}-${idx}`}
+                                            src={imgSrc}
+                                            alt={`PPI Corporate Culture ${idx + 1}`}
+                                            className="career-culture-img"
+                                            style={{
+                                                position: idx === 0 ? "relative" : "absolute",
+                                                inset: 0,
+                                                width: "100%",
+                                                height: "100%",
+                                                objectFit: "cover",
+                                                opacity: idx === (cultureSlideIdx % activeCultureImages.length) ? 1 : 0,
+                                                transition: "opacity 0.7s ease-in-out",
+                                            }}
+                                        />
+                                    ))}
                                 </div>
                             </div>
 
@@ -478,11 +502,11 @@ export default function Career() {
                                     </li>
                                     <li>
                                         <CheckCircle2 size={18} className="check-icon" />
-                                        <span><strong>Meritocracy &amp; Equality:</strong> 100% transparent promotion criteria with fast-track growth into Team Lead and Branch Manager roles.</span>
+                                        <span><strong>Meritocracy &amp; Equality:</strong> 100% transparent promotion criteria with fast-track growth into Team Lead, Team Manager, and Branch Manager roles.</span>
                                     </li>
                                     <li>
                                         <CheckCircle2 size={18} className="check-icon" />
-                                        <span><strong>Supportive Work Environment:</strong> State-of-the-art office infrastructure, CRM software, verified buyer leads, and on-site cafeteria.</span>
+                                        <span><strong>Supportive Work Environment:</strong> State-of-the-art office infrastructure, CRM software, and verified buyer leads.</span>
                                     </li>
                                 </ul>
                             </div>
@@ -567,10 +591,11 @@ export default function Career() {
                             <div className="career-filters-bar">
                                 <div className="career-loc-pills">
                                     {[
-                                        { id: "All", label: "All Locations" },
-                                        { id: "Kharadi", label: "📍 Kharadi (HQ)" },
-                                        { id: "Dighi", label: "📍 Dighi" },
-                                        { id: "Katraj", label: "📍 Katraj" },
+                                        { id: "All", label: "All Locations", showPin: false },
+                                        { id: "Kharadi", label: "Kharadi (HQ)", showPin: true },
+                                        { id: "Dighi", label: "Dighi", showPin: true },
+                                        { id: "Katraj", label: "Katraj", showPin: true },
+                                        { id: "Wakad", label: "Wakad", showPin: true },
                                     ].map((loc) => (
                                         <button
                                             key={loc.id}
@@ -578,8 +603,21 @@ export default function Career() {
                                             className={`career-loc-pill ${selectedLocation === loc.id ? "active" : ""
                                                 }`}
                                             onClick={() => setSelectedLocation(loc.id)}
+                                            style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
                                         >
-                                            {loc.label}
+                                            {loc.showPin && (
+                                                <svg
+                                                    width="13"
+                                                    height="13"
+                                                    viewBox="0 0 24 24"
+                                                    fill="currentColor"
+                                                    aria-hidden="true"
+                                                    style={{ flexShrink: 0 }}
+                                                >
+                                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+                                                </svg>
+                                            )}
+                                            <span>{loc.label}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -783,7 +821,7 @@ export default function Career() {
                                     className="helpline-btn helpline-btn--email"
                                 >
                                     <Mail size={16} />
-                                    <span>Email CV: {CAREERS_EMAIL}</span>
+                                    <span>{CAREERS_EMAIL}</span>
                                 </a>
                                 <a
                                     href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -1071,6 +1109,7 @@ export default function Career() {
                                         <option value="Kharadi">Kharadi Headquarters</option>
                                         <option value="Dighi">Dighi Branch</option>
                                         <option value="Katraj">Katraj Branch</option>
+                                        <option value="Wakad">Wakad Branch</option>
                                     </select>
                                 </div>
 

@@ -23,6 +23,7 @@ const LABELS = {
     advertisements: "Advertisements",
     "popup-ad": "Popup Ad",
     "festival-popup": "Festival Offer Popup",
+    festival: "Festival & Celebration",
     media: "Media Library",
     homepage: "Homepage & About Editor",
     "seo-team": "SEO Team Management",

@@ -5,6 +5,8 @@ import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles, Search, X } from "lucide-react";
 import { locationService } from "../../services/location.service";
+import { propertyService } from "../../services/property.service";
+import { matchesLocationFilter } from "../../lib/propertyLocation";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./BrowseLocations.css";
 

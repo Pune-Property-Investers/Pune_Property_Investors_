@@ -8,6 +8,7 @@ export function normalizeLocationText(text) {
         .replace(/charholi/g, "charoli")
         .replace(/hinjawadi/g, "hinjewadi")
         .replace(/kondhwa/g, "kondwa")
+        .replace(/vadgaon/g, "wadgaon")
         .replace(/\s+/g, " ")
         .trim();
 }
@@ -15,12 +16,9 @@ export function normalizeLocationText(text) {
 export function getPropertyLocationSearchText(property) {
     if (!property) return "";
     const localityOnly = String(property.locality || "").trim();
-    if (localityOnly) {
-        return normalizeLocationText(localityOnly);
-    }
     const locationOnly = String(property.location || "").trim();
-    if (locationOnly) {
-        return normalizeLocationText(locationOnly);
+    if (localityOnly || locationOnly) {
+        return normalizeLocationText(`${localityOnly} ${locationOnly}`);
     }
     return normalizeLocationText(
         [

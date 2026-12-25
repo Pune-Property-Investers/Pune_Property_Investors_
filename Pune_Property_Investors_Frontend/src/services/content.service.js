@@ -101,6 +101,17 @@ export const contentService = {
         });
     },
 
+    async getFestivalCelebration() {
+        return apiRequest("/content/festival-celebration");
+    },
+
+    async saveFestivalCelebration(payload) {
+        return apiRequest("/content/festival-celebration", {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
     async getFestivalPopup() {
         return apiRequest("/content/festival-popup");
     },

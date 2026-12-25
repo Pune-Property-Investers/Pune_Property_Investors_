@@ -93,6 +93,7 @@ export const SIDEBAR_GROUPS = [
             { label: "Advertisements", href: "/admin/advertisements", icon: Megaphone },
             { label: "Popup Ad", href: "/admin/popup-ad", icon: Megaphone },
             { label: "Festival Popup", href: "/admin/festival-popup", icon: Sparkles },
+            { label: "Festival & Celebration", href: "/admin/festival", icon: Sparkles },
         ],
     },
     {

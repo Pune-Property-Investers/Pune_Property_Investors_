@@ -16,6 +16,7 @@ import {
     ArrowUpDown,
 } from "lucide-react";
 import { locationService } from "../../services/location.service";
+import { classifyPropertySearch } from "../../lib/propertySearch";
 import "./PropertyFlightSearchBar.css";
 
 const POPULAR_PUNE_LOCALITIES = [
@@ -313,7 +314,14 @@ export default function PropertyFlightSearchBar({
                                 if (onSearchSubmit) {
                                     onSearchSubmit(e);
                                 } else if (typeof window !== "undefined" && searchQuery.trim()) {
-                                    window.location.href = `/properties?search=${encodeURIComponent(searchQuery.trim())}`;
+                                    const classified = classifyPropertySearch(searchQuery.trim(), localityOptions);
+                                    if (classified.type === "location") {
+                                        window.location.href = `/properties?location=${encodeURIComponent(classified.value)}`;
+                                    } else if (classified.type === "bhk") {
+                                        window.location.href = `/properties?bhk=${encodeURIComponent(classified.value)}`;
+                                    } else {
+                                        window.location.href = `/properties?search=${encodeURIComponent(searchQuery.trim())}`;
+                                    }
                                 }
                             }
                         }}

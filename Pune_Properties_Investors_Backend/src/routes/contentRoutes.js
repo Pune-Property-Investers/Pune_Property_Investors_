@@ -15,6 +15,8 @@ import {
     updateInsightsSlides,
     getPageBackgrounds,
     updatePageBackgrounds,
+    getFestivalCelebration,
+    updateFestivalCelebration,
     getPublicContent,
     publishSection,
     retrieveSection,
@@ -54,5 +56,8 @@ router.put("/insights-slides/bulk", verifyToken, requireAdmin, updateInsightsSli
 
 router.get("/page-backgrounds", getPageBackgrounds);
 router.put("/page-backgrounds", verifyToken, requireAdmin, updatePageBackgrounds);
+
+router.get("/festival-celebration", getFestivalCelebration);
+router.put("/festival-celebration", verifyToken, requireAdmin, updateFestivalCelebration);
 
 export default router;
