@@ -123,6 +123,7 @@ export default function PropertyDetailsManager() {
         amenities: [],
         floorPlans: [],
         description: "",
+        videoUrl: "",
     });
     const [galleryInput, setGalleryInput] = useState("");
     const [amenityInput, setAmenityInput] = useState("");
@@ -226,6 +227,7 @@ export default function PropertyDetailsManager() {
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
             floorPlans: rawPlans.map(normalizePlan),
             description: item.description || "",
+            videoUrl: item.videoUrl || item.youtubeUrl || "",
             aboutPopupDetails: item.aboutPopupDetails || "",
             popupBhkDetails: item.popupBhkDetails || "",
             popupPriceDetails: item.popupPriceDetails || "",
@@ -1142,6 +1144,17 @@ export default function PropertyDetailsManager() {
                                     value={form.description || ""}
                                     onChange={(e) => handleField("description", e.target.value)}
                                     placeholder="Write the overview shown in About this property..."
+                                />
+                            </div>
+
+                            <div className="admin-field">
+                                <label className="admin-label">YouTube Video Link (Shown Below &ldquo;About This Property&rdquo;)</label>
+                                <input
+                                    type="url"
+                                    className="admin-input"
+                                    value={form.videoUrl || ""}
+                                    onChange={(e) => handleField("videoUrl", e.target.value)}
+                                    placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
                                 />
                             </div>
 

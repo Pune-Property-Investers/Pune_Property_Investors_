@@ -265,6 +265,8 @@ function PropertyListingCard({ property, disableLink = false }) {
                     alt=""
                     aria-hidden="true"
                     className="explore-overlay-card__festival-bow"
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                 />
             )}
