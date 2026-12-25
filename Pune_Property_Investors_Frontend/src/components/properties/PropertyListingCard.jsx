@@ -260,15 +260,13 @@ function PropertyListingCard({ property, disableLink = false }) {
             <div className="explore-overlay-card__gradient" aria-hidden="true" />
 
             {isFestivalActive && (
-                <div className="explore-overlay-card__festival-bow-wrap" aria-hidden="true">
-                    <span className="explore-overlay-card__festival-ribbon" />
-                    <img
-                        src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logos/bow.png`}
-                        alt=""
-                        className="explore-overlay-card__festival-bow"
-                        draggable={false}
-                    />
-                </div>
+                <img
+                    src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logos/bow.png`}
+                    alt=""
+                    aria-hidden="true"
+                    className="explore-overlay-card__festival-bow"
+                    draggable={false}
+                />
             )}
 
             {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}

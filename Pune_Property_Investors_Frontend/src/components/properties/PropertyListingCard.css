@@ -26,39 +26,16 @@
     color: #ffffff;
 }
 
-.explore-overlay-card__festival-bow-wrap {
+.explore-overlay-card__festival-bow {
     position: absolute;
     top: 50%;
     left: 0;
     width: 100%;
+    height: auto;
     transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
     pointer-events: none;
     user-select: none;
     z-index: 4;
-}
-
-.explore-overlay-card__festival-ribbon {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 39%;
-    height: 11px;
-    transform: translateY(-50%);
-    background: linear-gradient(180deg, #991b1b 0%, #dc2626 45%, #7f1d1d 100%);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-}
-
-.explore-overlay-card__festival-bow {
-    position: relative;
-    width: 68%;
-    max-width: 260px;
-    height: auto;
-    pointer-events: none;
-    user-select: none;
-    z-index: 1;
 }
 
 @keyframes cardSlideFadeIn {
