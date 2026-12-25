@@ -21,6 +21,7 @@ import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
 import { propertyService } from "../../services/property.service.js";
+import { locationService } from "../../services/location.service";
 import { usePublicData } from "../../hooks/usePublicData";
 import { matchesBhkFilter } from "../../lib/propertyBhk";
 import { matchesPriceFilter, getSortablePrice } from "../../lib/propertyPrice";
@@ -39,7 +40,15 @@ const DEFAULT_FILTERS = {
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const { data, loading, error, retry } = usePublicData(propertyService.list, "", "properties");
+    const { data: rawLocalities } = usePublicData(locationService.list, "", "locations");
     const sourceProperties = data ?? [];
+    const dbLocalities = useMemo(
+        () =>
+            Array.isArray(rawLocalities)
+                ? rawLocalities.map((l) => String(l.name || l.title || "").trim()).filter(Boolean)
+                : [],
+        [rawLocalities]
+    );
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
