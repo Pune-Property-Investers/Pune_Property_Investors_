@@ -26,6 +26,18 @@
     color: #ffffff;
 }
 
+.explore-overlay-card__festival-bow {
+    position: absolute;
+    top: 44%;
+    left: 0;
+    width: 100%;
+    height: auto;
+    transform: translateY(-50%);
+    pointer-events: none;
+    user-select: none;
+    z-index: 4;
+}
+
 @keyframes cardSlideFadeIn {
     from {
         opacity: 0;

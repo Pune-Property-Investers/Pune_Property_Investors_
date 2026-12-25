@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ShieldCheck, Share2, ChevronDown, Check } from "lucide-react";
 import { responsiveMedia } from "../../lib/responsiveMedia";
 import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
+import { useFestival } from "../festival/FestivalProvider";
 import "./PropertyListingCard.css";
 
 const FALLBACK_IMAGE =
@@ -45,6 +46,7 @@ function formatPriceDisplay(prop) {
 }
 
 function PropertyListingCard({ property, disableLink = false }) {
+    const { isActive: isFestivalActive } = useFestival();
     const [copied, setCopied] = useState(false);
     const [logoErr, setLogoErr] = useState(false);
     const [{ current: activeIdx, prev: prevActiveIdx }, setSlideState] = useState({
@@ -256,6 +258,16 @@ function PropertyListingCard({ property, disableLink = false }) {
 
             {/* Dark Vignette Gradient Overlay */}
             <div className="explore-overlay-card__gradient" aria-hidden="true" />
+
+            {isFestivalActive && (
+                <img
+                    src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logos/bow.png`}
+                    alt=""
+                    aria-hidden="true"
+                    className="explore-overlay-card__festival-bow"
+                    draggable={false}
+                />
+            )}
 
             {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
             <div className="explore-overlay-card__top-badges">
