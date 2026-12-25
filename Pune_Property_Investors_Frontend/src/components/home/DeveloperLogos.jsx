@@ -35,7 +35,7 @@ function DeveloperCard({ developer }) {
     );
 }
 
-function DeveloperTrack({ reverse = false, items = [] }) {
+export function DeveloperTrack({ reverse = false, items = [] }) {
     const repeatedDevelopers = useMemo(() => [...items, ...items], [items]);
 
     return (

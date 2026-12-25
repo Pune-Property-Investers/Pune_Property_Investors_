@@ -50,6 +50,7 @@ const WHATSAPP_NUMBER = "917019707070";
 import { usePublicData } from "../../hooks/usePublicData";
 import { trustStatService } from "../../services/trustStat.service";
 import { developerService } from "../../services/developer.service";
+import { DeveloperTrack } from "../home/DeveloperLogos";
 
 function AnimatedStatNumber({ target, prefix = "", suffix = "", started }) {
     const [count, setCount] = useState(0);
@@ -400,17 +401,16 @@ export default function AboutPage() {
                             </p>
                         </div>
 
-                        <div className="about-builders-grid">
-                            {builders.filter(d => d.isActive !== false).map((builder) => (
-                                <div key={builder.name} className="about-builder-card">
-                                    <div className="about-builder-logo-mark">
-                                        <Building2 size={20} />
-                                    </div>
-                                    <h4 className="about-builder-name">{builder.name}</h4>
-                                    <span className="about-builder-tag">{builder.tag}</span>
+                        {(() => {
+                            const activeBuilders = builders.filter((d) => d.isActive !== false);
+                            if (!activeBuilders.length) return null;
+                            return (
+                                <div className="developer-logos-rows" style={{ marginTop: 12 }}>
+                                    <DeveloperTrack items={activeBuilders} />
+                                    <DeveloperTrack reverse items={activeBuilders} />
                                 </div>
-                            ))}
-                        </div>
+                            );
+                        })()}
                     </section>
 
                     {/* 5. STRATEGIC PRESENCE ACROSS PUNE (3 HUBS) */}
