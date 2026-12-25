@@ -7,18 +7,27 @@ type PageProps = {
 };
 
 export async function generateStaticParams() {
-    const properties = await fetchAllPropertiesFromApi();
-    if (properties.length === 0) {
+    try {
+        const properties = await fetchAllPropertiesFromApi();
+        if (!Array.isArray(properties) || properties.length === 0) {
+            return [{ id: "index" }];
+        }
+        return properties.map((item) => ({
+            id: String(item.id),
+        }));
+    } catch {
         return [{ id: "index" }];
     }
-    return properties.map((item) => ({
-        id: String(item.id),
-    }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { id } = await params;
-    const property = await findProperty(id);
+    let property: Awaited<ReturnType<typeof findProperty>> = null;
+    try {
+        property = await findProperty(id);
+    } catch {
+        return { robots: { index: false } };
+    }
 
     if (!property) return { robots: { index: false } };
     const title = property.title ?? property.name;

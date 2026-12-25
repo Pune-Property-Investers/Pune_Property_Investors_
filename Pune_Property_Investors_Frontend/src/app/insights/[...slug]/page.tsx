@@ -5,11 +5,16 @@ import { resolvePublishedMetadata } from "../../../lib/seoResolver";
 type PageProps = { params: Promise<{ slug: string[] }> };
 
 export async function generateStaticParams() {
-    const articles = await apiRequest("/articles");
-    if (!Array.isArray(articles)) throw new Error("Invalid articles response during export");
-    const paths = articles.filter(a => a.status === "Published" && a.slug)
-        .map(a => ({ slug: a.slug.split("/") }));
-    return paths.length ? paths : [{ slug: ["index"] }];
+    try {
+        const articles = await apiRequest("/articles");
+        if (!Array.isArray(articles)) return [{ slug: ["index"] }];
+        const paths = articles
+            .filter((a) => a.status === "Published" && a.slug)
+            .map((a) => ({ slug: a.slug.split("/") }));
+        return paths.length ? paths : [{ slug: ["index"] }];
+    } catch {
+        return [{ slug: ["index"] }];
+    }
 }
 
 export async function generateMetadata({ params }: PageProps) {

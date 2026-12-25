@@ -8,18 +8,27 @@ type PageProps = {
 };
 
 export async function generateStaticParams() {
-    const properties = await fetchAllPropertiesFromApi();
-    if (properties.length === 0) {
+    try {
+        const properties = await fetchAllPropertiesFromApi();
+        if (!Array.isArray(properties) || properties.length === 0) {
+            return [{ slug: "index" }];
+        }
+        return properties.map((item) => ({
+            slug: item.slug || String(item.id),
+        }));
+    } catch {
         return [{ slug: "index" }];
     }
-    return properties.map((item) => ({
-        slug: item.slug || String(item.id),
-    }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
     const { slug } = await params;
-    const property = await findProperty(slug);
+    let property: Awaited<ReturnType<typeof findProperty>> = null;
+    try {
+        property = await findProperty(slug);
+    } catch {
+        return { robots: { index: false } };
+    }
 
     if (!property) return { robots: { index: false } };
     const title = property.title ?? property.name;
