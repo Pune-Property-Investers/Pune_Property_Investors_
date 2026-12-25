@@ -494,7 +494,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                 <span className="hero-oyo-eyebrow">
                     {isFestivalActive && (
                         <img
-                            src={`${basePath}/images/babysanta.png`}
+                            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/babysanta.png`}
                             alt=""
                             aria-hidden="true"
                             className="hero-oyo-eyebrow__santa"
