@@ -134,6 +134,18 @@ const OFFICES = [
         highlight: "Strategic Base for East Pune Mandates",
     },
     {
+        id: "wakad",
+        name: "Wakad Branch Office",
+        type: "Regional Branch Office",
+        zone: "West Pune • IT & Expressway Corridor",
+        address: "614, 6th Floor, City Avenue, Near Phoenix Mall of the Millennium, Wakad, Pune, Maharashtra 411057",
+        timings: "Monday – Sunday • 10:00 AM to 7:00 PM",
+        phone: "+91 73981 74444",
+        mapUrl: "https://www.google.com/maps/search/?api=1&query=614+6th+Floor+City+Avenue+Near+Phoenix+Mall+of+the+Millennium+Wakad+Pune+411057",
+        badge: "West Pune Hub",
+        highlight: "Hinjewadi, Baner & Wakad Desk",
+    },
+    {
         id: "narhe",
         name: "Narhe / Vadgaon bk Branch",
         type: "Regional Branch Office",
@@ -418,7 +430,7 @@ export default function AboutPage() {
                         <div className="about-section-header">
                             <span className="about-section-tag">REGIONAL ADVISORY HUBS</span>
                             <h2 className="about-section-heading">
-                                Meet Our Consultants in <em>Kharadi, Narhe &amp; Dighi.</em>
+                                Meet Our Consultants in <em>Kharadi, Wakad, Narhe &amp; Dighi.</em>
                             </h2>
                             <p className="about-section-sub">
                                 Accessible office locations situated across Pune&apos;s critical development zones, staffed by localized area experts.
