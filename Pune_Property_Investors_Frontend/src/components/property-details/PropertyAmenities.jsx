@@ -50,129 +50,6 @@ import { getPropertyCategory } from "./ProjectSpecifications";
 import { extractYouTubeVideoId } from "../../lib/youtube";
 import "./PropertyAmenities.css";
 
-// ============================================================================
-// 1. RESIDENTIAL AMENITIES (APARTMENTS / FLATS)
-// ============================================================================
-const residentialOutdoor = [
-    { name: "Swimming Pool", icon: SwimmingPoolIcon },
-    { name: "Club House", icon: ClubHouseIcon },
-    { name: "Kids Play Area", icon: KidsPlayIcon },
-    { name: "Garden", icon: GardenIcon },
-    { name: "Multi Purpose Court", icon: MultiCourtIcon },
-    { name: "Senior Citizen Area", icon: SeniorCitizenIcon },
-    { name: "Kids Pool", icon: KidsPoolIcon },
-    { name: "Flower Garden", icon: FlowerGardenIcon },
-    { name: "Net Cricket", icon: CricketNetIcon },
-    { name: "Multi Purpose Lawn", icon: LawnMowerIcon },
-    { name: "Amphitheater", icon: AmphitheaterIcon },
-    { name: "Meditation Zone", icon: MeditationIcon },
-    { name: "Seating Area", icon: SeatingAreaIcon },
-    { name: "Pool Deck", icon: PoolDeckIcon },
-    { name: "Creche Play Area", icon: CrecheIcon },
-    { name: "Star Gazing", icon: StarGazingIcon },
-    { name: "Party Lawn", icon: PartyLawnIcon },
-    { name: "Gymnasium", icon: GymnasiumIcon },
-    { name: "Sky Cinema", icon: SkyCinemaIcon },
-    { name: "Jogging & Cycling Track", icon: JoggingTrackIcon },
-    { name: "24/7 Security & CCTV", icon: SecurityIcon },
-    { name: "High-Speed Elevators", icon: ElevatorIcon },
-    { name: "EV Fast-Charging Station", icon: EvChargingIcon },
-];
-
-const residentialInternal = [
-    { name: "Modular Kitchen with Granite Platform", icon: KitchenIcon },
-    { name: "Italian Marble / Large Vitrified Tiles", icon: CheckFloorIcon },
-    { name: "Smart Digital Biometric Door Lock", icon: SmartLockIcon },
-    { name: "Color Video Door Phone with Intercom", icon: VideoIntercomIcon },
-    { name: "Premium Jaquar / Kohler CP & Sanitary Fittings", icon: SanitaryIcon },
-    { name: "Split AC Pre-Wiring in Living & Bedrooms", icon: AcCoolingIcon },
-    { name: "Soundproof Anodized Sliding Windows", icon: WindowGlassIcon },
-    { name: "Fire-Resistant Concealed Copper Wiring", icon: PowerBackupIcon },
-    { name: "Solar Water Heating System", icon: WaterSupplyIcon },
-    { name: "100% Power Backup for Common Areas", icon: PowerBackupIcon },
-];
-
-// ============================================================================
-// 2. COMMERCIAL AMENITIES (OFFICES / RETAIL / TECH PARKS)
-// ============================================================================
-const commercialOutdoor = [
-    { name: "Grand Triple-Height Corporate Lobby", icon: BuildingIcon },
-    { name: "Destination-Controlled High-Speed Lifts", icon: ElevatorIcon },
-    { name: "Centralized Building Management System (BMS)", icon: SecurityIcon },
-    { name: "Multi-Level Covered Basement Parking", icon: ParkingIcon },
-    { name: "Executive Cafeteria & Food Court", icon: ClubHouseIcon },
-    { name: "Professional Conference Suites & Boardrooms", icon: SeatingAreaIcon },
-    { name: "24/7 Multi-Tier Physical Security & Boom Barriers", icon: VideoIntercomIcon },
-    { name: "EV Fast-Charging Infrastructure for 2W & 4W", icon: EvChargingIcon },
-    { name: "High-Street Retail & ATM Boulevard", icon: BuildingIcon },
-    { name: "IGBC / LEED Pre-Certified Green Design", icon: GardenIcon },
-];
-
-const commercialInternal = [
-    { name: "Bare Shell / Warm Shell (3.8m Clear Ceiling)", icon: BuildingIcon },
-    { name: "Centralized VRV / VRF HVAC Provision", icon: AcCoolingIcon },
-    { name: "Double-Glazed Soundproof Glass Facade", icon: WindowGlassIcon },
-    { name: "Heavy-Duty Floor Loading Capacity (500 kg/m²)", icon: CheckFloorIcon },
-    { name: "Smart Biometric RFID Access Control", icon: SmartLockIcon },
-    { name: "Fire Suppression Sprinklers & Detectors", icon: SecurityIcon },
-    { name: "Dual-Feed High-Capacity Fiber Broadband", icon: PowerBackupIcon },
-    { name: "100% DG Power Backup with Dedicated Substation", icon: PowerBackupIcon },
-];
-
-// ============================================================================
-// 3. PLOT & LAND AMENITIES (NA RESIDENTIAL & VILLA PLOTS)
-// ============================================================================
-const plotOutdoor = [
-    { name: "Grand Designer Entrance Arch & Security Cabin", icon: SecurityIcon },
-    { name: "40 ft & 30 ft Wide Internal Concrete Roads", icon: RoadInfraIcon },
-    { name: "Automatic Solar-Powered LED Street Lights", icon: EvChargingIcon },
-    { name: "Landscaped Central Park & Children's Play Zone", icon: KidsPlayIcon },
-    { name: "Peripheral Avenue Tree Plantation & Green Buffers", icon: GardenIcon },
-    { name: "Gated Enclave Boundary Compound Wall with CCTV", icon: VideoIntercomIcon },
-    { name: "Underground Rainwater Harvesting Wells", icon: WaterSupplyIcon },
-    { name: "Overhead Reservoir with Booster Water Pumps", icon: SanitaryIcon },
-    { name: "Community Gathering Pavilion & Gazebos", icon: PartyLawnIcon },
-    { name: "Paved Curbs & Pedestrian Walkway Lanes", icon: JoggingTrackIcon },
-];
-
-const plotInternal = [
-    { name: "Demarcated Boundary with Individual Stone Markers", icon: CompassVastuIcon },
-    { name: "Underground 3-Phase MSEDCL Electrical Line", icon: PowerBackupIcon },
-    { name: "Dedicated Potable Water Supply Tap Point", icon: WaterSupplyIcon },
-    { name: "Underground Sewage & Stormwater Runoff Conduits", icon: SanitaryIcon },
-    { name: "Level Topography Ready for Immediate Construction", icon: CheckFloorIcon },
-    { name: "100% Clear Title with Individual 7/12 Extract", icon: BuildingIcon },
-    { name: "Vastu-Compliant East / North Facing Layouts", icon: CompassVastuIcon },
-    { name: "Elevated Ground with Zero Flood Risk", icon: RoadInfraIcon },
-];
-
-// ============================================================================
-// 4. VILLA AMENITIES (LUXURY VILLAS & BUNGALOWS)
-// ============================================================================
-const villaOutdoor = [
-    { name: "Private Temperature-Controlled Swimming Pool", icon: SwimmingPoolIcon },
-    { name: "Landscaped Private Garden Lawn & BBQ Gazebo", icon: GardenIcon },
-    { name: "Rooftop Star-Gazing Deck with Pergola", icon: StarGazingIcon },
-    { name: "Covered Car Garage with Dedicated EV Charger", icon: EvChargingIcon },
-    { name: "5-Star Resort Clubhouse, Spa & Wellness Lounge", icon: ClubHouseIcon },
-    { name: "Championship Tennis & Squash Courts", icon: MultiCourtIcon },
-    { name: "24/7 Gated Perimeter Security with Thermal CCTV", icon: SecurityIcon },
-    { name: "Tree-Lined Private Boulevards & Jogging Track", icon: JoggingTrackIcon },
-    { name: "Pet-Friendly Activity Park & Family Grounds", icon: KidsPlayIcon },
-    { name: "100% Generator Power Backup for Enclave", icon: PowerBackupIcon },
-];
-
-const villaInternal = [
-    { name: "Private In-Villa Elevator Provision", icon: ElevatorIcon },
-    { name: "Double-Height Grand Living Room with Glazing", icon: WindowGlassIcon },
-    { name: "Designer Italian Modular Kitchen with Island", icon: KitchenIcon },
-    { name: "Imported Italian Marble in Living & Dining", icon: CheckFloorIcon },
-    { name: "Presidential Master Suite with Jacuzzi & Wardrobe", icon: PoolDeckIcon },
-    { name: "Smart Home Automation (Lights, Climate, Blinds)", icon: AcCoolingIcon },
-    { name: "Private Home Cinema / AV Lounge Provision", icon: SkyCinemaIcon },
-    { name: "Biometric Keyless Entry & Video Intercom", icon: SmartLockIcon },
-];
-
 // Amenity Icon Mapper for Custom Items
 const amenityIcons = {
     "kids pool": KidsPoolIcon,
@@ -245,140 +122,6 @@ function getAmenityIcon(amenity) {
     return match ? amenityIcons[match] : CheckFloorIcon;
 }
 
-// ============================================================================
-// CURATED FEATURED SLIDES POOL (HIGH RESOLUTION IMAGERY WITH OVERLAPPING LABELS)
-// ============================================================================
-const featuredSlidesPool = {
-    residential: [
-        {
-            key: "amphi",
-            name: "Amphitheatre",
-            image: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=80",
-            icon: AmphitheaterIcon,
-        },
-        {
-            key: "gym",
-            name: "Gymnasium",
-            image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
-            icon: GymnasiumIcon,
-        },
-        {
-            key: "pool",
-            name: "Swimming Pool",
-            image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=900&q=80",
-            icon: SwimmingPoolIcon,
-        },
-        {
-            key: "creche",
-            name: "Creche / Day Care",
-            image: "https://images.unsplash.com/photo-1596464716127-f2a829822301?auto=format&fit=crop&w=900&q=80",
-            icon: CrecheIcon,
-        },
-        {
-            key: "garden",
-            name: "Landscape Garden",
-            image: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=80",
-            icon: GardenIcon,
-        },
-        {
-            key: "ev",
-            name: "EV Charging Station",
-            image: "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=900&q=80",
-            icon: EvChargingIcon,
-        },
-        {
-            key: "club",
-            name: "Grand Clubhouse",
-            image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=900&q=80",
-            icon: ClubHouseIcon,
-        },
-    ],
-    commercial: [
-        {
-            key: "lobby",
-            name: "Grand Corporate Lobby",
-            image: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80",
-            icon: BuildingIcon,
-        },
-        {
-            key: "conference",
-            name: "Conference & Meeting Suites",
-            image: "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=80",
-            icon: SeatingAreaIcon,
-        },
-        {
-            key: "cafeteria",
-            name: "Cafeteria & Dining Hub",
-            image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80",
-            icon: ClubHouseIcon,
-        },
-        {
-            key: "lifts",
-            name: "High-Speed Smart Elevators",
-            image: "https://images.unsplash.com/photo-1541888946425-d0fbb186156f?auto=format&fit=crop&w=900&q=80",
-            icon: ElevatorIcon,
-        },
-        {
-            key: "ev",
-            name: "EV Fast-Charging Facility",
-            image: "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=900&q=80",
-            icon: EvChargingIcon,
-        },
-    ],
-    plot: [
-        {
-            key: "arch",
-            name: "Grand Entrance Arch",
-            image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-            icon: SecurityIcon,
-        },
-        {
-            key: "road",
-            name: "Wide Internal Concrete Roads",
-            image: "https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=900&q=80",
-            icon: RoadInfraIcon,
-        },
-        {
-            key: "park",
-            name: "Central Landscaped Park",
-            image: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=80",
-            icon: GardenIcon,
-        },
-        {
-            key: "pavilion",
-            name: "Community Pavilion & Gazebo",
-            image: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=80",
-            icon: PartyLawnIcon,
-        },
-    ],
-    villa: [
-        {
-            key: "pool",
-            name: "Private Swimming Pool",
-            image: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=900&q=80",
-            icon: SwimmingPoolIcon,
-        },
-        {
-            key: "lawn",
-            name: "Private Landscape Garden",
-            image: "https://images.unsplash.com/photo-1558293842-c0fd3db86157?auto=format&fit=crop&w=900&q=80",
-            icon: GardenIcon,
-        },
-        {
-            key: "club",
-            name: "Resort Clubhouse & Spa",
-            image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=900&q=80",
-            icon: ClubHouseIcon,
-        },
-        {
-            key: "gym",
-            name: "Exclusive Fitness Studio",
-            image: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80",
-            icon: GymnasiumIcon,
-        },
-    ],
-};
-
 export default function PropertyAmenities({
     amenities = [],
     showHeader = true,
@@ -387,44 +130,14 @@ export default function PropertyAmenities({
 }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-    const [isExpanded, setIsExpanded] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
 
-    const category = getPropertyCategory(property);
-
-    // Pick Category-Specific Defaults
-    let categoryDefaultsInternal = residentialInternal;
-    let categoryDefaultsOutdoor = residentialOutdoor;
-    let sectionTitles = {
-        outdoor: "External Amenities",
-        internal: "Internal Amenities",
-    };
-
-    if (category === "commercial") {
-        categoryDefaultsInternal = commercialInternal;
-        categoryDefaultsOutdoor = commercialOutdoor;
-        sectionTitles = {
-            outdoor: "Tech Park & Building Amenities",
-            internal: "Office & Workspace Specifications",
-        };
-    } else if (category === "plot") {
-        categoryDefaultsInternal = plotInternal;
-        categoryDefaultsOutdoor = plotOutdoor;
-        sectionTitles = {
-            outdoor: "Gated Enclave & Layout Amenities",
-            internal: "On-Plot Infrastructure & Connections",
-        };
-    } else if (category === "villa") {
-        categoryDefaultsInternal = villaInternal;
-        categoryDefaultsOutdoor = villaOutdoor;
-        sectionTitles = {
-            outdoor: "Private Grounds & Enclave Club",
-            internal: "Private Villa Specifications",
-        };
-    }
-
-    // Merge any custom amenities from property object
-    const rawAmenities = Array.isArray(amenities) ? amenities.filter(Boolean) : [];
+    const sectionTitles = { outdoor: "External Amenities", internal: "Internal Amenities" };
+    const entries = (Array.isArray(amenities) ? amenities : []).map(item => ({
+        name: typeof item === "string" ? item : item?.name ?? item?.title,
+        image: item?.image ?? item?.imageUrl,
+    })).filter(item => typeof item.name === "string" && item.name.trim());
+    const rawAmenities = entries.map(item => item.name);
     const customInternal = [];
     const customOutdoor = [];
 
@@ -436,7 +149,7 @@ export default function PropertyAmenities({
             lower.includes("tile") ||
             lower.includes("door") ||
             lower.includes("fitting") ||
-            lower.includes("ac") ||
+            /\bac\b/i.test(lower) ||
             lower.includes("wiring") ||
             lower.includes("bath") ||
             lower.includes("shell") ||
@@ -450,29 +163,16 @@ export default function PropertyAmenities({
         }
     });
 
-    const internalList = [
-        ...categoryDefaultsInternal,
-        ...customInternal.filter(
-            (ci) => !categoryDefaultsInternal.some((d) => d.name.toLowerCase() === ci.name.toLowerCase())
-        ),
-    ];
-
-    const outdoorList = [
-        ...categoryDefaultsOutdoor,
-        ...customOutdoor.filter(
-            (co) => !categoryDefaultsOutdoor.some((d) => d.name.toLowerCase() === co.name.toLowerCase())
-        ),
-    ];
-
+    const internalList = customInternal;
+    const outdoorList = customOutdoor;
     const allList = [...outdoorList, ...internalList];
 
     // Carousel slides list
-    const pool = featuredSlidesPool[category] || featuredSlidesPool.residential;
-    const slides = pool.slice(0, 6);
+    const slides = entries.filter(item => item.image);
 
     // Auto-advance slides every 5s when not hovered
     useEffect(() => {
-        if (isHovered) return;
+        if (isHovered || slides.length < 2) return;
         const timer = setInterval(() => {
             setActiveSlideIndex((prev) => (prev + 1) % slides.length);
         }, 5000);
@@ -490,44 +190,17 @@ export default function PropertyAmenities({
     };
 
     // Quick highlight amenities (4-item grid below hero photo matching the reference)
-    const quickItems = [
-        {
-            key: "gym",
-            name: "Gymnasium",
-            icon: GymnasiumIcon,
-            slideIndex: slides.findIndex((s) => s.key === "gym"),
-        },
-        {
-            key: "creche",
-            name: "Creche/Day Care",
-            icon: CrecheIcon,
-            slideIndex: slides.findIndex((s) => s.key === "creche"),
-        },
-        {
-            key: "ev",
-            name: "EV Charging Stat...",
-            icon: EvChargingIcon,
-            slideIndex: slides.findIndex((s) => s.key === "ev"),
-        },
-        {
-            key: "garden",
-            name: "Landscape Garden",
-            icon: GardenIcon,
-            slideIndex: slides.findIndex((s) => s.key === "garden"),
-        },
-    ];
+    const quickItems = allList.slice(0, 4).map(item => ({
+        ...item,
+        slideIndex: slides.findIndex(slide => slide.name === item.name),
+    }));
 
     // Interactive flip: clicking on quick item switches the hero photo to that amenity
     const handleQuickSelect = (item) => {
         if (item.slideIndex !== -1) {
             setActiveSlideIndex(item.slideIndex);
-        }
+        } else setIsModalOpen(true);
     };
-
-    // Subtitle text with ...more toggle
-    const projectName = property?.projectName || property?.title || "This premium project";
-    const fullDescription = `${projectName} presents an exclusive opportunity to indulge in world-class lifestyle amenities, serene open greens, and state-of-the-art recreation spaces.`;
-    const shortDescription = `${projectName} presents an exclusive opportunity to...`;
 
     // Video Tour ID
     const videoId = extractYouTubeVideoId(property?.videoUrl || property?.youtubeUrl || "");
@@ -551,23 +224,13 @@ export default function PropertyAmenities({
             };
         }
     }, [isModalOpen]);
-
+    if (!allList.length) return null;
     return (
         <section className="property-amenities">
             {/* 1. Header with Video Tour Badge */}
             <div className="property-amenities__card-header">
                 <div className="property-amenities__header-text">
                     <h3 className="property-amenities__title">Amenities</h3>
-                    <p className="property-amenities__subtitle">
-                        {isExpanded ? fullDescription : shortDescription}
-                        <button
-                            type="button"
-                            className="property-amenities__more-btn"
-                            onClick={() => setIsExpanded(!isExpanded)}
-                        >
-                            {isExpanded ? " less" : "more"}
-                        </button>
-                    </p>
                 </div>
 
                 {videoId ? (
@@ -587,13 +250,13 @@ export default function PropertyAmenities({
                     </a>
                 ) : (
                     <div className="property-amenities__count-pill">
-                        <span>{allList.length}+ Amenities</span>
+                    <span>{allList.length} Amenities</span>
                     </div>
                 )}
             </div>
 
             {/* 2. Hero Featured Photo Card with Overlapping Name & Pagination Dots */}
-            <div
+            {activeSlide && <div
                 className="property-amenities__hero-card"
                 onMouseEnter={() => setIsHovered(true)}
                 onMouseLeave={() => setIsHovered(false)}
@@ -657,13 +320,13 @@ export default function PropertyAmenities({
                         </div>
                     </div>
                 </div>
-            </div>
+            </div>}
 
             {/* 3. Quick 4 Amenity Highlights (Interactive Switcher) */}
             <div className="property-amenities__quick-grid">
                 {quickItems.map((item, idx) => {
                     const Icon = item.icon;
-                    const isSelected = activeSlide.key === item.key;
+                    const isSelected = activeSlide?.name === item.name;
                     return (
                         <div
                             key={idx}

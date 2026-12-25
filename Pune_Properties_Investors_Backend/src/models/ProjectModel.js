@@ -1,14 +1,19 @@
 import { query } from "../config/db.js";
 
+function formatProject(row) {
+    return { ...row, publicationStatus: row.publication_status, possession: row.possession_date ?? "",
+        configuration: row.configurations ?? "", featured: Boolean(Number(row.featured)) };
+}
+
 export const ProjectModel = {
-    async list() {
+    async list({ includeHidden } = {}) {
         const rows = await query("SELECT * FROM projects ORDER BY created_at DESC");
-        return Array.isArray(rows) ? rows : [];
+        return rows.filter(row => includeHidden === "true" || row.publication_status === "Published").map(formatProject);
     },
 
     async getById(id) {
         const rows = await query("SELECT * FROM projects WHERE id = ? OR slug = ? LIMIT 1", [id, id]);
-        return rows && rows.length > 0 ? rows[0] : null;
+        return rows && rows.length > 0 ? formatProject(rows[0]) : null;
     },
 
     async create(payload) {
@@ -24,8 +29,8 @@ export const ProjectModel = {
                 payload.developer || "",
                 payload.location || "",
                 payload.locality || "",
-                payload.price || "",
-                payload.status || "Under Construction",
+                payload.price ?? "",
+                payload.status ?? "",
                 payload.publicationStatus || "Published",
                 payload.configurations || "",
                 payload.possessionDate || "",

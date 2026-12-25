@@ -1,4 +1,6 @@
 "use client";
+import { usePublicData } from "../../hooks/usePublicData";
+import { trustStatService } from "../../services/trustStat.service";
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
@@ -44,7 +46,7 @@ const basePath =
         ? "/Pune_Property_Investors_"
         : "");
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 const getAssetPath = (path) => {
     if (!path) return "";
@@ -61,18 +63,11 @@ const getAssetPath = (path) => {
 const WHATSAPP_NUMBER = "917019707070";
 const CAREERS_EMAIL = "hr@punepropertyinvestors.com";
 
-const CAREER_STATS = [
-    { target: 9, suffix: "+", label: "Immediate Openings", sub: "Kharadi, Dighi & Katraj" },
-    { target: 200, suffix: "+", label: "Team Size", sub: "Growing Across Pune" },
-];
-
 function AnimatedStatNumber({ target, prefix = "", suffix = "", started }) {
     const [count, setCount] = useState(0);
-    const hasAnimated = useRef(false);
 
     useEffect(() => {
-        if (!started || hasAnimated.current) return;
-        hasAnimated.current = true;
+        if (!started) return;
 
         const duration = 2000;
         let frameId;
@@ -109,51 +104,8 @@ function AnimatedStatNumber({ target, prefix = "", suffix = "", started }) {
     );
 }
 
-const ROLE_FALLBACK_IMAGES = {
-    marketing: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80",
-    hr: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80",
-    sales: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80",
-    presales: "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=800&q=80",
-    telecaller: "https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80",
-    it: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80",
-    model: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80",
-    office: "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=800&q=80",
-    default: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80",
-};
-
 function getJobImage(job) {
-    if (job?.image && typeof job.image === "string" && job.image.trim().length > 0) {
-        return getAssetPath(job.image.trim());
-    }
-    const title = (job?.title || "").toLowerCase();
-    const dept = (job?.department || "").toLowerCase();
-    if (title.includes("market") || title.includes("digital") || title.includes("seo") || title.includes("ads")) {
-        return ROLE_FALLBACK_IMAGES.marketing;
-    }
-    if (title.includes("hr") || title.includes("recruit") || title.includes("talent")) {
-        return ROLE_FALLBACK_IMAGES.hr;
-    }
-    if (title.includes("tele") || title.includes("caller") || title.includes("calling")) {
-        return ROLE_FALLBACK_IMAGES.telecaller;
-    }
-    if (title.includes("pre sale") || title.includes("presale") || title.includes("counselor")) {
-        return ROLE_FALLBACK_IMAGES.presales;
-    }
-    if (title.includes("sales") || title.includes("relation") || title.includes("advisor") || title.includes("consultant")) {
-        return ROLE_FALLBACK_IMAGES.sales;
-    }
-    if (title.includes("network") || title.includes("it") || title.includes("system") || title.includes("tech")) {
-        return ROLE_FALLBACK_IMAGES.it;
-    }
-    if (title.includes("model") || title.includes("video") || title.includes("shoot") || title.includes("creator")) {
-        return ROLE_FALLBACK_IMAGES.model;
-    }
-    if (title.includes("office") || title.includes("housekeeping") || title.includes("boy") || title.includes("pantry")) {
-        return ROLE_FALLBACK_IMAGES.office;
-    }
-    if (dept.includes("sales")) return ROLE_FALLBACK_IMAGES.sales;
-    if (dept.includes("admin")) return ROLE_FALLBACK_IMAGES.office;
-    return ROLE_FALLBACK_IMAGES.default;
+    return job.image ? getAssetPath(job.image) : null;
 }
 
 const PERKS = [
@@ -238,8 +190,16 @@ const FAQS = [
 ];
 
 export default function Career() {
-    const [jobs, setJobs] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const {data, loading, error: jobsError, retry} = usePublicData(careerService.listJobs, "", "careers");
+    const jobs = data ?? [];
+    const stats = usePublicData(trustStatService.list, "", "trust-stats").data;
+    const team = stats?.find(stat => stat.statKey === "team-size" && stat.isActive !== false);
+    const size = team?.targetValue ?? team?.target;
+    const careerStats = [];
+    if (Array.isArray(data)) careerStats.push({ target: jobs.length, label: "Immediate Openings" });
+    if (team && size != null && size !== "" && Number.isFinite(Number(size))) {
+        careerStats.push({ ...team, target: Number(size) });
+    }
 
     const statsRef = useRef(null);
     const [statsStarted, setStatsStarted] = useState(false);
@@ -310,24 +270,6 @@ export default function Career() {
     const [submittedSuccess, setSubmittedSuccess] = useState(false);
     const [submitError, setSubmitError] = useState("");
 
-    // Load live jobs from service/admin store
-    useEffect(() => {
-        let isMounted = true;
-        careerService
-            .listJobs()
-            .then((data) => {
-                if (isMounted && Array.isArray(data) && data.length > 0) {
-                    setJobs(data);
-                }
-            })
-            .catch(() => { })
-            .finally(() => {
-                if (isMounted) setLoading(false);
-            });
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     // Filtered jobs
     const filteredJobs = useMemo(() => {
@@ -480,7 +422,7 @@ export default function Career() {
 
                         {/* Live Recruitment Metrics Card */}
                         <div ref={statsRef} className="career-stats-card">
-                            {CAREER_STATS.map((stat) => (
+                            {careerStats.map((stat) => (
                                 <div key={stat.label} className="career-stat-item">
                                     <div className="career-stat-value">
                                         <AnimatedStatNumber
@@ -666,7 +608,7 @@ export default function Career() {
                         </div>
 
                         {/* Jobs Grid */}
-                        {filteredJobs.length === 0 ? (
+                    {jobsError ? <p role="alert">Unable to load openings. <button onClick={retry}>Retry</button></p> : loading && !data ? <p role="status">Loading openings…</p> : filteredJobs.length === 0 ? (
                             <div className="career-no-roles">
                                 <Briefcase size={44} className="career-no-roles-icon" />
                                 <h3>No openings found matching your filter criteria.</h3>
@@ -705,6 +647,7 @@ export default function Career() {
                                                 const posX = job.imageAdjustment?.posX !== undefined ? Number(job.imageAdjustment.posX) : 50;
                                                 const posY = job.imageAdjustment?.posY !== undefined ? Number(job.imageAdjustment.posY) : 50;
                                                 const imgSrc = getJobImage(job);
+                                        if (!imgSrc) return null;
                                                 return (
                                                     <>
                                                         {zoom < 1 && (
@@ -754,7 +697,7 @@ export default function Career() {
 
                                             <div className="career-job-location-line">
                                                 <MapPin size={12} className="career-job-location-icon" />
-                                                <span>{String(job.location || "Pune").toUpperCase()}</span>
+                                                <span>{String(job.location ?? "").toUpperCase()}</span>
                                             </div>
 
                                             {(job.experience || job.genderCriteria) && (
@@ -883,6 +826,7 @@ export default function Career() {
                                 const posX = activeJdJob.imageAdjustment?.posX !== undefined ? Number(activeJdJob.imageAdjustment.posX) : 50;
                                 const posY = activeJdJob.imageAdjustment?.posY !== undefined ? Number(activeJdJob.imageAdjustment.posY) : 50;
                                 const imgSrc = getJobImage(activeJdJob);
+                                if (!imgSrc) return null;
                                 return (
                                     <>
                                         {zoom < 1 && (
@@ -920,8 +864,8 @@ export default function Career() {
                             })()}
                             <div className="career-jd-modal__hero-overlay" />
                             <div className="career-jd-modal__hero-badges">
-                                <span className="career-job-dept-pill">{activeJdJob.department || "Open Role"}</span>
-                                <span className="career-job-type">{activeJdJob.type || "Full-time"}</span>
+                                <span className="career-job-dept-pill">{activeJdJob.department}</span>
+                                <span className="career-job-type">{activeJdJob.type}</span>
                             </div>
                         </div>
 

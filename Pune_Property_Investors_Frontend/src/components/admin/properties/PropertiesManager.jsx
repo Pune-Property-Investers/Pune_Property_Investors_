@@ -7,6 +7,8 @@ import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
 import { resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
 import DataTable from "../common/DataTable";
+import { getPropertyPriceRange } from "../../../lib/propertyPrice";
+import { priceText } from "../../../lib/propertyDisplay";
 import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
 import ConfirmModal from "../common/ConfirmModal";
@@ -21,32 +23,33 @@ const EMPTY_PROPERTY = {
     developerLogo: "",
     developerLogoSize: 100,
     projectName: "",
-    location: "Kharadi, Pune",
-    locality: "Kharadi",
-    city: "Pune",
+    location: "",
+    locality: "",
+    city: "",
     propertyType: "Apartment",
     purpose: "Buy",
-    bhk: "2",
-    bedrooms: 2,
-    bathrooms: 2,
-    area: "950",
+    bhk: "",
+    bedrooms: "",
+    bathrooms: "",
+    area: "",
     areaUnit: "sq.ft.",
-    price: 8500000,
-    priceLabel: "₹85 Lakh",
-    possession: "Under Construction",
-    furnishing: "Semi-Furnished",
+    price: "",
+    priceLabel: "",
+    possession: "",
+    furnishing: "",
     reraId: "",
     featured: false,
-    verified: true,
+    verified: false,
     isVisible: true,
     displayOrder: 0,
-    status: "Published",
+    status: "",
+    publicationStatus: "Published",
     image: "",
     cardImages: [""],
     cardImageAdjustments: [{ zoom: 100, posX: 50, posY: 50 }],
     images: [],
     floorPlans: [],
-    amenities: ["Parking", "Lift", "Security"],
+    amenities: [],
     description: "",
 };
 
@@ -131,7 +134,7 @@ export default function PropertiesManager() {
             if (activeTab === "Rent" && item.purpose !== "Rent") return false;
             if (activeTab === "Commercial" && item.purpose !== "Commercial" && item.propertyType !== "Commercial") return false;
             if (activeTab === "featured" && !item.featured) return false;
-            if (activeTab === "draft" && (item.status || "Published") !== "Draft") return false;
+            if (activeTab === "draft" && (item.publicationStatus || "Published") !== "Draft") return false;
             if (activeTab === "hidden" && item.isVisible !== false) return false;
 
             if (locationFilter.trim()) {
@@ -270,7 +273,7 @@ export default function PropertiesManager() {
             amenities: Array.isArray(item.amenities) ? item.amenities : [],
             isVisible: item.isVisible !== false,
             displayOrder: Number(item.displayOrder) || 0,
-            status: item.status || "Published",
+            publicationStatus: item.publicationStatus ?? "Published",
         });
         setAmenityInput("");
         setGalleryInput("");
@@ -287,7 +290,6 @@ export default function PropertiesManager() {
         setForm((prev) => ({
             ...prev,
             developer: devName,
-            projectName: prev.projectName || devName,
             developerLogo: matched?.logo || matched?.logoUrl || resolvedLogo || "",
         }));
     };
@@ -408,7 +410,7 @@ export default function PropertiesManager() {
     const addFloorPlan = () => {
         handleField("floorPlans", [
             ...form.floorPlans,
-            { label: `${form.bhk || 2} BHK Layout`, area: `${form.area || 950} sq.ft.`, image: "" },
+                { label: "", area: "", image: "" },
         ]);
     };
 
@@ -456,15 +458,26 @@ export default function PropertiesManager() {
                 cardImageAdjustments: cleanCardAdjustments,
                 bhk: bhkText,
                 bedrooms: Number.isFinite(parsedBhkNum) ? parsedBhkNum : 0,
-                bathrooms: Number(form.bathrooms) || 1,
+                bathrooms: form.bathrooms,
                 area: String(form.area ?? "").trim(),
                 developerLogoSize: Number(form.developerLogoSize) || 100,
                 isVisible: form.isVisible !== false,
                 displayOrder: Math.max(0, Math.round(Number(form.displayOrder) || 0)),
-                price: Number(form.price) || 0,
+                price: form.priceLabel,
+                numericPrice: getPropertyPriceRange({ priceLabel: form.priceLabel }).min ?? "",
                 images: cleanImages,
             };
             if (editingId) {
+                const original = items.find(row => String(row.id) === String(editingId));
+                if (original && original.priceLabel === payload.priceLabel) {
+                    delete payload.price;
+                    delete payload.priceLabel;
+                    delete payload.numericPrice;
+                }
+                if (original && bhkText === (Array.isArray(original.bhk) ? original.bhk.join(", ") : String(original.bhk ?? ""))) {
+                    delete payload.bhk;
+                    delete payload.bedrooms;
+                }
                 const updated = await propertyService.update(editingId, payload);
                 setItems((prev) => prev.map((it) => (String(it.id) === String(editingId) ? updated : it)));
                 showToast("Property updated successfully", "success");
@@ -512,7 +525,7 @@ export default function PropertiesManager() {
                     <div>
                         <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.title}</div>
                         <div style={{ fontSize: 12, color: "#64748b" }}>
-                            {row.projectName || "Independent"} • {row.purpose || "Buy"}
+                            {row.developer ?? ""} • {row.purpose || "Buy"}
                         </div>
                     </div>
                 </div>
@@ -535,8 +548,8 @@ export default function PropertiesManager() {
             label: "Price",
             render: (row) => (
                 <div>
-                    <div style={{ fontWeight: 700, color: "#0f172a" }}>{row.priceLabel || `₹${row.price}`}</div>
-                    <div style={{ fontSize: 11.5, color: "#64748b" }}>{row.possession || "Ready to Move"}</div>
+                    <div style={{ fontWeight: 700, color: "#0f172a" }}>{priceText(row)}</div>
+                    <div style={{ fontSize: 11.5, color: "#64748b" }}>{row.possession ?? ""}</div>
                 </div>
             ),
         },
@@ -545,7 +558,7 @@ export default function PropertiesManager() {
             label: "Status",
             render: (row) => (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <StatusBadge status={row.status || "Published"} />
+                    <StatusBadge status={row.publicationStatus || "Published"} />
                     {row.featured && (
                         <span className="admin-badge admin-badge--amber">
                             <Star size={11} fill="currentColor" /> Featured
@@ -1021,11 +1034,16 @@ export default function PropertiesManager() {
                             </div>
 
                             <div className="admin-field">
+                                <label className="admin-label">Construction Status</label>
+                                <input className="admin-input" value={form.status ?? ""}
+                                    onChange={e => handleField("status", e.target.value)} />
+                            </div>
+                            <div className="admin-field">
                                 <label className="admin-label">Publication Status</label>
                                 <select
                                     className="admin-select"
-                                    value={form.status}
-                                    onChange={(e) => handleField("status", e.target.value)}
+                                    value={form.publicationStatus}
+                                    onChange={(e) => handleField("publicationStatus", e.target.value)}
                                 >
                                     <option value="Published">Published</option>
                                     <option value="Draft">Draft</option>
@@ -1302,8 +1320,6 @@ export default function PropertiesManager() {
                                             ...form,
                                             cardImages: paired.map((p) => p.url),
                                             cardImageAdjustments: paired.map((p) => p.adj),
-                                            title: form.title || "Godrej Sky Greens Phase 2",
-                                            location: form.location || "Manjari, Pune",
                                         };
                                     })()}
                                     disableLink={true}

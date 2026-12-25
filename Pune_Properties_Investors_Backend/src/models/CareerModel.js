@@ -1,33 +1,5 @@
 import { query } from "../config/db.js";
 
-let jobColumnsEnsured = false;
-async function ensureJobColumns() {
-    if (jobColumnsEnsured) return;
-    const statements = [
-        "ALTER TABLE jobs ADD COLUMN department VARCHAR(120) NULL",
-        "ALTER TABLE jobs ADD COLUMN gender_criteria VARCHAR(255) NULL",
-        "ALTER TABLE jobs ADD COLUMN salary VARCHAR(150) NULL",
-        "ALTER TABLE jobs ADD COLUMN image TEXT NULL",
-        "ALTER TABLE jobs ADD COLUMN image_adjustment TEXT NULL",
-        "ALTER TABLE jobs ADD COLUMN requirements TEXT NULL",
-        "ALTER TABLE jobs ADD COLUMN is_visible TINYINT(1) DEFAULT 1",
-        "ALTER TABLE jobs ADD COLUMN display_order INT DEFAULT 0",
-    ];
-    let allOk = true;
-    for (const stmt of statements) {
-        try {
-            await query(stmt);
-        } catch (err) {
-            if (!/Duplicate column/i.test(err?.message || "")) {
-                allOk = false;
-            }
-        }
-    }
-    if (allOk) {
-        jobColumnsEnsured = true;
-    }
-}
-
 function parseImageAdjustment(raw) {
     const def = { zoom: 100, posX: 50, posY: 50 };
     if (!raw) return def;
@@ -49,16 +21,16 @@ function formatJobRow(row) {
     return {
         id: row.id,
         title: row.title || "",
-        category: row.category || row.department || "Admin & Operations",
-        department: row.department || row.category || "Open Role",
-        location: row.location || "Pune",
+        category: row.category ?? row.department ?? "",
+        department: row.department ?? row.category ?? "",
+        location: row.location ?? "",
         genderCriteria: row.gender_criteria || "",
         salary: row.salary || "",
         image: row.image || "",
         imageAdjustment: parseImageAdjustment(row.image_adjustment),
         experience: row.experience || "",
-        type: row.type || "Full-time",
-        status: row.status || "Open",
+        type: row.type ?? "",
+        status: row.status ?? "",
         description: row.description || "",
         requirements: row.requirements || "",
         isVisible: row.is_visible === undefined || row.is_visible === null ? true : Boolean(Number(row.is_visible)),
@@ -70,11 +42,10 @@ function formatJobRow(row) {
 
 export const CareerModel = {
     async listJobs({ includeHidden = false } = {}) {
-        await ensureJobColumns();
         const rows = await query("SELECT * FROM jobs ORDER BY id DESC");
         let list = Array.isArray(rows) ? rows.map(formatJobRow) : [];
         if (!includeHidden) {
-            list = list.filter((j) => j.isVisible !== false && String(j.status || "Open").toLowerCase() !== "closed");
+            list = list.filter(j => j.isVisible && j.status.trim().toLowerCase() === "open");
         }
         list.sort((a, b) => {
             const oa = Number(a.displayOrder) > 0 ? Number(a.displayOrder) : Number.MAX_SAFE_INTEGER;
@@ -86,22 +57,22 @@ export const CareerModel = {
     },
 
     async createJob(payload) {
-        await ensureJobColumns();
-        const dept = payload.department || payload.category || "Admin & Operations";
+        if (!payload.title?.trim()) throw Object.assign(new Error("Job title is required"), { statusCode: 400 });
+        const dept = payload.department ?? payload.category ?? "";
         const result = await query(
             `INSERT INTO jobs (title, category, department, location, gender_criteria, salary, image, image_adjustment, experience, type, status, description, requirements, is_visible, display_order)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
-                payload.title || "Open Position",
+                payload.title.trim(),
                 dept,
                 dept,
-                payload.location || "Pune",
+                payload.location ?? "",
                 payload.genderCriteria || "",
                 payload.salary || "",
                 payload.image || "",
                 JSON.stringify(parseImageAdjustment(payload.imageAdjustment)),
-                payload.experience || "1–3 Years",
-                payload.type || "Full-time",
+                payload.experience ?? "",
+                payload.type ?? "",
                 payload.status || "Open",
                 payload.description || "",
                 payload.requirements || "",
@@ -114,7 +85,6 @@ export const CareerModel = {
     },
 
     async updateJob(id, payload) {
-        await ensureJobColumns();
         const updates = [];
         const values = [];
         const setCol = (col, val) => {

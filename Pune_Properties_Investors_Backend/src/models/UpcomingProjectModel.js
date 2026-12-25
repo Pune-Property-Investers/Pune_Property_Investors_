@@ -11,18 +11,18 @@ function formatUpcomingProject(row) {
         developer: row.developer || "",
         location: row.location || "",
         locality: row.locality || "",
-        badgeText: row.badge_text || row.badgeText || "GRAND PRE-LAUNCH",
-        reraStatus: row.rera_status || row.reraStatus || "MahaRERA Applied",
+        badgeText: row.badge_text || row.badgeText || "",
+        reraStatus: row.rera_status || row.reraStatus || "",
         youtubeUrl: row.youtube_url || row.youtubeUrl || "",
         youtubeId: row.youtube_id || row.youtubeId || "",
-        videoStartSeconds: row.video_start_seconds ?? (row.videoStartSeconds ?? 14),
+        videoStartSeconds: row.video_start_seconds ?? (row.videoStartSeconds ?? 0),
         configurations: row.configurations || "",
         configurationsSub: row.configurations_sub || row.configurationsSub || "",
         price: row.price || "",
         priceSub: row.price_sub || row.priceSub || "",
         launchTimeline: row.launch_timeline || row.launchTimeline || "",
         launchTimelineSub: row.launch_timeline_sub || row.launchTimelineSub || "",
-        eyebrow: row.eyebrow || "EXCLUSIVE PRE-LAUNCH PREVIEW 2026–2027",
+        eyebrow: row.eyebrow || "",
         heading: row.heading || "Upcoming Project Showcase",
         subtitle: row.subtitle || "",
         whatsappNumber: row.whatsapp_number || row.whatsappNumber || "917019707070",
@@ -69,10 +69,7 @@ export const UpcomingProjectModel = {
         if (rows && rows.length > 0) {
             return formatUpcomingProject(rows[0]);
         }
-        const fallbackRows = await query(
-            "SELECT * FROM upcoming_projects WHERE is_active = 1 ORDER BY updated_at DESC, created_at DESC LIMIT 1"
-        );
-        return fallbackRows && fallbackRows.length > 0 ? formatUpcomingProject(fallbackRows[0]) : null;
+        return null;
     },
 
     async getById(id) {
@@ -109,18 +106,18 @@ export const UpcomingProjectModel = {
             data.developer || null,
             data.location,
             data.locality || null,
-            data.badgeText || data.badge_text || "GRAND PRE-LAUNCH",
-            data.reraStatus || data.rera_status || "MahaRERA Applied",
+            data.badgeText || data.badge_text || "",
+            data.reraStatus || data.rera_status || "",
             data.youtubeUrl || data.youtube_url,
             data.youtubeId || data.youtube_id,
-            data.videoStartSeconds ?? (data.video_start_seconds ?? 14),
+            data.videoStartSeconds ?? (data.video_start_seconds ?? 0),
             data.configurations || null,
             data.configurationsSub || data.configurations_sub || null,
             data.price || null,
             data.priceSub || data.price_sub || null,
             data.launchTimeline || data.launch_timeline || null,
             data.launchTimelineSub || data.launch_timeline_sub || null,
-            data.eyebrow || "EXCLUSIVE PRE-LAUNCH PREVIEW 2026–2027",
+            data.eyebrow || "",
             data.heading || "Upcoming Project Showcase",
             data.subtitle || null,
             data.whatsappNumber || data.whatsapp_number || "917019707070",

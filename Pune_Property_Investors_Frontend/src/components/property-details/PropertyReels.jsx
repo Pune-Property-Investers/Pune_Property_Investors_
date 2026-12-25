@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { usePublicData } from "../../hooks/usePublicData";
 import Link from "next/link";
 import {
     Clapperboard,
@@ -17,7 +18,7 @@ import { useAudioFocus } from "../../lib/audioCoordinator";
 import { normalizeLocationText } from "../../lib/propertyLocation";
 import "./PropertyReels.css";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 function normalizeReelVideoUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -29,75 +30,33 @@ function normalizeReelVideoUrl(rawUrl) {
     return trimmed;
 }
 
-// 3 Exact Featured Reels matching user reference screenshot
-const REFERENCE_REELS = [
-    {
-        id: "reel-sky-luxe-joyville",
-        title: "Sky Luxe Joyville",
-        displayTitle: "Premium 2 BHK ...",
-        duration: "1:34",
-        location: "Hadapsar, Pune",
-        developer: "Shapoorji Pallonji",
-        youtubeUrl: "https://www.youtube.com/shorts/GbNlxWtdOvA",
-        thumbnail: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=720&q=80",
-    },
-    {
-        id: "reel-kumar-primavera",
-        title: "Kumar Primavera",
-        displayTitle: "Kumar Primevi...",
-        duration: "1:21",
-        location: "Hadapsar, Pune",
-        developer: "Kumar Properties",
-        youtubeUrl: "https://www.youtube.com/shorts/M1sDYNUJQrY",
-        thumbnail: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=720&q=80",
-    },
-    {
-        id: "reel-kumar-magna",
-        title: "Kumar Magna",
-        displayTitle: "Kumar Magnac...",
-        duration: "1:42",
-        location: "Hadapsar, Pune",
-        developer: "Kumar Properties",
-        youtubeUrl: "https://www.youtube.com/shorts/v1KcS0G22EQ",
-        thumbnail: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=720&q=80",
-    },
-];
+const EMPTY_REELS = [];
 
-// Fallback high-res real estate photography for shorts
-const FALLBACK_THUMBNAILS = [
-    "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=720&q=80",
-    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=720&q=80",
-    "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=720&q=80",
-    "https://images.unsplash.com/photo-1574362848149-11496d93a7c7?auto=format&fit=crop&w=720&q=80",
-    "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=720&q=80",
-];
-
-const FALLBACK_DURATIONS = ["1:15", "1:28", "1:45", "1:30", "1:50", "1:22", "1:39"];
+function ReelPreview({ children }) {
+    const container = useRef(null);
+    const [playing, setPlaying] = useState(false);
+    useEffect(() => {
+        if (!window.IntersectionObserver) {
+            setPlaying(true);
+            return;
+        }
+        const observer = new IntersectionObserver(([entry]) => {
+            setPlaying(entry.isIntersecting);
+        }, { rootMargin: "120px" });
+        observer.observe(container.current);
+        return () => observer.disconnect();
+    }, []);
+    return <div className="property-reel-item__inner" ref={container}>
+        {playing && children}
+    </div>;
+}
 
 export default function PropertyReels({ property = null, previewData = null }) {
-    const [fetchedReels, setFetchedReels] = useState([]);
+    const { data } = usePublicData(propertyShortService.list, "", "property-shorts");
+    const fetchedReels = Array.isArray(data) ? data : EMPTY_REELS;
     const [selectedReel, setSelectedReel] = useState(null);
 
     useAudioFocus("property-reel-modal", !selectedReel, () => setSelectedReel(null));
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadReels = async () => {
-            try {
-                const res = await propertyShortService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedReels(list);
-                }
-            } catch (err) {
-                console.error("Failed to load property reels from DB:", err);
-            }
-        };
-        loadReels();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     const trackRef = useRef(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -174,16 +133,14 @@ export default function PropertyReels({ property = null, previewData = null }) {
                 id: `prop-reel-${propId || "current"}`,
                 title: ownTitle,
                 displayTitle: ownTitle.length > 16 ? `${ownTitle.slice(0, 14)}...` : ownTitle,
-                location: property.location || `${locality}, Pune`,
-                developer: property.developer || property.brandName || property.builder || "Pune Property Investors",
-                thumbnail: property.image || property.featuredImage || property.gallery?.[0] || FALLBACK_THUMBNAILS[0],
+                location: property.location ?? property.locality ?? "",
+                developer: property.developer ?? property.builder ?? "",
+                thumbnail: property.image ?? property.featuredImage,
                 youtubeUrl: ownVideoUrl,
-                duration: "1:30",
             });
         }
 
-        // Show property/builder/location reels if available; otherwise fall back to all reels
-        return matched.length > 0 ? matched : allReels;
+        return matched;
     }, [fetchedReels, property, locality]);
 
     // Check scroll boundaries for arrows & calculate active reel index for slide indicators
@@ -299,7 +256,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
             document.body.style.overflow = "";
         };
     }, [selectedReel]);
-
+    if (!displayReels.length) return null;
     const titleText = previewData?.heading || (property ? `Explore ${locality} Projects Through Reels` : "Explore Pune Projects Through Reels");
     const subtitleText = previewData?.subtitle || "Streets • Amenities • Lifestyle • Walkthroughs";
 
@@ -373,7 +330,7 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 }}
                                 aria-label={`Watch reel: ${reel.title}`}
                             >
-                                <div className="property-reel-item__inner">
+                                <ReelPreview>
                                     {(() => {
                                         const rawVideoUrl = reel.youtubeUrl || reel.videoUrl || "";
                                         const ytId = extractYouTubeId(rawVideoUrl);
@@ -404,20 +361,16 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                         }
                                         return null;
                                     })()}
-
                                     {/* Soft Gradient Overlay */}
                                     <div className="property-reel-item__gradient" />
 
-                                    {/* Top-Right Duration Badge (e.g. 1:34) */}
-                                    <div className="property-reel-item__duration">
-                                        <span>{reel.duration || "1:30"}</span>
-                                    </div>
+                            {reel.duration && <div className="property-reel-item__duration"><span>{reel.duration}</span></div>}
 
                                     {/* Bottom Project Name Pill */}
                                     <div className="property-reel-item__pill">
                                         <span>{reel.displayTitle || reel.title}</span>
                                     </div>
-                                </div>
+                                </ReelPreview>
                             </div>
                         );
                     })}

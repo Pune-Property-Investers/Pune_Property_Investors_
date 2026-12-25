@@ -27,89 +27,14 @@ const ICON_MAP = {
     Sparkles,
 };
 
-export const workflowSteps = [
-    {
-        id: 1,
-        title: "Select Property",
-        description: "Explore verified luxury properties and new launches that match your lifestyle and investment goals.",
-        iconName: "MapPin",
-        icon: MapPin,
-    },
-    {
-        id: 2,
-        title: "Submit Your Enquiry",
-        description: "Tell us your preferred location, configuration, and budget for zero-brokerage VIP assistance.",
-        iconName: "FileText",
-        icon: FileText,
-    },
-    {
-        id: 3,
-        title: "Meet Our Expert",
-        description: "Receive unbiased advisory, accurate pricing comparisons, and tailored inventory recommendations.",
-        iconName: "Users",
-        icon: Users,
-    },
-    {
-        id: 4,
-        title: "Visit Property",
-        description: "Experience curated private site walkthroughs with complimentary chauffeur pickup & drop.",
-        iconName: "Building2",
-        icon: Building2,
-    },
-    {
-        id: 5,
-        title: "Buy Property",
-        description: "Lock in inaugural launch privileges, early bird payment plans, and direct builder contracts.",
-        iconName: "KeyRound",
-        icon: KeyRound,
-    },
-    {
-        id: 6,
-        title: "Loan Assistance",
-        description: "Enjoy instant home loan pre-approvals and lowest interest rate negotiation across 20+ leading banks.",
-        iconName: "Landmark",
-        icon: Landmark,
-    },
-    {
-        id: 7,
-        title: "Customer Support",
-        description: "Ongoing documentation, legal verification, agreement registration, and lifetime handover support.",
-        iconName: "Headset",
-        icon: Headset,
-    },
-];
+import { usePublicData } from "../../hooks/usePublicData";
 
 export default function Workflow({ previewData }) {
-    const [fetchedSteps, setFetchedSteps] = useState([]);
+    const fetchedSteps = usePublicData(workflowService.list, Array.isArray(previewData?.steps) ? null : "", "workflow").data ?? [];
     const sectionRef = useRef(null);
     const [isVisible, setIsVisible] = useState(false);
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadSteps = async () => {
-            try {
-                const res = await workflowService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedSteps(list);
-                }
-            } catch (err) {
-                console.error("Failed to load workflow steps from DB:", err);
-            }
-        };
-        loadSteps();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
     const activeSteps = useMemo(() => {
-        let rawList = [];
-        if (Array.isArray(previewData?.steps) && previewData.steps.length > 0) {
-            rawList = previewData.steps;
-        } else if (fetchedSteps.length > 0) {
-            rawList = fetchedSteps;
-        }
+        const rawList = previewData?.steps ?? fetchedSteps;
 
         return rawList.map((s) => {
             const iconName = s.iconName || s.icon_name || (typeof s.icon === "string" ? s.icon : null);

@@ -1,4 +1,5 @@
 "use client";
+import { usePublicData } from "../../hooks/usePublicData";
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
@@ -15,34 +16,9 @@ export default function FeaturedProjects({ previewData, customProjects }) {
     const [activeSlideIndex, setActiveSlideIndex] = useState(0);
     const [isGrabbing, setIsGrabbing] = useState(false);
     const [isPaused, setIsPaused] = useState(false);
-    const [fetchedProjects, setFetchedProjects] = useState(null);
-
-    useEffect(() => {
-        let isCancelled = false;
-        featuredProjectService
-            .list()
-            .then((data) => {
-                if (!isCancelled && Array.isArray(data) && data.length > 0) {
-                    setFetchedProjects(data);
-                }
-            })
-            .catch(() => {
-                // Keep static fallback
-            });
-        return () => {
-            isCancelled = true;
-        };
-    }, []);
-
-    // Prioritize live MySQL database records as single source of truth!
-    const allProjects =
-        Array.isArray(fetchedProjects) && fetchedProjects.length > 0
-            ? fetchedProjects
-            : (Array.isArray(previewData?.items) && previewData.items.length > 0
-                ? previewData.items
-                : (Array.isArray(customProjects) && customProjects.length > 0
-                    ? customProjects
-                    : []));
+    const configured = previewData?.items ?? customProjects;
+    const { data } = usePublicData(featuredProjectService.list, Array.isArray(configured) ? null : "", "featured-projects");
+    const allProjects = useMemo(() => (configured ?? data ?? []).filter(item => item?.isActive !== false), [configured, data]);
 
     // Live search filter query
     const [searchQuery, setSearchQuery] = useState("");

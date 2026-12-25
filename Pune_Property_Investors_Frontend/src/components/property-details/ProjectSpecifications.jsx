@@ -16,7 +16,7 @@ import {
     Sparkles,
 } from "lucide-react";
 import "./ProjectSpecifications.css";
-
+import { areaText, configurationText, reraText } from "../../lib/propertyDisplay";
 /**
  * Detects whether a property is Commercial, Plot / Land, Villa, or Residential
  */
@@ -48,227 +48,19 @@ export default function ProjectSpecifications({ property }) {
     if (!property) return null;
 
     const category = getPropertyCategory(property);
-    const rawArea = Number(property.area) || 1250;
-    const reraNumber =
-        property.rera ||
-        property.reraId ||
-        property.reraNumber ||
-        `P5210005${1200 + ((Number(property.id) || 1) * 29)}`;
-
-    let specs = [];
-    let eyebrow = "ENGINEERING & RESIDENTIAL MASTERPLAN";
-    let title = "Project Specifications & Details";
-
-    // ==========================================
-    // 1. COMMERCIAL SPECIFICATIONS
-    // ==========================================
-    if (category === "commercial") {
-        eyebrow = "COMMERCIAL SPECIFICATIONS";
-        title = "Commercial Masterplan & Specifications";
-
-        const landAcquired =
-            property.landArea ||
-            property.totalLand ||
-            (rawArea > 2000 ? "6.5 Acres" : "4.2 Acres");
-
-        const structure =
-            property.floorsCount ||
-            property.floors ||
-            "G + 18 Floors";
-
-        const unitTypes =
-            property.furnishing ||
-            property.configuration ||
-            "Bare / Warm Shell";
-
-        const leasableArea =
-            property.carpetArea ||
-            `${rawArea.toLocaleString("en-IN")} sq.ft.`;
-
-        const powerHvac = "100% DG Backup";
-        const parkingRatio = "Reserved + EV Bays";
-
-        specs = [
-            {
-                icon: <Building2 size={20} className="spec-card__icon" />,
-                label: "Land Parcel",
-                value: landAcquired,
-            },
-            {
-                icon: <Layers size={20} className="spec-card__icon" />,
-                label: "Total Floors",
-                value: structure,
-            },
-            {
-                icon: <Building size={20} className="spec-card__icon" />,
-                label: "Unit Type",
-                value: unitTypes,
-            },
-            {
-                icon: <Zap size={20} className="spec-card__icon" />,
-                label: "Power Backup",
-                value: powerHvac,
-            },
-            {
-                icon: <Car size={20} className="spec-card__icon" />,
-                label: "Parking",
-                value: parkingRatio,
-            },
-        ];
-    }
-    // ==========================================
-    // 2. PLOT & LAND SPECIFICATIONS
-    // ==========================================
-    else if (category === "plot") {
-        eyebrow = "LAND & LAYOUT SPECIFICATIONS";
-        title = "Plot Specifications & Approvals";
-
-        const plotArea =
-            property.carpetArea ||
-            `${rawArea.toLocaleString("en-IN")} sq.ft. (${(rawArea / 1076.39).toFixed(1)} Guntha)`;
-
-        const sanctions = "PMRDA Sanctioned";
-        const permissibleFsi = "1.5 FSI (G+2)";
-        const roadWidth = "40 ft. DP Road";
-        const boundary = "Fenced & Demarcated";
-        const utilities = "Power & Water Ready";
-
-        specs = [
-            {
-                icon: <Ruler size={20} className="spec-card__icon" />,
-                label: "Plot Area",
-                value: plotArea,
-            },
-            {
-                icon: <ShieldCheck size={20} className="spec-card__icon" />,
-                label: "Sanctions",
-                value: sanctions,
-            },
-            {
-                icon: <Layers size={20} className="spec-card__icon" />,
-                label: "FSI / Floors",
-                value: permissibleFsi,
-            },
-            {
-                icon: <Compass size={20} className="spec-card__icon" />,
-                label: "Road Access",
-                value: roadWidth,
-            },
-            {
-                icon: <Trees size={20} className="spec-card__icon" />,
-                label: "Boundary",
-                value: boundary,
-            },
-            {
-                icon: <Zap size={20} className="spec-card__icon" />,
-                label: "Utilities",
-                value: utilities,
-            },
-        ];
-    }
-    // ==========================================
-    // 3. VILLA SPECIFICATIONS
-    // ==========================================
-    else if (category === "villa") {
-        eyebrow = "LUXURY VILLA ARCHITECTURE";
-        title = "Villa Specifications & Masterplan";
-
-        const plotParcel =
-            property.landArea ||
-            `${Math.round(rawArea * 1.35).toLocaleString("en-IN")} sq.ft.`;
-
-        const usableArea =
-            property.carpetArea ||
-            `${rawArea.toLocaleString("en-IN")} sq.ft.`;
-
-        const storeys =
-            property.floorsCount ||
-            property.floors ||
-            "G + 2 Floors";
-
-        const config =
-            property.configuration ||
-            `${property.bhk || 4} BHK Villa`;
-
-        const openSpaces = "Private Lawn & Deck";
-        const garage = "Covered Garage (EV)";
-
-        specs = [
-            {
-                icon: <Trees size={20} className="spec-card__icon" />,
-                label: "Plot Parcel",
-                value: plotParcel,
-            },
-            {
-                icon: <Layers size={20} className="spec-card__icon" />,
-                label: "Structure",
-                value: storeys,
-            },
-            {
-                icon: <Sparkles size={20} className="spec-card__icon" />,
-                label: "Open Spaces",
-                value: openSpaces,
-            },
-            {
-                icon: <Car size={20} className="spec-card__icon" />,
-                label: "Parking",
-                value: garage,
-            },
-        ];
-    }
-    // ==========================================
-    // 4. RESIDENTIAL (APARTMENTS / FLATS)
-    // ==========================================
-    else {
-        const landAcquired =
-            property.landArea ||
-            property.totalLand ||
-            property.landAcquired ||
-            (property.area && Number(property.area) > 1000 ? "4.5 Acres" : "3.2 Acres");
-
-        const towerCount =
-            property.towersCount ||
-            property.towers ||
-            `${Math.max(2, ((Number(property.id) || 1) % 4) + 3)} Towers`;
-
-        const floorCount =
-            property.floorsCount ||
-            property.floors ||
-            `G + ${22 + (((Number(property.id) || 1) * 2) % 12)} Floors`;
-
-        const rawBhk = property.bhk || property.bedrooms;
-        const configuration =
-            property.configuration ||
-            (rawBhk ? `${rawBhk} BHK` : "2 & 3 BHK");
-
-        const carpetArea =
-            property.carpetArea ||
-            `${rawArea.toLocaleString("en-IN")} sq.ft.`;
-
-        const rawPossession = property.possessionDate || property.possession;
-        const possessionDate =
-            rawPossession && !/\b202\d\b/i.test(rawPossession) && rawPossession !== "Contact Us"
-                ? rawPossession
-                : "Under Construction";
-
-        specs = [
-            {
-                icon: <Trees size={20} className="spec-card__icon" />,
-                label: "Land Parcel",
-                value: landAcquired,
-            },
-            {
-                icon: <Building2 size={20} className="spec-card__icon" />,
-                label: "Towers",
-                value: towerCount,
-            },
-            {
-                icon: <Layers size={20} className="spec-card__icon" />,
-                label: "Total Floors",
-                value: floorCount,
-            },
-        ];
-    }
+    const reraNumber = reraText(property);
+    const eyebrow = category === "residential" ? "ENGINEERING & RESIDENTIAL MASTERPLAN" : category.toUpperCase() + " SPECIFICATIONS";
+    const title = "Project Specifications & Details";
+    const specs = [
+        [Building2, "Land Parcel", property.landArea ?? property.totalLand],
+        [Building, "Towers", property.towersCount ?? property.towers],
+        [Layers, "Total Floors", property.floorsCount ?? property.floors],
+        [Ruler, "Carpet Area", areaText(property.carpetArea ?? property.area, property.areaUnit)],
+        [BedDouble, "Configuration", configurationText(property)],
+        [CalendarDays, "Construction Status", property.status],
+    ].filter(([, , value]) => value != null && String(value).trim())
+        .map(([Icon, label, value]) => ({ icon: <Icon size={20} className="spec-card__icon" />, label, value }));
+    if (!specs.length && !reraNumber) return null;
 
     const reraPortalUrl =
         property.reraUrl ||
@@ -284,7 +76,7 @@ export default function ProjectSpecifications({ property }) {
                 </div>
 
                 {/* Compact MahaRERA Direct Portal Link Badge */}
-                <a
+                {reraNumber && <a
                     href={reraPortalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -302,7 +94,7 @@ export default function ProjectSpecifications({ property }) {
                         <strong className="rera-badge__number">{reraNumber}</strong>
                     </div>
                     <ExternalLink size={14} className="rera-badge__ext-icon" />
-                </a>
+                </a>}
             </div>
 
             {/* Clean Specifications Grid (3 in Row Horizontal) */}

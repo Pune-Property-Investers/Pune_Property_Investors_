@@ -24,21 +24,13 @@ const ICON_MAP = {
     ShieldCheck,
 };
 
-export const stats = [
-    { id: 1, target: 200, suffix: " +", label: "Team Size", iconName: "Users", icon: Users },
-    { id: 2, target: 20000, suffix: " +", label: "Happy Clients", iconName: "UserRoundCheck", icon: UserRoundCheck },
-    { id: 3, target: 10000, suffix: " +", label: "Site Visits", iconName: "CarFront", icon: CarFront },
-    { id: 4, target: 900000, suffix: " +", label: "Sq. Ft Sold Till Date", iconName: "Building2", icon: Building2 },
-    { id: 5, target: 0, suffix: " %", label: "Brokerage", iconName: "CirclePercent", icon: CirclePercent },
-];
+import { usePublicData } from "../../hooks/usePublicData";
 
 function AnimatedNumber({ target, suffix, started }) {
     const [count, setCount] = useState(0);
-    const hasAnimated = useRef(false);
 
     useEffect(() => {
-        if (!started || hasAnimated.current) return;
-        hasAnimated.current = true;
+        if (!started) return;
 
         const duration = 2000;
         let frameId;
@@ -128,38 +120,14 @@ function SpeedometerDottedRing({ active = false, id = 0 }) {
 }
 
 export default function TrustStats({ previewData }) {
-    const [fetchedStats, setFetchedStats] = useState([]);
+    const fetchedStats = usePublicData(trustStatService.list, Array.isArray(previewData?.stats) ? null : "", "trust-stats").data ?? [];
     const sectionRef = useRef(null);
     const [started, setStarted] = useState(false);
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadStats = async () => {
-            try {
-                const res = await trustStatService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedStats(list);
-                }
-            } catch (err) {
-                console.error("Failed to load trust stats from DB:", err);
-            }
-        };
-        loadStats();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
     const activeStats = useMemo(() => {
-        let rawList = [];
-        if (Array.isArray(previewData?.stats) && previewData.stats.length > 0) {
-            rawList = previewData.stats;
-        } else if (fetchedStats.length > 0) {
-            rawList = fetchedStats;
-        }
+        const rawList = previewData?.stats ?? fetchedStats;
 
-        return rawList.map((s) => {
+        return rawList.filter(s => s.isActive !== false && String(s.targetValue ?? s.target ?? "").trim()
+            && Number.isFinite(Number(s.targetValue ?? s.target))).map((s) => {
             const iconName = s.iconName || s.icon_name || (typeof s.icon === "string" ? s.icon : null);
             const ResolvedIcon =
                 (iconName && ICON_MAP[iconName]) ||
@@ -168,8 +136,8 @@ export default function TrustStats({ previewData }) {
 
             return {
                 ...s,
-                target: Number(s.targetValue ?? s.target) || 0,
-                suffix: s.suffix !== undefined ? s.suffix : " +",
+                target: Number(s.targetValue ?? s.target),
+                suffix: s.suffix ?? "",
                 icon: ResolvedIcon,
             };
         });
@@ -208,7 +176,9 @@ export default function TrustStats({ previewData }) {
             observer.disconnect();
             window.removeEventListener("scroll", triggerAnimation);
         };
-    }, [started]);
+    }, [started, activeStats.length]);
+
+    if (!activeStats.length) return null;
 
     return (
         <section

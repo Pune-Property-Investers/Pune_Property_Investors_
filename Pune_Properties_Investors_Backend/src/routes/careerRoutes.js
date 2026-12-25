@@ -13,7 +13,13 @@ import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
-router.get("/jobs", listJobs);
+router.get("/jobs", (req, res, next) => {
+    const { includeHidden, isVisible } = req.query;
+    if (includeHidden === "true" || ["all", "false", "0"].includes(isVisible)) {
+        return verifyToken(req, res, () => requireAdmin(req, res, next));
+    }
+    next();
+}, listJobs);
 router.post("/jobs", verifyToken, requireAdmin, createJob);
 router.put("/jobs/:id", verifyToken, requireAdmin, updateJob);
 router.patch("/jobs/:id", verifyToken, requireAdmin, updateJob);

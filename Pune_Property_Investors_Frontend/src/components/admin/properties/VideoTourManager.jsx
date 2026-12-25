@@ -34,21 +34,21 @@ const EMPTY_TOUR = {
     name: "",
     slug: "",
     brandName: "",
-    location: "Pune",
+    location: "",
     youtubeUrl: "",
     youtubeId: "",
     startSeconds: 0,
     title: "",
     tagline: "",
-    completion: "Under Construction",
-    completionSub: "MahaRERA Registered",
-    configurations: "2 & 3 BHK",
-    configSub: "Premium Apartments",
-    carpet: "750 - 1200 Sq.ft.",
-    carpetSub: "Carpet Area",
-    price: "₹ 1.25 Cr*",
-    priceSub: "Starting Price",
-    badge: "SAMPLE FLAT TOUR",
+    completion: "",
+    completionSub: "",
+    configurations: "",
+    configSub: "",
+    carpet: "",
+    carpetSub: "",
+    price: "",
+    priceSub: "",
+    badge: "",
     whatsappNumber: "917019707070",
     thumbnail: "",
     displayOrder: 0,
@@ -57,23 +57,7 @@ const EMPTY_TOUR = {
 
 function VideoTourLivePreview({ project, totalCount = 1 }) {
     const [isMuted, setIsMuted] = useState(true);
-    const previewProject = useMemo(
-        () => ({
-            ...project,
-            name: project.name || "Project Showcase",
-            title: project.title || `Experience Premium Living at ${project.name || "Project"}`,
-            location: project.location || "Pune",
-            completion: project.completion || "Under Construction",
-            completionSub: project.completionSub || "MahaRERA Registered",
-            configurations: project.configurations || "2 & 3 BHK",
-            configSub: project.configSub || "Premium Apartments",
-            carpet: project.carpet || "750 - 1200 Sq.ft.",
-            carpetSub: project.carpetSub || "Carpet Area",
-            price: project.price || "₹ 1.25 Cr*",
-            priceSub: project.priceSub || "Starting Price",
-        }),
-        [project]
-    );
+    const previewProject = project;
 
     return (
         <div
@@ -243,21 +227,21 @@ export default function VideoTourManager() {
                         .replace(/[^a-z0-9]+/g, "-")
                         .replace(/^-+|-+$/g, ""),
                 brandName: form.brandName || form.name.trim(),
-                location: form.location || "Pune",
+                location: form.location ?? "",
                 youtubeUrl: form.youtubeUrl || "",
                 youtubeId: resolvedYtId,
                 startSeconds: Number(form.startSeconds) || 0,
                 title: form.title || `Experience Premium Living at ${form.name.trim()}`,
                 tagline: form.tagline || "",
-                completion: form.completion || "Under Construction",
-                completionSub: form.completionSub || "MahaRERA Registered",
+                completion: form.completion ?? "",
+                completionSub: form.completionSub ?? "",
                 configurations: form.configurations || "",
                 configSub: form.configSub || "",
                 carpet: form.carpet || "",
                 carpetSub: form.carpetSub || "",
                 price: form.price || "",
-                priceSub: form.priceSub || "Starting Price",
-                badge: form.badge || "SAMPLE FLAT TOUR",
+                priceSub: form.priceSub ?? "",
+                badge: form.badge ?? "",
                 whatsappNumber: (form.whatsappNumber || "").trim(),
                 thumbnailUrl: form.thumbnail || cleanedImages[0]?.url || "",
                 siteImages: cleanedImages,
@@ -328,7 +312,7 @@ export default function VideoTourManager() {
                         <div>
                             <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.name}</div>
                             <div style={{ fontSize: 12, color: "#64748b" }}>
-                                {row.location || "Pune"} • {slideCount} gallery photo{slideCount === 1 ? "" : "s"}
+                                {row.location ?? ""} • {slideCount} gallery photo{slideCount === 1 ? "" : "s"}
                                 {row.youtubeId ? ` • YT: ${row.youtubeId}` : ""}
                             </div>
                         </div>
@@ -352,7 +336,7 @@ export default function VideoTourManager() {
             render: (row) => (
                 <div>
                     <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.price || "—"}</div>
-                    <div style={{ fontSize: 12, color: "#64748b" }}>{row.completion || "Under Construction"}</div>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>{row.completion ?? ""}</div>
                 </div>
             ),
         },

@@ -20,113 +20,6 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import "./FeaturedProp.css";
 
-// 8 Curated Luxury Pune Properties
-export const featuredListings = [
-    {
-        id: 1,
-        name: "Mantra Magnus",
-        location: "Hadapsar, Pune",
-        heroLocation: "Hadapsar, Pune",
-        config: "2 & 3 BHK",
-        area: "1,150 - 1,680 Sq. Ft.",
-        price: "₹1.25 Cr*",
-        badge: "Signature Living",
-        image: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1400&q=85",
-        developer: "Mantra Properties",
-        tagline: "Ultra-luxury high-rise residences with panoramic greens and sky clubhouse.",
-    },
-    {
-        id: 2,
-        name: "Godrej Elements",
-        location: "Hinjewadi Phase 1, Pune",
-        heroLocation: "Hinjewadi, Pune",
-        config: "2 & 3 BHK",
-        area: "980 - 1,420 Sq. Ft.",
-        price: "₹1.30 Cr*",
-        badge: "Tech Corridor Luxury",
-        image: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85",
-        developer: "Godrej Properties",
-        tagline: "Eco-architectural homes designed around active wellness and smart automation.",
-    },
-    {
-        id: 3,
-        name: "Kumar Primus",
-        location: "Kalyani Nagar, Pune",
-        heroLocation: "Kalyani Nagar, Pune",
-        config: "3 & 4 BHK",
-        area: "1,750 - 2,450 Sq. Ft.",
-        price: "₹1.85 Cr*",
-        badge: "Ultra Luxury Suites",
-        image: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1400&q=85",
-        developer: "Kumar Properties",
-        tagline: "Bespoke architectural high-rises commanding views of Koregaon Park skyline.",
-    },
-    {
-        id: 4,
-        name: "VTP HiLife",
-        location: "Kharadi, Pune",
-        heroLocation: "Kharadi, Pune",
-        config: "2 & 3 BHK",
-        area: "890 - 1,320 Sq. Ft.",
-        price: "₹1.05 Cr*",
-        badge: "Waterfront Living",
-        image: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=85",
-        developer: "VTP Realty",
-        tagline: "Riverfront promenade lifestyle with 3-tier MLA architecture in New Kharadi.",
-    },
-    {
-        id: 5,
-        name: "The Ark Voyage",
-        location: "Wakad, Pune",
-        heroLocation: "Wakad, Pune",
-        config: "3 & 4 BHK",
-        area: "1,920 - 2,680 Sq. Ft.",
-        price: "₹2.10 Cr*",
-        badge: "Exclusive Penthouses",
-        image: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85",
-        developer: "Tribeca & Acropolis",
-        tagline: "Cruise-inspired architectural towers surrounded by protected reserved greens.",
-    },
-    {
-        id: 6,
-        name: "Tribeca Highstreet",
-        location: "Baner - Balewadi, Pune",
-        heroLocation: "Baner, Pune",
-        config: "2 & 3 BHK",
-        area: "1,100 - 1,590 Sq. Ft.",
-        price: "₹1.45 Cr*",
-        badge: "Prime Highstreet Living",
-        image: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=85",
-        developer: "Tribeca Developers",
-        tagline: "Trump Tower developers bring signature boutique urban living to West Pune.",
-    },
-    {
-        id: 7,
-        name: "Kolte Patil Life Republic",
-        location: "Hinjewadi - Marunji, Pune",
-        heroLocation: "Hinjewadi, Pune",
-        config: "2 & 3 BHK",
-        area: "850 - 1,280 Sq. Ft.",
-        price: "₹98 Lacs*",
-        badge: "Integrated Township",
-        image: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1400&q=85",
-        developer: "Kolte Patil",
-        tagline: "400-acre self-sustaining township with Olympic sports arena and urban lakes.",
-    },
-    {
-        id: 8,
-        name: "Pride World City",
-        location: "Charholi, Pune",
-        heroLocation: "Charholi, Pune",
-        config: "2, 3 & 4 BHK",
-        area: "950 - 1,820 Sq. Ft.",
-        price: "₹1.12 Cr*",
-        badge: "Mega City Living",
-        image: "https://images.unsplash.com/photo-1600573472550-8090b5e0745e?auto=format&fit=crop&w=1400&q=85",
-        developer: "Pride Group",
-        tagline: "Master-planned residential enclave seamlessly connected to Pune International Airport.",
-    },
-];
 
 // Architectural Gold Building Emblem
 function BuildingEmblem({ size = 28, className = "" }) {
@@ -170,11 +63,8 @@ function BuildingEmblem({ size = 28, className = "" }) {
 }
 
 export default function FeaturedProperties({ previewData }) {
-    const activeListings =
-        Array.isArray(previewData?.items) && previewData.items.length > 0
-            ? previewData.items
-            : featuredListings;
-    const [selectedId, setSelectedId] = useState(1);
+    const activeListings = Array.isArray(previewData?.items) ? previewData.items : [];
+    const [selectedId, setSelectedId] = useState(activeListings[0]?.id);
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [inquiryModalProject, setInquiryModalProject] = useState(null);
     const [modalSubmitted, setModalSubmitted] = useState(false);
@@ -186,6 +76,7 @@ export default function FeaturedProperties({ previewData }) {
         email: "",
     });
 
+    if (!activeListings.length) return null;
     const activeProject =
         activeListings.find((p) => p.id === selectedId) || activeListings[0];
 

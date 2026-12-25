@@ -4,7 +4,8 @@ import { renderSuccess, renderError } from "../views/responseView.js";
 export const listArticles = async (req, res, next) => {
     try {
         const { type } = req.query;
-        const articles = await ArticleModel.list(type);
+        const rows = await ArticleModel.list(type);
+        const articles = req.query.includeHidden === "true" ? rows : rows.filter(row => row.status === "Published");
         return renderSuccess(res, articles, "Articles retrieved successfully");
     } catch (err) {
         next(err);
@@ -14,7 +15,7 @@ export const listArticles = async (req, res, next) => {
 export const getArticleById = async (req, res, next) => {
     try {
         const article = await ArticleModel.getById(req.params.id);
-        if (!article) return renderError(res, "Article not found", 404);
+        if (!article || article.status !== "Published") return renderError(res, "Article not found", 404);
         return renderSuccess(res, article, "Article retrieved successfully");
     } catch (err) {
         next(err);

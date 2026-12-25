@@ -7,30 +7,12 @@ import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./DeveloperLogos.css";
 
-export const developers = [
-    { id: 1, name: "Shapoorji Pallonji", slug: "shapoorji-pallonji", domain: "shapoorjirealestate.com", logoUrl: "/images/logos/shapoorji.svg" },
-    { id: 2, name: "Vilas Javdekar", slug: "vilas-javdekar", domain: "vilasjavdekar.com" },
-    { id: 3, name: "Pride Purple", slug: "pride-purple", domain: "pridepurpleproperties.com" },
-    { id: 4, name: "Kohinoor Group", slug: "kohinoor-group", domain: "kohinoorpune.com", logoUrl: "/images/logos/kohinoor.png" },
-    { id: 5, name: "Kolte Patil", slug: "kolte-patil", domain: "koltepatil.com", logoUrl: "/images/logos/kolte-patil.jpg" },
-    { id: 6, name: "Gera Developments", slug: "gera-developments", domain: "gera.in" },
-    { id: 7, name: "VTP Realty", slug: "vtp-realty", domain: "vtprealty.in", logoUrl: "/images/logos/vtp.png" },
-    { id: 8, name: "K Raheja Corp", slug: "k-raheja-corp", domain: "krahejacorp.com", logoUrl: "/images/logos/kraheja.jpg" },
-    { id: 9, name: "SS Group", slug: "ss-group", domain: "ssgroupindia.com" },
-    { id: 10, name: "Pristine Developers", slug: "pristine-developers", domain: "pristineproperties.com" },
-    { id: 11, name: "Lodha", slug: "lodha-group", domain: "lodhagroup.com", logoUrl: "/images/logos/lodha.png" },
-    { id: 12, name: "Godrej Properties", slug: "godrej-properties", domain: "godrejproperties.com", logoUrl: "/images/logos/godrej.svg" },
-    { id: 13, name: "Mahindra Lifespaces", slug: "mahindra-lifespaces", domain: "mahindralifespaces.com" },
-    { id: 14, name: "JP Morgan", slug: "jp-morgan", domain: "jpmorgan.com" },
-];
+import { usePublicData } from "../../hooks/usePublicData";
 
 function DeveloperCard({ developer }) {
     const [imageFailed, setImageFailed] = useState(false);
 
-    // Loads custom logo (resolving renamed /logos/ files), otherwise website icon from Google's favicon service.
-    const imageUrl =
-        resolveDeveloperLogoUrl(developer.logoUrl || developer.logo_url || developer.logo, developer.name) ||
-        (developer.domain ? `https://www.google.com/s2/favicons?domain=${developer.domain}&sz=128` : "");
+    const imageUrl = resolveDeveloperLogoUrl(developer.logoUrl ?? developer.logo_url ?? developer.logo);
 
     return (
         <div className="developer-logo-card">
@@ -53,7 +35,7 @@ function DeveloperCard({ developer }) {
     );
 }
 
-function DeveloperTrack({ reverse = false, items = developers }) {
+function DeveloperTrack({ reverse = false, items = [] }) {
     const repeatedDevelopers = useMemo(() => [...items, ...items], [items]);
 
     return (
@@ -74,33 +56,10 @@ function DeveloperTrack({ reverse = false, items = developers }) {
 }
 
 export default function DeveloperLogos({ previewData }) {
-    const [fetchedDevelopers, setFetchedDevelopers] = useState([]);
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadDevelopers = async () => {
-            try {
-                const res = await developerService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedDevelopers(list);
-                }
-            } catch (err) {
-                console.error("Failed to load developers from DB:", err);
-            }
-        };
-        loadDevelopers();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const activeDevelopers = useMemo(() => {
-        if (Array.isArray(previewData?.items) && previewData.items.length > 0) {
-            return previewData.items;
-        }
-        return fetchedDevelopers;
-    }, [previewData?.items, fetchedDevelopers]);
+    const configured = previewData?.items;
+    const { data } = usePublicData(developerService.list, Array.isArray(configured) ? null : "", "developers");
+    const activeDevelopers = configured ?? data ?? [];
+    if (!activeDevelopers.length) return null;
 
     return (
         <section className="developer-logos-section">

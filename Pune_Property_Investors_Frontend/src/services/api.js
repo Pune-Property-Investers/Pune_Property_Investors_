@@ -1,39 +1,50 @@
-/**
- * Centralized API Client for Pune Property Investors
- * Uses NEXT_PUBLIC_API_URL to connect to the backend (e.g. https://api.ppiinfra.com in production or http://localhost:5000 in dev).
- * Includes:
- * - In-flight GET request deduplication
- * - Short-lived client-side GET response cache (60s) with automatic invalidation on mutations
- * - Request timeouts (12s) and single exponential-backoff retry on transient 502/503/504 GET errors
- * - No Content-Type header on GET/HEAD requests to avoid unnecessary CORS OPTIONS preflights
- */
-
+// Coalesce pending reads only. Do not persist API responses.
 const TOKEN_KEY = "ppi_admin_token";
 const USER_KEY = "ppi_admin_user";
 
-const GET_CACHE_TTL_MS = 60_000;
-const DEFAULT_TIMEOUT_MS = 12_000;
-
 const inFlightGets = new Map();
-const getCache = new Map();
+const CHANGE = "ppi:content-change";
 
-const PRIVATE_ENDPOINTS = ["/auth", "/enquiries", "/leads", "/dashboard", "/uploads", "/floor-plans/enquiries", "/careers/applications"];
+export function clearApiCache() {
+    inFlightGets.clear();
+}
 
-export function clearApiCache(prefix = "") {
-    if (!prefix) {
-        getCache.clear();
-        return;
-    }
-    for (const key of getCache.keys()) {
-        if (key.includes(prefix)) {
-            getCache.delete(key);
-        }
+function publishChange(endpoint) {
+    clearApiCache();
+    if (typeof window === "undefined") return;
+    const resource = endpoint.split(/[/?]/).find(Boolean);
+    window.dispatchEvent(new CustomEvent(CHANGE, { detail: resource }));
+    try {
+        localStorage.setItem(CHANGE, JSON.stringify({ resource, time: Date.now() }));
+    } catch {
+        // Same-tab updates still work with storage disabled.
     }
 }
 
-/**
- * Returns the raw base URL from process.env.NEXT_PUBLIC_API_URL normalized without trailing slashes.
- */
+export function onContentChange(callback) {
+    const receive = event => callback(event.detail);
+    const storage = event => {
+        if (event.key !== CHANGE || !event.newValue) return;
+        clearApiCache();
+        try { callback(JSON.parse(event.newValue).resource); }
+        catch (error) { console.warn("Invalid content change event", error); }
+    };
+    const restore = event => {
+        if (event.persisted) {
+            clearApiCache();
+            callback();
+        }
+    };
+    window.addEventListener(CHANGE, receive);
+    window.addEventListener("storage", storage);
+    window.addEventListener("pageshow", restore);
+    return () => {
+        window.removeEventListener(CHANGE, receive);
+        window.removeEventListener("storage", storage);
+        window.removeEventListener("pageshow", restore);
+    };
+}
+
 export function getApiBaseUrl() {
     const url = (process.env.NEXT_PUBLIC_API_URL || "").trim().replace(/\/+$/, "");
     if (!url) return "";
@@ -105,139 +116,93 @@ export class ApiError extends Error {
     }
 }
 
-async function fetchWithTimeout(url, fetchOptions, timeoutMs = DEFAULT_TIMEOUT_MS) {
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+async function request(url, options, isRead, expireSession) {
+    const { timeoutMs = 12000, signal, ...init } = options;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const cancel = () => controller.abort();
+    if (signal?.aborted) cancel();
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
-        return await fetch(url, {
-            ...fetchOptions,
-            signal: fetchOptions.signal || (controller ? controller.signal : undefined),
-        });
+        for (let attempt = 0; ; attempt++) {
+            const retry = isRead && attempt === 0;
+            let response;
+            try {
+                // Next static export rejects explicit no-store during prerendering.
+                // Browser reads always recheck the API, including after navigation.
+                const cache = typeof window === "undefined" ? undefined : "no-store";
+                response = await fetch(url, { ...init, cache, signal: controller.signal });
+            } catch (error) {
+                if (!retry || controller.signal.aborted) throw error;
+            }
+            if (retry && (!response || [502, 503, 504].includes(response.status))) {
+                await response?.body?.cancel();
+                await new Promise(resolve => setTimeout(resolve, 250));
+                continue;
+            }
+            if (response.status === 401 && expireSession) expireSession();
+            if (response.status === 204 || response.status === 205 || init.method === "HEAD") {
+                if (!response.ok) throw new ApiError("Request failed", response.status);
+                return null;
+            }
+            const json = response.headers.get("content-type")?.includes("json");
+            const text = await response.text();
+            let payload;
+            if (json) {
+                try { payload = JSON.parse(text); }
+                catch { throw new ApiError("Invalid API response", response.ok ? 502 : response.status); }
+            }
+            if (!response.ok || payload?.success === false) {
+                throw new ApiError(payload?.message || payload?.error || "Request failed", response.ok ? 502 : response.status, payload);
+            }
+            if (!json) throw new ApiError("Expected a JSON response", 502);
+            return payload?.data !== undefined ? payload.data : payload;
+        }
+    } catch (error) {
+        if (signal?.aborted) throw error;
+        if (controller.signal.aborted) throw new ApiError("Request timed out", 503);
+        if (error instanceof ApiError) throw error;
+        throw new ApiError(error.message || "Network error", 503);
     } finally {
-        if (timeoutId) clearTimeout(timeoutId);
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", cancel);
     }
 }
 
-/**
- * Core fetch wrapper with JSON parsing, Bearer auth, deduplication, caching, and session-expiry event dispatch.
- */
-export async function apiRequest(endpoint, options = {}) {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-        throw new ApiError("Backend API URL is not configured (NEXT_PUBLIC_API_URL).", 503);
-    }
-
-    const method = (options.method || "GET").toUpperCase();
-    const url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-    const isGet = method === "GET" || method === "HEAD";
-    const isPrivate = PRIVATE_ENDPOINTS.some((prefix) => endpoint.startsWith(prefix));
-    const useCache = isGet && !isPrivate && options.cache !== "no-store" && !options.skipCache;
-
-    // 1. Return from short-lived client cache if fresh
-    if (useCache) {
-        const cached = getCache.get(url);
-        if (cached && Date.now() < cached.expiresAt) {
-            return cached.data;
-        }
-    }
-
-    // 2. Deduplicate identical concurrent GET requests
-    if (isGet && inFlightGets.has(url)) {
-        return inFlightGets.get(url);
-    }
-
-    const executeRequest = async () => {
-        const token = getAuthToken();
-        const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
-
-        // Only attach Content-Type on requests with a body (avoids CORS OPTIONS preflight on GETs)
-        const headers = {
-            ...(!isGet && !isFormData ? { "Content-Type": "application/json" } : {}),
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            ...(options.headers || {}),
-        };
-
-        const fetchOptions = {
-            ...options,
-            method,
-            headers,
-        };
-
-        let response;
-        try {
-            response = await fetchWithTimeout(url, fetchOptions);
-            // Single exponential-backoff retry for idempotent GETs on transient 502/503/504
-            if (isGet && [502, 503, 504].includes(response.status)) {
-                await new Promise((r) => setTimeout(r, 500));
-                response = await fetchWithTimeout(url, fetchOptions);
-            }
-        } catch (networkErr) {
-            if (isGet && networkErr?.name !== "AbortError") {
-                await new Promise((r) => setTimeout(r, 500));
-                response = await fetchWithTimeout(url, fetchOptions);
-            } else {
-                throw new ApiError(
-                    networkErr?.name === "AbortError" ? "Request timed out" : (networkErr?.message || "Network error"),
-                    503
-                );
-            }
-        }
-
-        if (response.status === 401) {
-            clearAuthSession();
-            if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("ppi:session-expired"));
-            }
-            throw new ApiError("Your session has expired. Please log in again.", 401);
-        }
-
-        const contentType = response.headers.get("content-type") || "";
-        const payload = contentType.includes("application/json")
-            ? await response.json().catch(() => null)
-            : await response.text().catch(() => null);
-
-        if (!response.ok) {
-            const msg =
-                (payload && typeof payload === "object" && (payload.message || payload.error)) ||
-                `Request failed with status ${response.status}`;
-            throw new ApiError(msg, response.status, payload);
-        }
-
-        const result = payload?.data !== undefined ? payload.data : payload;
-
-        if (useCache) {
-            getCache.set(url, { data: result, expiresAt: Date.now() + GET_CACHE_TTL_MS });
-        } else if (!isGet) {
-            clearApiCache();
-        }
-
-        return result;
-    };
-
-    if (isGet) {
-        const promise = executeRequest().finally(() => {
-            inFlightGets.delete(url);
-        });
-        inFlightGets.set(url, promise);
-        return promise;
-    }
-
-    return executeRequest();
-}
-
-/**
- * Calls the live Express API when NEXT_PUBLIC_API_URL is configured.
- * Re-throws API errors cleanly so components display proper error/empty states
- * instead of silently serving mock data.
- */
-export async function withMockFallback(apiCall, mockCall) {
+export async function apiRequest(endpoint, options = {}, session) {
+    const url = buildApiUrl(endpoint);
     if (!isBackendConfigured()) {
-        if (typeof mockCall === "function") {
-            return mockCall();
-        }
-        return [];
+        console.error("Missing NEXT_PUBLIC_API_URL");
+        throw new ApiError("Backend API URL is not configured.", 503);
     }
-
-    return apiCall();
+    const token = session ? session.token : getAuthToken();
+    const expireSession = session ? session.expire : () => {
+        if (!token || getAuthToken() !== token) return;
+        clearAuthSession();
+        window.dispatchEvent(new CustomEvent("ppi:session-expired"));
+    };
+    const method = (options.method ?? "GET").toUpperCase();
+    const isRead = method === "GET" || method === "HEAD";
+    const headers = new Headers(options.headers);
+    if (token && !headers.has("Authorization")) headers.set("Authorization", "Bearer " + token);
+    if (!isRead && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+    }
+    const share = isRead && !options.signal && !options.skipCache;
+    const key = share && JSON.stringify([url, method, [...headers], options.timeoutMs, options.credentials, session?.scope]);
+    if (share && inFlightGets.has(key)) return inFlightGets.get(key);
+    const pending = request(url, { ...options, method, headers }, isRead, expireSession)
+        .then(result => {
+            if (!isRead) publishChange(endpoint);
+            return result;
+        })
+        .catch(error => {
+            if (!options.signal?.aborted) console.error("API request failed", method, endpoint.split("?")[0], error.status);
+            throw error;
+        })
+        .finally(() => {
+            if (share && inFlightGets.get(key) === pending) inFlightGets.delete(key);
+        });
+    if (share) inFlightGets.set(key, pending);
+    return pending;
 }
-

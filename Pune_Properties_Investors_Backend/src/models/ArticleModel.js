@@ -8,27 +8,28 @@ export const ArticleModel = {
     async list(type) {
         const sql = type ? "SELECT * FROM articles WHERE type = ? ORDER BY id DESC" : "SELECT * FROM articles ORDER BY id DESC";
         const rows = await query(sql, type ? [type] : []);
-        return Array.isArray(rows) ? rows.map((r) => ({ ...r, readTime: r.read_time || r.readTime })) : [];
+        return Array.isArray(rows) ? rows.map((r) => ({ ...r, publishDate: r.date, readTime: r.read_time ?? r.readTime })) : [];
     },
 
     async getById(id) {
-        const rows = await query("SELECT * FROM articles WHERE id = ? OR slug = ? LIMIT 1", [id, id]);
-        return rows && rows.length > 0 ? { ...rows[0], readTime: rows[0].read_time || rows[0].readTime } : null;
+        const rows = await query("SELECT * FROM articles WHERE slug = ? OR id = ? ORDER BY slug = ? DESC LIMIT 1", [id, /^\d+$/.test(String(id)) ? id : null, id]);
+        return rows && rows.length > 0 ? { ...rows[0], publishDate: rows[0].date, readTime: rows[0].read_time ?? rows[0].readTime } : null;
     },
 
     async create(payload) {
+        if (!payload.title?.trim()) throw Object.assign(new Error("Title is required"), { statusCode: 400 });
         const slug = payload.slug || `${toSlug(payload.title || "article")}-${Date.now()}`;
         const result = await query(
             `INSERT INTO articles (type, title, slug, category, author, date, read_time, status, image, excerpt, content)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 payload.type || "blog",
-                payload.title || "Untitled Article",
+                payload.title.trim(),
                 slug,
-                payload.category || "Real Estate",
-                payload.author || "PPI Editorial",
-                payload.date || new Date().toLocaleDateString("en-IN", { month: "short", year: "numeric" }),
-                payload.readTime || payload.read_time || "4 min read",
+                payload.category ?? "",
+                payload.author ?? "",
+                payload.publishDate ?? payload.date ?? "",
+                payload.readTime ?? payload.read_time ?? "",
                 payload.status || "Published",
                 payload.image || "",
                 payload.excerpt || "",
@@ -53,6 +54,7 @@ export const ArticleModel = {
             excerpt: "excerpt",
             content: "content"
         };
+        if (payload.publishDate !== undefined) payload = { ...payload, date: payload.publishDate };
         const updates = [];
         const values = [];
         for (const [k, col] of Object.entries(map)) {

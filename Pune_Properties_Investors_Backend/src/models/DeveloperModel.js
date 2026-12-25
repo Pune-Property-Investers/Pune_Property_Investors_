@@ -7,9 +7,9 @@ function formatDeveloper(row) {
         name: row.name || "",
         slug: row.slug || (row.name ? row.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : String(row.id)),
         domain: row.domain || "",
-        logoUrl: row.logo_url || row.logoUrl || (row.domain ? `https://www.google.com/s2/favicons?domain=${row.domain}&sz=128` : ""),
+        logoUrl: row.logo_url ?? row.logoUrl ?? "",
         website: row.website || (row.domain ? `https://${row.domain}` : ""),
-        phone: row.phone || "+91 73981 74444",
+        phone: row.phone ?? "",
         email: row.email || "",
         experienceYears: row.experience_years ?? (row.experienceYears ?? 10),
         totalProjects: row.total_projects ?? (row.totalProjects ?? 5),
@@ -63,9 +63,9 @@ export const DeveloperModel = {
             payload.name,
             slug,
             payload.domain || null,
-            payload.logoUrl || payload.logo_url || null,
+            payload.logoUrl ?? payload.logo_url ?? null,
             payload.website || null,
-            payload.phone || "+91 73981 74444",
+            payload.phone ?? "",
             payload.email || null,
             payload.experienceYears ?? (payload.experience_years ?? 10),
             payload.totalProjects ?? (payload.total_projects ?? 5),
@@ -86,7 +86,7 @@ export const DeveloperModel = {
         if (payload.domain !== undefined) { fields.push("domain = ?"); params.push(payload.domain); }
         if (payload.logoUrl !== undefined || payload.logo_url !== undefined) {
             fields.push("logo_url = ?");
-            params.push(payload.logoUrl || payload.logo_url);
+            params.push(payload.logoUrl ?? payload.logo_url ?? null);
         }
         if (payload.website !== undefined) { fields.push("website = ?"); params.push(payload.website); }
         if (payload.phone !== undefined) { fields.push("phone = ?"); params.push(payload.phone); }

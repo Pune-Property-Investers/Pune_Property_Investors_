@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { RouteSeo } from "../components/seo/PublishedSeoRenderer";
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -91,24 +93,9 @@ export default function RootLayout({
                 <link rel="dns-prefetch" href="https://play.gumlet.io" />
                 <link rel="preconnect" href="https://video.gumlet.io" crossOrigin="anonymous" />
                 <link rel="dns-prefetch" href="https://video.gumlet.io" />
-                <link rel="preconnect" href="https://api.ppiinfra.com" crossOrigin="anonymous" />
-                <link rel="dns-prefetch" href="https://api.ppiinfra.com" />
-                <link
-                    rel="preload"
-                    as="image"
-                    type="image/webp"
-                    href={`${basePath}/images/hero-mobile-poster.webp`}
-                    media="(max-width: 768px)"
-                    fetchPriority="high"
-                />
-                <link
-                    rel="preload"
-                    as="image"
-                    type="image/webp"
-                    href={`${basePath}/images/hero-poster-1280.webp`}
-                    media="(min-width: 769px)"
-                    fetchPriority="high"
-                />
+                {process.env.NEXT_PUBLIC_API_URL && (
+                    <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL} crossOrigin="anonymous" />
+                )}
                 <link
                     rel="preload"
                     href={`${basePath}/fonts/playfair-display-latin.woff2`}
@@ -136,6 +123,7 @@ export default function RootLayout({
                     }}
                 />
                 {children}
+                <Suspense fallback={null}><RouteSeo /></Suspense>
             </body>
         </html>
     );

@@ -1,4 +1,4 @@
-import { getApiBaseUrl, ApiError } from "./api.js";
+import { apiRequest } from "./api.js";
 
 const SEO_TOKEN_KEY = "ppi_seo_token";
 const SEO_USER_KEY = "ppi_seo_user";
@@ -49,47 +49,14 @@ export function getStoredSeoUser() {
 }
 
 export async function seoApiRequest(endpoint, options = {}) {
-    const baseUrl = getApiBaseUrl();
-    if (!baseUrl) {
-        throw new ApiError("Backend API URL is not configured (NEXT_PUBLIC_API_URL).", 503);
-    }
-
-    const method = (options.method || "GET").toUpperCase();
-    const isGet = method === "GET" || method === "HEAD";
     const token = getSeoAuthToken();
-    const url = `${baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
-
-    const headers = {
-        ...(!isGet ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {}),
-    };
-
-    const response = await fetch(url, {
-        ...options,
-        method,
-        headers,
-    });
-
-    if (response.status === 401) {
-        clearSeoAuthSession();
-        if (typeof window !== "undefined") {
+    return apiRequest(endpoint, options, {
+        scope: "seo",
+        token,
+        expire() {
+            if (!token || token !== getSeoAuthToken()) return;
+            clearSeoAuthSession();
             window.dispatchEvent(new CustomEvent("ppi:seo-session-expired"));
-        }
-        throw new ApiError("Your SEO Workspace session has expired. Please sign in again.", 401);
-    }
-
-    const contentType = response.headers.get("content-type") || "";
-    const payload = contentType.includes("application/json")
-        ? await response.json().catch(() => null)
-        : await response.text().catch(() => null);
-
-    if (!response.ok) {
-        const msg =
-            (payload && typeof payload === "object" && (payload.message || payload.error)) ||
-            `Request failed with status ${response.status}`;
-        throw new ApiError(msg, response.status, payload);
-    }
-
-    return payload?.data !== undefined ? payload.data : payload;
+        },
+    });
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import ErrorBoundary from "../common/ErrorBoundary";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
     ArrowLeft,
     ArrowRight,
@@ -40,10 +41,12 @@ import BuilderProperties, { resolvePropertyBuilder } from "../property-details/B
 import PropertyEnquiry from "../property-details/PropertyEnquiry";
 import { extractYouTubeVideoId } from "../../lib/youtube";
 import { developerService } from "../../services/developer.service";
-import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
+import { priceText, configurationText, possessionText as getPossession, areaText as formatArea, reraText } from "../../lib/propertyDisplay";
+import { usePublicData } from "../../hooks/usePublicData";
+import PublishedSeoRenderer from "../seo/PublishedSeoRenderer";
 import "./PropertyDetails.css";
 
-const DETAIL_API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const DETAIL_API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 function normalizeDetailAssetUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -58,202 +61,35 @@ function normalizeDetailAssetUrl(rawUrl) {
 const WHATSAPP_NUMBER = "917019707070";
 const ADVISOR_PHONE = "+917398174444";
 
-function formatPrice(property) {
-    if (property.priceLabel) {
-        return property.priceLabel;
-    }
-
-    const price = Number(property.price);
-
-    if (!Number.isFinite(price) || price <= 0) {
-        return "Price on request";
-    }
-
-    if (price >= 10000000) {
-        return `₹${(price / 10000000)
-            .toFixed(2)
-            .replace(/\.?0+$/, "")} Cr`;
-    }
-
-    if (price >= 100000) {
-        return `₹${(price / 100000)
-            .toFixed(2)
-            .replace(/\.?0+$/, "")} L`;
-    }
-
-    return `₹${price.toLocaleString("en-IN")}`;
-}
-
-function formatConfiguration(value, propertyType) {
-    if (!value) {
-        return propertyType || "Residential";
-    }
-
-    const text = String(value);
-
-    if (/BHK/i.test(text)) {
-        return text;
-    }
-
-    if (/^\d+$/.test(text)) {
-        return `${text} BHK`;
-    }
-
-    return text;
-}
-
-function getDeveloperLogo(property) {
-    if (!property) return null;
-    if (property.developerLogo) return property.developerLogo;
-    if (property.logo) return property.logo;
-    if (property.builderLogo) return property.builderLogo;
-
-    const combined = `${property.developer || ""} ${property.builder || ""} ${property.projectName || ""} ${property.title || ""} ${property.name || ""}`.toLowerCase();
-
-    if (combined.includes("godrej")) return "/images/logos/godrej.png";
-    if (combined.includes("kohinoor")) return "/images/logos/kohinoor.png";
-    if (combined.includes("kolte") || combined.includes("patil") || combined.includes("life republic")) return "/images/logos/kolte-patil.jpg";
-    if (combined.includes("vtp")) return "/images/logos/vtp.png";
-    if (combined.includes("sobha")) return "/images/logos/sobha.png";
-    if (combined.includes("shapoorji") || combined.includes("joyville")) return "/images/logos/shapoorji.svg";
-    if (combined.includes("lodha")) return "/images/logos/lodha.png";
-    if (combined.includes("paras")) return "/images/logos/paras-emperor.png";
-    if (combined.includes("mantra")) return "https://www.google.com/s2/favicons?domain=mantraproperties.in&sz=128";
-    if (combined.includes("kumar")) return "https://www.google.com/s2/favicons?domain=kumarworld.com&sz=128";
-    if (combined.includes("pride")) return "https://www.google.com/s2/favicons?domain=pridepurpleproperties.com&sz=128";
-    if (combined.includes("gera")) return "https://www.google.com/s2/favicons?domain=gera.in&sz=128";
-    if (combined.includes("vilas") || combined.includes("javdekar")) return "https://www.google.com/s2/favicons?domain=vilasjavdekar.com&sz=128";
-    if (combined.includes("urban") || combined.includes("crest")) return "/images/logo.png";
-
-    return "/images/logo.png";
-}
-
-function getAvailableFlats(property) {
-    if (!property) return "1, 2 & 3 BHK Flats";
-    if (property.availableFlats) return property.availableFlats;
-
-    // Check description for e.g. "Smartly planned 1, 2 & 3 BHK residences"
-    const desc = property.description || "";
-    const descMatch = desc.match(/(\d+(?:\s*,\s*\d+)*(?:\s*(?:&|and)\s*\d+)?\s*BHK)/i);
-    if (descMatch) {
-        return `${descMatch[1]} Flats`;
-    }
-
-    // Check floorPlans array if present
-    if (Array.isArray(property.floorPlans) && property.floorPlans.length > 0) {
-        const categories = Array.from(new Set(property.floorPlans.map((p) => p.bhk || p.bhkCategory))).filter(Boolean);
-        if (categories.length > 0) {
-            return `${categories.join(", ")} Flats`;
-        }
-    }
-
-    // Property configuration or category
-    const category = String(property.category || property.propertyType || "").toLowerCase();
-    if (category.includes("commercial") || category.includes("office") || category.includes("shop")) {
-        return "Boutique Offices & Commercial Suites";
-    }
-    if (category.includes("villa") || category.includes("bungalow") || category.includes("row house")) {
-        return "3 & 4 BHK Luxury Villas";
-    }
-
-    if (property.availableBhk) {
-        return /flats?/i.test(property.availableBhk) ? property.availableBhk : `${property.availableBhk} Flats`;
-    }
-
-    const rawBhk = Array.isArray(property.bhk) ? property.bhk[0] : property.bhk || property.bedrooms;
-    if (rawBhk && Number(rawBhk) !== 0) {
-        const b = String(rawBhk);
-        if (/bhk/i.test(b)) return `${b} Flats`;
-        return `${rawBhk} BHK Flats`;
-    }
-
-    return "1, 2 & 3 BHK Flats";
-}
-
-import { findProperty } from "../../lib/propertyUtils";
 import { propertyService } from "../../services/property.service";
-import { isBackendConfigured } from "../../services/api";
 
-/**
- * @param {{ propertyId?: string | number | null; propertySlug?: string | null }} props
- */
+/** @param {{ propertyId?: string | number | null; propertySlug?: string | null }} props */
 function PropertyDetails({ propertyId, propertySlug }) {
     const params = useParams();
-    const router = useRouter();
-    const identifier = propertyId || propertySlug || params?.id || params?.slug;
-    const cachedProperty = propertyService.getCachedById(identifier);
-    const [apiProperty, setApiProperty] = useState(cachedProperty);
-    const [loadingApi, setLoadingApi] = useState(!cachedProperty && Boolean(identifier));
+    const identifier = propertyId ?? propertySlug ?? params?.id ?? params?.slug;
+    const { data: property, error, loading, retry } = usePublicData(propertyService.getById, identifier, "properties");
 
-    useEffect(() => {
-        if (!identifier) return;
-        let cancelled = false;
-        propertyService.getById(identifier).then((res) => {
-            const item = res?.data || res;
-            if (!cancelled && item && (item.id || item.slug || item.title)) {
-                setApiProperty(item);
-            }
-        }).catch(() => {
-            if (!cancelled && !cachedProperty) setApiProperty(null);
-        }).finally(() => {
-            if (!cancelled) setLoadingApi(false);
-        });
-        return () => { cancelled = true; };
-    }, [identifier]);
-
-    const property = apiProperty;
-
-    useEffect(() => {
-        if (!loadingApi && !property) {
-            const rawText = String(identifier || "")
-                .replace(/-/g, " ")
-                .trim();
-            router.replace(
-                rawText && !/^\d+$/.test(rawText)
-                    ? `/properties?project=${encodeURIComponent(rawText)}`
-                    : "/properties"
-            );
-        }
-    }, [loadingApi, property, identifier, router]);
-
-    if (!property) {
-        return (
-            <>
-                <Header transparentAtTop={true} showFilterChips={false} />
-                <main className="property-details__not-found" style={{ minHeight: "70vh" }}>
-                    <div
-                        style={{
-                            width: "100%",
-                            maxWidth: "1100px",
-                            margin: "0 auto",
-                            display: "grid",
-                            gap: "18px",
-                        }}
-                    >
-                        <div style={{ height: "380px", borderRadius: "18px", background: "linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%)", backgroundSize: "200% 100%" }} />
-                        <div style={{ height: "32px", width: "60%", borderRadius: "8px", background: "#e2e8f0" }} />
-                        <div style={{ height: "20px", width: "40%", borderRadius: "8px", background: "#f1f5f9" }} />
-                    </div>
-                </main>
-                <Footer />
-            </>
-        );
-    }
-
-    return <PropertyDetailsContent property={property} />;
+    return (
+        <>
+            <Header transparentAtTop showFilterChips={false} />
+            {property ? (
+                <ErrorBoundary key={property.id} fallback={<p role="alert">Unable to display this property.</p>}>
+                    <PropertyDetailsContent property={property} />
+                    <PublishedSeoRenderer urlPath={"/properties/" + (property.slug || property.id)} record={property} />
+                </ErrorBoundary>
+            ) : <main className="property-details__not-found" style={{ minHeight: "70vh" }}>
+                {loading ? <p role="status">Loading property…</p> :
+                    error && error.status !== 404 ? (
+                        <div role="alert">Unable to load this property. <button onClick={retry}>Try again</button></div>
+                    ) : (
+                        <div><h1>Property not found</h1><Link href="/properties">Explore properties</Link></div>
+                    )}
+            </main>}
+            <Footer />
+        </>
+    );
 }
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
-
-function normalizeDetailImgUrl(rawUrl) {
-    if (!rawUrl || typeof rawUrl !== "string") return "";
-    const trimmed = rawUrl.trim();
-    if (!trimmed) return "";
-    if (trimmed.startsWith("/media/") || trimmed.startsWith("/uploads/")) {
-        return `${API_ORIGIN}${trimmed}`;
-    }
-    return trimmed;
-}
 
 export function PropertyDetailsContent({ property, isPreview = false, forcedThemeTab = null }) {
 
@@ -261,14 +97,12 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         property.title ||
         property.name ||
         property.projectName ||
-        "Property in Pune";
-
-    const price = formatPrice(property);
+        "";
 
     const rawTokens = [
         property.locality,
         property.location,
-        property.city || "Pune",
+        property.city,
     ]
         .filter(Boolean)
         .flatMap((s) => String(s).split(","))
@@ -279,52 +113,11 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         .map((lower) => rawTokens.find((t) => t.toLowerCase() === lower))
         .join(", ");
 
-    const images = [
+    const uniqueImages = useMemo(() => [...new Set([
         ...(Array.isArray(property.images) ? property.images : []),
         property.image,
-    ]
-        .map(normalizeDetailImgUrl)
-        .filter(Boolean);
+    ].map(normalizeDetailAssetUrl).filter(Boolean))], [property]);
 
-    const uniqueImages = [...new Set(images)];
-
-    const bedrooms = property.bhk || property.bedrooms;
-
-    const configuration = property.configuration || formatConfiguration(
-        bedrooms,
-        property.propertyType
-    );
-
-    const logoUrl = getDeveloperLogo(property);
-    const availableFlats = getAvailableFlats(property);
-
-    const area = property.area
-        ? `${Number(property.area).toLocaleString("en-IN")} ${property.areaUnit || "sq.ft."
-        }`
-        : "On request";
-
-    const highlights = [
-        {
-            icon: <BedDouble size={20} />,
-            label: "Configuration",
-            value: configuration,
-        },
-        {
-            icon: <Ruler size={20} />,
-            label: "Area",
-            value: area,
-        },
-        {
-            icon: <Building2 size={20} />,
-            label: "Property Type",
-            value: property.propertyType || "Residential",
-        },
-        {
-            icon: <CalendarDays size={20} />,
-            label: "Possession",
-            value: property.possession || "Contact for details",
-        },
-    ];
 
     const whatsappMessage = encodeURIComponent(
         `Hello Pune Property Investor, I would like to know more about ${title} in ${location}. Please share the price and availability details.`
@@ -400,12 +193,12 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         }
     };
 
-    const PROPERTY_TABS = [
+    const PROPERTY_TABS = useMemo(() => [
         { id: "Overview", label: "Overview", targetId: "overview" },
-        { id: "Floor Plan", label: "Floor Plan", targetId: "floor-plans" },
-        { id: "Amenities", label: "Amenities", targetId: "amenities-section" },
+        (property.floorPlans?.length || property.towersList?.length) && { id: "Floor Plan", label: "Floor Plan", targetId: "floor-plans" },
+        property.amenities?.length && { id: "Amenities", label: "Amenities", targetId: "amenities-section" },
         { id: "Similar Property", label: "Similar Property", targetId: "similar-properties" },
-    ];
+    ].filter(Boolean), [property]);
 
     const handleTabClick = (tabId) => {
         setActiveThemeTab(tabId);
@@ -445,7 +238,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
         window.addEventListener("scroll", handleScrollSpy, { passive: true });
         return () => window.removeEventListener("scroll", handleScrollSpy);
-    }, []);
+    }, [PROPERTY_TABS]);
 
     // Lock body scroll and handle Escape key for modals
     useEffect(() => {
@@ -469,42 +262,14 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         }
     }, [isEnquiryModalOpen, isGalleryModalOpen, isAboutModalOpen]);
 
-    const videoId =
-        extractYouTubeVideoId(property?.videoUrl) ||
-        extractYouTubeVideoId(property?.videoId) ||
-        "M1sDYNUJQrY";
-
-    // Split price into Main (e.g. ₹85) and Sub (e.g. Lakh – ₹1.3 Cr) matching uploaded photo
-    const priceClean = price || "₹85 Lakh";
-    const priceMatch = priceClean.match(/^(₹?\s*[\d.]+)\s*(.*)$/);
-    const priceMain = priceMatch ? priceMatch[1].trim() : priceClean;
-    const priceSub = priceMatch && priceMatch[2] ? priceMatch[2].trim() : "All inc.";
-
-    const bhkBadge = property.bhk
-        ? `${property.bhk} BHK`
-        : availableFlats?.replace(/flats/i, "").trim() || configuration || "2 & 3 BHK";
-
-    const possessionBadge = property.possession?.toLowerCase().includes("ready")
-        ? "Ready to Move"
-        : property.possession || "Ready to Move";
-
-    const cleanAreaStr = (val) => {
-        if (!val) return "";
-        const str = String(val).replace(/\s*sq\.?\s*ft\.?/gi, "").trim();
-        return str ? `${str} sq.ft` : "";
-    };
-
-    const carpetAreaText = cleanAreaStr(property.carpetArea) || cleanAreaStr(property.area) || "1,120 sq.ft";
-
-    const possessionText = property.possession || "Dec 2028";
-    const [developersList, setDevelopersList] = useState([]);
-    useEffect(() => {
-        let mounted = true;
-        developerService.list().then((list) => {
-            if (mounted && Array.isArray(list)) setDevelopersList(list);
-        }).catch(() => {});
-        return () => { mounted = false; };
-    }, []);
+    const videoId = extractYouTubeVideoId(property.videoUrl) || extractYouTubeVideoId(property.videoId);
+    const priceClean = priceText(property);
+    const bhkBadge = configurationText(property);
+    const carpetAreaText = formatArea(property.carpetArea ?? property.area, property.areaUnit);
+    const possessionText = getPossession(property);
+    const developersList = usePublicData(developerService.list, "", "developers").data ?? [];
+    const brochure = normalizeDetailAssetUrl(property.brochureUrl);
+    const directVideo = !videoId && normalizeDetailAssetUrl(property.videoUrl);
 
     const builderProfile = resolvePropertyBuilder(property);
     const developerName = property.developer || builderProfile.name;
@@ -516,8 +281,6 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         property.logo ||
         matchedDbDev?.logo ||
         matchedDbDev?.logoUrl ||
-        resolveDeveloperLogoUrl("", developerName) ||
-        builderProfile.logoSrc ||
         "";
     const builderLogoSrc = normalizeDetailAssetUrl(rawLogoCandidate);
     const rawLogoSize = Number(property.developerLogoSize ?? property.logoSize ?? 100);
@@ -526,20 +289,19 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
     const displayPropertyName = property.title || property.name || title;
 
-    const bhkPriceItems = (() => {
+    const bhkPriceItems = useMemo(() => {
         const plans = getFloorPlansData(property) || [];
         const grouped = new Map();
         for (const p of plans) {
             const label = p.bhk || p.bhkCategory || "";
             if (!label) continue;
             if (!grouped.has(label)) {
-                if (grouped.size >= 8) continue;
                 grouped.set(label, {
                     label,
-                    price: p.price || priceClean,
+                    price: p.price ?? "",
                     areas: [],
                     rawCarpetAreas: [],
-                    image: p.image || "",
+                    image: normalizeDetailAssetUrl(p.image),
                 });
             }
             const entry = grouped.get(label);
@@ -572,29 +334,23 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                 image: entry.image,
             };
         });
-        if (items.length === 0) {
+        if (items.length === 0 && bhkBadge) {
             items.push({ label: bhkBadge, price: priceClean, carpetArea: null, image: "" });
         }
         return items;
-    })();
+    }, [property, bhkBadge, priceClean]);
 
     const selectedBhkIndex = selectedBhk
         ? bhkPriceItems.findIndex((item) => item.label === selectedBhk)
         : -1;
     const selectedBhkItem = selectedBhkIndex >= 0 ? bhkPriceItems[selectedBhkIndex] : null;
-    const activeHeroImage =
-        selectedBhkItem?.image ||
-        (selectedBhkIndex >= 0 && uniqueImages.length > 0
-            ? uniqueImages[selectedBhkIndex % uniqueImages.length]
-            : uniqueImages[0]) ||
-        "/images/properties/default.jpg";
     const displayCarpetArea = selectedBhkItem?.carpetArea
-        ? cleanAreaStr(selectedBhkItem.carpetArea)
+        ? formatArea(selectedBhkItem.carpetArea)
         : carpetAreaText;
-    const displayPropertyPrice = selectedBhkItem?.price || priceClean;
+    const displayPropertyPrice = selectedBhkItem ? selectedBhkItem.price : priceClean;
 
     const heroImages = useMemo(() => {
-        const list = uniqueImages.length > 0 ? [...uniqueImages] : ["/images/properties/default.jpg"];
+        const list = [...uniqueImages];
         if (selectedBhkItem?.image && !list.includes(selectedBhkItem.image)) {
             list.unshift(selectedBhkItem.image);
         }
@@ -624,7 +380,6 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
 
     return (
         <>
-            {!isPreview && <Header transparentAtTop={true} showFilterChips={false} />}
 
             <main className="property-details property-details--vtp-theme">
                 {/* 1. CINEMATIC SLIDING HERO VIEWPORT WITH SMALL PHOTO THUMBNAILS */}
@@ -852,10 +607,13 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                     <span>See More Property Details</span>
                                     <ArrowRight size={15} />
                                 </button>
+                            {/^(https?:\/\/|\/(?!\/))/i.test(brochure) && (
+                                <a className="property-details__see-more-btn" href={brochure} target="_blank" rel="noopener noreferrer">View brochure</a>
+                            )}
                             </div>
 
                             {/* Video Frame Container with curved sides and continuous autoplay */}
-                            <div className="property-details__video-frame-container">
+                            {videoId && <div className="property-details__video-frame-container">
                                 <iframe
                                     src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&playsinline=1&controls=1&modestbranding=1&rel=0`}
                                     title={`${title} - Video Tour`}
@@ -864,20 +622,25 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                     allowFullScreen
                                     loading="lazy"
                                 />
-                            </div>
+                            </div>}
+                        {directVideo && /\.(mp4|webm|mov)(?:$|[?#])/i.test(directVideo) && (
+                            <video controls preload="metadata" className="property-details__video-iframe" src={directVideo} />
+                        )}
                         </section>
 
                         {/* Reels / Shorts Slider directly below About Property Section */}
-                        <PropertyReels property={property} />
+                    <ErrorBoundary><PropertyReels property={property} /></ErrorBoundary>
                     </div>
 
                     {/* 2. Floor Plans & Architectural Layouts directly below About Property */}
+                <ErrorBoundary>
                     <PropertyFloorPlans
                         property={property}
                         onEnquire={() => setIsEnquiryModalOpen(true)}
                         selectedBhk={selectedBhk}
                         onSelectBhk={setSelectedBhk}
                     />
+                </ErrorBoundary>
 
                     {/* Main content and ad sidebar layout */}
                     <div className="property-details__layout">
@@ -1041,21 +804,18 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                 </div>
             )}
 
-            {!isPreview && <Footer />}
         </>
     );
 }
 
 export function PropertyInfoPopupCard({ property = {}, onClose, onEnquire, isPreview = false }) {
     const displayPropertyName = property.title || property.name || "Property";
-    const developerName = property.developer || property.projectName || "";
-    const locationText = property.location || `${property.locality || "Pune"}, ${property.city || "Pune"}`;
-    const priceClean = property.priceLabel || (property.price ? `₹${property.price}` : "On Request");
-    const bhkBadge = property.bhk
-        ? `${property.bhk} BHK`
-        : property.availableFlats?.replace(/flats/i, "").trim() || property.configuration || "2 & 3 BHK";
-    const carpetAreaText = property.carpetArea || property.area ? `${String(property.carpetArea || property.area).replace(/\s*sq\.?\s*ft\.?/gi, "").trim()} sq.ft` : "";
-    const possessionText = property.possession || "Under Construction";
+    const developerName = property.developer ?? "";
+    const locationText = property.location ?? [property.locality, property.city].filter(Boolean).join(", ");
+    const priceClean = priceText(property);
+    const bhkBadge = configurationText(property);
+    const carpetAreaText = formatArea(property.carpetArea ?? property.area, property.areaUnit);
+    const possessionText = getPossession(property);
 
     return (
         <div
@@ -1135,17 +895,17 @@ export function PropertyInfoPopupCard({ property = {}, onClose, onEnquire, isPre
                             ? plans.map((fp, idx) => ({
                                   id: fp.id || idx,
                                   bhk: fp.bhkCategory || fp.bhk || "—",
-                                  name: fp.name || fp.label || "Standard Layout",
-                                  carpet: fp.carpetArea ? `${fp.carpetArea} sq.ft.` : "—",
-                                  superArea: fp.superArea ? `${fp.superArea} sq.ft.` : "—",
-                                  price: fp.price || priceClean || "On Request",
+                                    name: fp.name ?? fp.label ?? "",
+                                    carpet: formatArea(fp.carpetArea) || "—",
+                                    superArea: formatArea(fp.superArea) || "—",
+                                    price: fp.price ?? "—",
                                   facing: fp.facing || fp.tag || "—",
                               }))
                             : [
                                   {
                                       id: "summary",
                                       bhk: property.popupBhkDetails || property.configuration || bhkBadge,
-                                      name: property.propertyType || "Residential",
+                                    name: property.propertyType ?? "",
                                       carpet: carpetAreaText || "On Request",
                                       superArea: "—",
                                       price: property.popupPriceDetails || property.priceLabel || priceClean,
@@ -1196,7 +956,7 @@ export function PropertyInfoPopupCard({ property = {}, onClose, onEnquire, isPre
                         { label: "MahaRERA Number(s)", value: property.reraId || "" },
                         { label: "Possession", value: possessionText || "" },
                         { label: "Available Units", value: property.availableFlats || "" },
-                    ].filter((item) => item.value && String(item.value).trim() !== "" && String(item.value) !== "0");
+                        ].filter(item => item.value != null && String(item.value).trim() !== "");
 
                     if (popupSpecs.length === 0) return null;
                     return (
@@ -1218,34 +978,22 @@ export function PropertyInfoPopupCard({ property = {}, onClose, onEnquire, isPre
                     <section className="vtp-about-modal__section">
                         <h3>Possession Details</h3>
                         <p className="vtp-about-modal__desc">
-                            {property.possessionDetails ||
-                                `${displayPropertyName} is currently ${property.status || "Under Construction"} with expected possession by ${possessionText}.${property.reraId ? ` Registered under MahaRERA (${property.reraId}).` : ""}`}
+                                    {property.possessionDetails || [property.status, possessionText].filter(Boolean).join(" · ")}
                         </p>
                     </section>
                 )}
 
                 {(() => {
                     const customTowers = Array.isArray(property.towersList) ? property.towersList : [];
-                    const towerRows =
-                        customTowers.length > 0
-                            ? customTowers.map((tw, idx) => ({
+                        if (!customTowers.length) return null;
+                        const towerRows = customTowers.map((tw, idx) => ({
                                   id: tw.id || idx,
-                                  name: tw.name || `Tower ${idx + 1}`,
-                                  config: tw.config || property.configuration || bhkBadge,
-                                  floors: tw.floors || property.floorsCount || "—",
-                                  completion: tw.completion || possessionText || "—",
-                                  rera: tw.reraNumber || tw.reraId || property.reraId || "—",
-                              }))
-                            : [
-                                  {
-                                      id: "tower-summary",
-                                      name: property.towersCount || property.towers || "Project Towers",
-                                      config: property.configuration || bhkBadge,
-                                      floors: property.floorsCount || property.floors || "—",
-                                      completion: possessionText || "—",
-                                      rera: property.reraId || "—",
-                                  },
-                              ];
+                            name: tw.name ?? "",
+                            config: tw.config ?? "",
+                            floors: tw.floors ?? "",
+                            completion: tw.completion ?? "",
+                            rera: reraText(tw),
+                        }));
 
                     return (
                         <section className="vtp-about-modal__section">
@@ -1282,23 +1030,8 @@ export function PropertyInfoPopupCard({ property = {}, onClose, onEnquire, isPre
                     const customFaqs = Array.isArray(property.popupFaqs)
                         ? property.popupFaqs.filter((f) => f?.question && f?.answer)
                         : [];
-                    const faqs =
-                        customFaqs.length > 0
-                            ? customFaqs
-                            : [
-                                  {
-                                      question: `What configurations and carpet areas are available at ${displayPropertyName}?`,
-                                      answer: `${displayPropertyName} offers ${property.popupBhkDetails || property.configuration || bhkBadge} residences${carpetAreaText ? ` with unit sizes around ${carpetAreaText}` : ""}.`,
-                                  },
-                                  {
-                                      question: `What is the starting price of ${displayPropertyName}?`,
-                                      answer: `Prices at ${displayPropertyName} start from ${property.popupPriceDetails || property.priceLabel || priceClean} (Zero Brokerage direct builder pricing).`,
-                                  },
-                                  {
-                                      question: `When is possession expected and what is the MahaRERA number?`,
-                                      answer: `Expected possession is ${possessionText}.${property.reraId ? ` The MahaRERA registration number is ${property.reraId}.` : ""}`,
-                                  },
-                              ];
+                        if (!customFaqs.length) return null;
+                        const faqs = customFaqs;
 
                     return (
                         <section className="vtp-about-modal__section">

@@ -1,4 +1,5 @@
 import { query, getPool } from "../config/db.js";
+import { PropertyModel } from "../models/PropertyModel.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 import { hasSeoPermission } from "../config/seoPermissions.js";
 import {
@@ -832,11 +833,14 @@ export const resolvePublicSeo = async (req, res) => {
 
         let resource = null;
         if (page.resource_type === "property" && page.resource_id) {
-            const pRows = await query("SELECT * FROM properties WHERE id = ? LIMIT 1", [page.resource_id]);
-            resource = pRows?.[0] || null;
+            resource = await PropertyModel.findBySlugOrId(page.resource_id);
+            if (!resource?.isVisible || resource.publicationStatus !== "Published") {
+                return renderSuccess(res, null, "Property unavailable");
+            }
         } else if (page.resource_type === "blog" && page.resource_id) {
-            const aRows = await query("SELECT * FROM articles WHERE id = ? LIMIT 1", [page.resource_id]);
-            resource = aRows?.[0] || null;
+            const aRows = await query("SELECT * FROM articles WHERE id = ? AND status = 'Published' LIMIT 1", [page.resource_id]);
+            resource = aRows?.[0];
+            if (!resource) return renderSuccess(res, null, "Article unavailable");
         }
 
         const jsonLd = generateJsonLd({ page, metadata, resource, faqs: faqs || [] });

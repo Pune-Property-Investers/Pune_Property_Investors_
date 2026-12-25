@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Eye, EyeOff, Megaphone, ArrowLeft } from "lucide-react";
 import { contentService } from "../../../services/content.service";
-import { advertisementService } from "../../../services/advertisement.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
 import ConfirmModal from "../common/ConfirmModal";
@@ -38,13 +37,7 @@ export default function AdsManager() {
         setLoading(true);
         try {
             const cmsList = await contentService.listAds();
-            if (Array.isArray(cmsList) && cmsList.length > 0) {
-                setAds(cmsList);
-                return;
-            }
-            const dbRes = await advertisementService.list();
-            const dbList = Array.isArray(dbRes) ? dbRes : dbRes?.data;
-            setAds(Array.isArray(dbList) ? dbList : []);
+            setAds(Array.isArray(cmsList) ? cmsList : []);
         } catch (err) {
             showToast(err.message || "Failed to load advertisements", "error");
         } finally {

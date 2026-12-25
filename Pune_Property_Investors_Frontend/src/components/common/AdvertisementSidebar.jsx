@@ -13,8 +13,8 @@ import {
     Phone,
 } from "lucide-react";
 
-import { usePublishedCms } from "../../services/liveContent";
-import { advertisementService } from "../../services/advertisement.service";
+import { usePublicData } from "../../hooks/usePublicData";
+import { contentService } from "../../services/content.service";
 import { extractYouTubeVideoId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
 import "./AdvertisementSidebar.css";
@@ -239,34 +239,8 @@ function ContactAdvertisement() {
 }
 
 export default function AdvertisementSidebar({ customAds }) {
-    const published = usePublishedCms("homepage");
-    const [fetchedAds, setFetchedAds] = useState([]);
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadAds = async () => {
-            try {
-                const res = await advertisementService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedAds(list);
-                }
-            } catch (err) {
-                console.error("Failed to load advertisements from DB:", err);
-            }
-        };
-        loadAds();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const resolvedAds = useMemo(() => {
-        if (Array.isArray(customAds) && customAds.length > 0) return customAds;
-        if (Array.isArray(published?.advertisements) && published.advertisements.length > 0) return published.advertisements;
-        if (fetchedAds.length > 0) return fetchedAds;
-        return [];
-    }, [customAds, fetchedAds, published?.advertisements]);
+    const { data } = usePublicData(contentService.listAds, Array.isArray(customAds) ? null : "", "content,advertisements");
+    const resolvedAds = customAds ?? data ?? [];
 
     const visibleAds = useMemo(() => {
         return resolvedAds.filter(

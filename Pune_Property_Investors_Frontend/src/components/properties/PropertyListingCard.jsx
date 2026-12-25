@@ -7,10 +7,9 @@ import { responsiveMedia } from "../../lib/responsiveMedia";
 import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import "./PropertyListingCard.css";
 
-const FALLBACK_IMAGE =
-    "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=85";
+import { priceText, configurationText, possessionText as getPossession, areaText as formatArea, reraText } from "../../lib/propertyDisplay";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 function normalizeListingAssetUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -20,28 +19,6 @@ function normalizeListingAssetUrl(rawUrl) {
         return `${API_ORIGIN}${trimmed}`;
     }
     return trimmed;
-}
-
-function formatPriceDisplay(prop) {
-    const raw = prop.priceLabel || prop.price || prop.priceValue || "";
-
-    if (typeof raw === "string" && raw.trim()) {
-        const cleaned = raw.trim();
-        return cleaned.startsWith("₹") ? cleaned : `₹ ${cleaned}`;
-    }
-
-    const num = Number(raw);
-    if (Number.isFinite(num) && num > 0) {
-        if (num >= 10000000) {
-            return `₹ ${(num / 10000000).toFixed(2).replace(/\.00$/, "")} Cr*`;
-        }
-        if (num >= 100000) {
-            return `₹ ${Math.round(num / 100000)} Lacs*`;
-        }
-        return `₹ ${num.toLocaleString("en-IN")}`;
-    }
-
-    return "₹ 95 Lacs*";
 }
 
 function PropertyListingCard({ property, disableLink = false }) {
@@ -60,72 +37,26 @@ function PropertyListingCard({ property, disableLink = false }) {
             ? `/property/${property.id}`
             : "/buy";
 
-    const title =
-        property.name ||
-        property.title ||
-        property.projectName ||
-        "Premium Residence";
+    const title = property.title ?? property.name ?? property.projectName ?? "";
 
     const developerName = property.developer || property.brandName || "";
-    const resolvedLogo = resolveDeveloperLogoUrl(
-        property.logo || property.logoUrl || property.developerLogo || "",
-        developerName || title
-    );
+    const resolvedLogo = property.developerLogo ?? property.logo ?? property.logoUrl;
     const rawLogo = resolvedLogo ? normalizeListingAssetUrl(resolvedLogo) : null;
     const rawLogoSize = Number(property.developerLogoSize ?? property.logoSize ?? 100);
     const logoScale = (Number.isFinite(rawLogoSize) ? Math.min(250, Math.max(50, rawLogoSize)) : 100) / 100;
 
-    const rawLocation = property.location || property.locality || "Pune";
-    const locationText = String(rawLocation).replace(/\s*₹.*$/, "").trim() || "Pune";
+    const locationText = property.location ?? property.locality ?? "";
 
     const isCommercial =
         String(property.purpose || "").toLowerCase() === "commercial" ||
         String(property.propertyType || property.type || "").toLowerCase() === "commercial";
 
-    const bhkConfigText =
-        property.configuration ||
-        property.subtitle ||
-        (() => {
-            const rawBhk = Array.isArray(property.bhk)
-                ? property.bhk.filter(Boolean).join(", ")
-                : property.bhk;
-            if (typeof rawBhk === "string" && rawBhk.trim()) {
-                return /bhk/i.test(rawBhk) ? rawBhk.trim() : `${rawBhk.trim()} BHK`;
-            }
-            const count = Number(rawBhk ?? property.bedrooms ?? 0);
-            if (count > 0) return `${count} BHK`;
-            return "2, 3, 4 BHK";
-        })();
-
-    const areaText = (() => {
-        if (property.carpetArea) return String(property.carpetArea);
-        const rawArea = property.area;
-        if (!rawArea) return "731 sq/ft - 1,870 sq/ft";
-        if (typeof rawArea === "string") {
-            return /sq\.?\s*ft/i.test(rawArea) ? rawArea : `${rawArea} sq/ft`;
-        }
-        const num = Number(rawArea);
-        return Number.isFinite(num) && num > 0
-            ? `${num.toLocaleString("en-IN")} sq/ft`
-            : "731 sq/ft - 1,870 sq/ft";
-    })();
-
-    const priceDisplay = formatPriceDisplay(property);
-
-    const possessionRaw = property.possession || property.status || "Under Construction";
-    const possessionLabel = String(possessionRaw).trim() || "Under Construction";
-
-    const reraDisplay =
-        (property.reraId && property.reraId !== "RERA Approved" ? property.reraId : null) ||
-        (property.rera && property.rera !== "RERA Approved" ? property.rera : null) ||
-        property.reraNumber ||
-        (property.id ? `P521000${String(property.id).replace(/\D/g, "").slice(-5).padStart(5, "0")}` : "P52100000005");
-
-    const descriptionSnippet =
-        property.description ||
-        (isCommercial
-            ? `Here are thoughtfully planned commercial spaces in ${locationText} designed for elevated business convenience.`
-            : `Here are beautifully built ${bhkConfigText} residences in ${locationText} designed for elevated luxury and modern convenience.`);
+    const bhkConfigText = configurationText(property);
+    const areaText = formatArea(property.carpetArea ?? property.area, property.areaUnit);
+    const priceDisplay = priceText(property);
+    const possessionLabel = getPossession(property);
+    const reraDisplay = reraText(property);
+    const descriptionSnippet = property.description;
 
     // Multi-image carousel list for outer card (uses separate cardImages when provided)
     const gallery = useMemo(() => {
@@ -140,18 +71,17 @@ function PropertyListingCard({ property, disableLink = false }) {
         if (Array.isArray(property.images) && property.images.length > 0) {
             return property.images;
         }
-        return [FALLBACK_IMAGE];
+        return [];
     }, [property.cardImages, property.images, property.image]);
 
-    const currentSlideIdx = activeIdx % gallery.length;
-    const prevSlideIdx = prevActiveIdx !== null ? prevActiveIdx % gallery.length : null;
+    const currentSlideIdx = gallery.length ? activeIdx % gallery.length : 0;
+    const prevSlideIdx = gallery.length && prevActiveIdx !== null ? prevActiveIdx % gallery.length : null;
     const activeAdjustment = Array.isArray(property.cardImageAdjustments)
         ? property.cardImageAdjustments[currentSlideIdx]
         : null;
     const imgZoom = Math.min(200, Math.max(50, Number(activeAdjustment?.zoom) || 100)) / 100;
     const imgPosX = activeAdjustment?.posX !== undefined ? Number(activeAdjustment.posX) : 50;
     const imgPosY = activeAdjustment?.posY !== undefined ? Number(activeAdjustment.posY) : 50;
-    const currentImg = normalizeListingAssetUrl(gallery[currentSlideIdx] || FALLBACK_IMAGE) || FALLBACK_IMAGE;
 
     useEffect(() => {
         setSlideState({ current: 0, prev: null });
@@ -193,7 +123,8 @@ function PropertyListingCard({ property, disableLink = false }) {
             {/* Background Full Bleed Property Image */}
             <div className="explore-overlay-card__slides">
                 {gallery.map((rawSlide, idx) => {
-                    const slideUrl = normalizeListingAssetUrl(rawSlide) || FALLBACK_IMAGE;
+                    const slideUrl = normalizeListingAssetUrl(rawSlide);
+                    if (!slideUrl) return null;
                     const adj = Array.isArray(property.cardImageAdjustments)
                         ? property.cardImageAdjustments[idx]
                         : null;
@@ -240,13 +171,11 @@ function PropertyListingCard({ property, disableLink = false }) {
                                     transform: sZoom !== 1 ? `scale(${sZoom})` : undefined,
                                     transformOrigin: `${sPosX}% ${sPosY}%`,
                                 }}
-                                loading="eager"
+                            loading="lazy"
                                 decoding="async"
                                 draggable={false}
                                 onError={(e) => {
-                                    if (e.currentTarget.src === FALLBACK_IMAGE) return;
-                                    e.currentTarget.removeAttribute("srcset");
-                                    e.currentTarget.src = FALLBACK_IMAGE;
+                                e.currentTarget.hidden = true;
                                 }}
                             />
                         </div>
@@ -260,9 +189,11 @@ function PropertyListingCard({ property, disableLink = false }) {
             {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
             <div className="explore-overlay-card__top-badges">
                 <div className="explore-overlay-card__rera-pill">
+                            {reraDisplay && <>
                     <ShieldCheck size={11} className="explore-overlay-card__rera-icon" />
                     <span className="explore-overlay-card__rera-text">{reraDisplay}</span>
                     <span className="explore-overlay-card__rera-sep">|</span>
+                            </>}
                     <span className="explore-overlay-card__zero-brok-box">
                         <span className="explore-overlay-card__zero-brok-track">
                             <span className="explore-overlay-card__zero-brok">0% Brokerage</span>
@@ -305,26 +236,26 @@ function PropertyListingCard({ property, disableLink = false }) {
 
                 {/* Subtitle: Location only for Commercial, or BHK in Locality, Pune */}
                 <div className="explore-overlay-card__subtitle">
-                    <span>{isCommercial ? locationText : `${bhkConfigText} in ${locationText}`}</span>
+                    <span>{isCommercial ? locationText : [bhkConfigText, locationText].filter(Boolean).join(" in ")}</span>
                 </div>
 
                 {/* Price Row */}
                 <div className="explore-overlay-card__pricing-row">
                     <div className="explore-overlay-card__price-pill">
-                        <span>Starts from {priceDisplay}</span>
+                        <span>{priceDisplay || "Price unavailable"}</span>
                     </div>
                 </div>
 
                 {/* Possession Row */}
                 <div className="explore-overlay-card__possession-row">
                     <span className="explore-overlay-card__possession-label">Possession:</span>
-                    <span className="explore-overlay-card__possession-val">{possessionLabel}</span>
+                    <span className="explore-overlay-card__possession-val">{possessionLabel || "—"}</span>
                 </div>
 
                 {/* Area Row */}
                 <div className="explore-overlay-card__area-row">
                     <span className="explore-overlay-card__area-label">Carpet Area:</span>
-                    <span className="explore-overlay-card__area-text">{areaText}</span>
+                    <span className="explore-overlay-card__area-text">{areaText || "—"}</span>
                 </div>
 
                 {/* Description Snippet with Expand Chevron */}

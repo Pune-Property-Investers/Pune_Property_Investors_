@@ -21,7 +21,7 @@ import PropertyFlightSearchBar from "../properties/PropertyFlightSearchBar";
 import AdvertisementSidebar from "../common/AdvertisementSidebar";
 
 import { propertyService } from "../../services/property.service.js";
-import { usePublishedCms } from "../../services/liveContent";
+import { usePublicData } from "../../hooks/usePublicData";
 import { matchesBhkFilter } from "../../lib/propertyBhk";
 import { matchesPriceFilter, getSortablePrice } from "../../lib/propertyPrice";
 import { matchesLocationFilter, normalizeLocationText } from "../../lib/propertyLocation";
@@ -37,42 +37,8 @@ const DEFAULT_FILTERS = {
 };
 
 function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
-    const published = usePublishedCms("buy");
-    const [dbProjects, setDbProjects] = useState([]);
-    const [isLoadingDb, setIsLoadingDb] = useState(true);
-
-    useEffect(() => {
-        let isMounted = true;
-        propertyService
-            .list()
-            .then((res) => {
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbProjects(list);
-                }
-            })
-            .catch((err) => {
-                console.error("Failed to load properties from DB:", err);
-            })
-            .finally(() => {
-                if (isMounted) setIsLoadingDb(false);
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    const sourceProperties = useMemo(() => {
-        if (dbProjects.length > 0) {
-            return dbProjects;
-        }
-        const publishedList = Array.isArray(published?.properties) ? published.properties : [];
-        if (publishedList.length > 0) {
-            return publishedList;
-        }
-        return [];
-    }, [dbProjects, published?.properties]);
+    const { data, loading, error, retry } = usePublicData(propertyService.list, "", "properties");
+    const sourceProperties = data ?? [];
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
@@ -96,18 +62,10 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     useEffect(() => {
         setVisibleCount(10);
     }, [filters, searchQuery]);
-
-    // Sync filters and search box if searchParams change dynamically
     useEffect(() => {
-        const loc = searchParams?.get("location");
-        const search = searchParams?.get("search") || searchParams?.get("q") || searchParams?.get("project");
-        if (loc) {
-            setFilters((prev) => ({ ...prev, location: loc }));
-        }
-        if (search && search !== "true") {
-            setSearchQuery(search);
-        }
-    }, [searchParams]);
+        setFilters(prev => ({ ...prev, location: initialLocation, bhk: initialBhk, propertyType: initialType }));
+        setSearchQuery(initialProject === "true" ? "" : initialProject);
+    }, [initialLocation, initialBhk, initialType, initialProject]);
 
     // Scroll and focus on search input ("Search location, builder, or project...")
     const scrollToSearchSection = useCallback(() => {
@@ -127,15 +85,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                 behavior: "smooth",
             });
 
-            setTimeout(() => {
-                if (searchInputRef.current) {
-                    try {
-                        searchInputRef.current.focus({ preventScroll: true });
-                    } catch (e) {
-                        searchInputRef.current.focus();
-                    }
-                }
-            }, 350);
+            searchInputRef.current?.focus({ preventScroll: true });
         }
     }, []);
 
@@ -151,18 +101,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
             // Keep mobile filter drawer closed so the property listings and search bar are directly shown
             setMobileFiltersOpen(false);
 
-            const timer1 = setTimeout(() => {
-                scrollToSearchSection();
-            }, 200);
-
-            const timer2 = setTimeout(() => {
-                scrollToSearchSection();
-            }, 550);
-
-            return () => {
-                clearTimeout(timer1);
-                clearTimeout(timer2);
-            };
+            scrollToSearchSection();
         }
 
         const handleFocusSearch = () => {
@@ -471,8 +410,7 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                                 {filteredProperties.length}
                                             </strong>{" "}
                                             {filteredProperties.length === 1
-                                                ? "verified property"
-                                                : "verified properties"}
+                                    ? "property" : "properties"}
                                         </p>
                                     </div>
 
@@ -487,7 +425,11 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
                                     )}
                                 </div>
 
-                                {filteredProperties.length > 0 ? (
+                        {error ? (
+                            <div role="alert">Unable to load properties. <button onClick={retry}>Try again</button></div>
+                        ) : loading && !data ? (
+                            <p role="status">Loading properties…</p>
+                        ) : filteredProperties.length > 0 ? (
                                     <>
                                         <div className="buy-properties-grid">
                                             {filteredProperties.slice(0, visibleCount).map((property) => (

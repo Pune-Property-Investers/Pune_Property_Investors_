@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Star, Quote, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { testimonialService } from "../../services/testimonial.service";
+import { usePublicData } from "../../hooks/usePublicData";
 import { contentService } from "../../services/content.service";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./Testimonials.css";
@@ -12,14 +12,12 @@ function normalizeTestimonial(t) {
     return {
         ...t,
         text: t?.text || t?.quote || t?.comment || "",
-        role: t?.role || t?.designation || "Homebuyer",
+        role: t?.role ?? t?.designation ?? "",
         avatarUrl: t?.avatarUrl || t?.avatar_url || t?.photo || null,
     };
 }
 
 export default function Testimonials({ previewData, customTestimonials }) {
-    const [cmsTestimonials, setCmsTestimonials] = useState([]);
-    const [dbTestimonials, setDbTestimonials] = useState([]);
     const [isVisible, setIsVisible] = useState(false);
     const [selectedTestimonial, setSelectedTestimonial] = useState(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -27,70 +25,12 @@ export default function Testimonials({ previewData, customTestimonials }) {
     const sectionRef = useRef(null);
     const trackRef = useRef(null);
 
-    // Fetch live testimonials from Admin CMS (/content/testimonials) and MySQL testimonials table
-    useEffect(() => {
-        let isMounted = true;
-        const fetchTestimonials = async () => {
-            try {
-                const cmsRes = await contentService.listTestimonials();
-                const cmsList = Array.isArray(cmsRes) ? cmsRes : cmsRes?.data;
-                if (isMounted && Array.isArray(cmsList) && cmsList.length > 0) {
-                    setCmsTestimonials(cmsList);
-                    return;
-                }
-            } catch (err) {
-                console.error("Failed to load CMS testimonials:", err);
-            }
-
-            try {
-                const res = await testimonialService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setDbTestimonials(list);
-                }
-            } catch (err) {
-                console.error("Failed to load testimonials from database:", err);
-            }
-        };
-
-        fetchTestimonials();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
-    // Priority: customTestimonials (published CMS) > cmsTestimonials (/content/testimonials) > previewData.items > dbTestimonials (/testimonials)
-    const items = useMemo(() => {
-        if (Array.isArray(customTestimonials) && customTestimonials.length > 0) {
-            const visible = customTestimonials
-                .filter((t) => t.visible !== false)
-                .map(normalizeTestimonial)
-                .filter((t) => t.name || t.text);
-            if (visible.length > 0) return visible;
-        }
-        if (cmsTestimonials.length > 0) {
-            const visible = cmsTestimonials
-                .filter((t) => t.visible !== false)
-                .map(normalizeTestimonial)
-                .filter((t) => t.name || t.text);
-            if (visible.length > 0) return visible;
-        }
-        if (Array.isArray(previewData?.items) && previewData.items.length > 0) {
-            const normalized = previewData.items
-                .filter((t) => t.visible !== false)
-                .map(normalizeTestimonial)
-                .filter((t) => t.name || t.text);
-            if (normalized.length > 0) return normalized;
-        }
-        if (dbTestimonials.length > 0) {
-            const active = dbTestimonials
-                .filter((t) => t.isActive !== false)
-                .map(normalizeTestimonial)
-                .filter((t) => t.name || t.text);
-            if (active.length > 0) return active;
-        }
-        return [];
-    }, [previewData?.items, customTestimonials, cmsTestimonials, dbTestimonials]);
+    const configured = customTestimonials ?? previewData?.items;
+    const { data } = usePublicData(contentService.listTestimonials, Array.isArray(configured) ? null : "", "content");
+    const items = useMemo(() => (configured ?? data ?? [])
+        .filter(t => t?.visible !== false && t?.isActive !== false)
+        .map(normalizeTestimonial)
+        .filter(t => t.name || t.text), [configured, data]);
 
     useEffect(() => {
         const section = sectionRef.current;
@@ -210,11 +150,11 @@ export default function Testimonials({ previewData, customTestimonials }) {
                                     {/* STAR RATING */}
                                     <div
                                         className="testimonial-card__rating"
-                                        aria-label={`${testimonial.rating || 5} out of 5 stars`}
+                                        aria-label={`${testimonial.rating ?? 0} out of 5 stars`}
                                         role="img"
                                     >
                                         {Array.from(
-                                            { length: Number(testimonial.rating || 5) },
+                                            { length: Number(testimonial.rating ?? 0) },
                                             (_, starIndex) => (
                                                 <Star
                                                     key={starIndex}
@@ -328,11 +268,11 @@ export default function Testimonials({ previewData, customTestimonials }) {
 
                             <div
                                 className="testimonial-card__rating"
-                                aria-label={`${selectedTestimonial.rating || 5} out of 5 stars`}
+                                aria-label={`${selectedTestimonial.rating ?? 0} out of 5 stars`}
                                 role="img"
                             >
                                 {Array.from(
-                                    { length: Number(selectedTestimonial.rating || 5) },
+                                    { length: Number(selectedTestimonial.rating ?? 0) },
                                     (_, starIndex) => (
                                         <Star
                                             key={starIndex}

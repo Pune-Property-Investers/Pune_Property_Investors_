@@ -1,6 +1,10 @@
 import { apiRequest } from "./api";
 
 export const articleService = {
+    async listAdmin() {
+        return apiRequest("/articles?includeHidden=true");
+    },
+
     async list(type) {
         return apiRequest(`/articles${type ? `?type=${type}` : ""}`);
     },

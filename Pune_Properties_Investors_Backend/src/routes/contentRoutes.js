@@ -25,7 +25,7 @@ import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 const router = Router();
 
 router.get("/public", getPublicContent);
-router.get("/homepage", getHomepage);
+router.get("/homepage", verifyToken, requireAdmin, getHomepage);
 router.put("/homepage/draft", verifyToken, requireAdmin, saveHomepageDraft);
 router.post("/homepage/publish", verifyToken, requireAdmin, publishHomepage);
 router.post("/homepage/revert", verifyToken, requireAdmin, revertHomepage);

@@ -10,7 +10,7 @@ export const cache = {
     get(key) {
         const entry = store.get(key);
         if (!entry) return undefined;
-        if (Date.now() > entry.expiresAt) {
+        if (Date.now() >= entry.expiresAt) {
             store.delete(key);
             return undefined;
         }
@@ -37,7 +37,7 @@ export const cache = {
         const promise = Promise.resolve()
             .then(fetcher)
             .then((result) => {
-                if (inFlight.get(key) === promise && result !== null && result !== undefined) {
+                if (ttlMs > 0 && inFlight.get(key) === promise && result !== null && result !== undefined) {
                     this.set(key, result, ttlMs);
                 }
                 return result;

@@ -20,14 +20,14 @@ const EMPTY_CARD = {
     logo: "",
     logoSize: 100,
     domain: "",
-    location: "Pune",
+    location: "",
     configuration: "",
     startPrice: "",
     endPrice: "",
     price: "",
     priceValue: "",
-    status: "Under Construction",
-    possession: "Under Construction",
+    status: "",
+    possession: "",
     reraId: "",
     badge: "Featured",
     description: "",
@@ -52,7 +52,7 @@ function buildPriceRange(start = "", end = "") {
     const s = start.trim();
     const e = end.trim();
     if (s && e) return `${s} - ${e}`;
-    return s || e || "Price on Request";
+    return s || e || "";
 }
 
 export default function PropertyCardManager() {
@@ -190,18 +190,18 @@ export default function PropertyCardManager() {
         return {
             id: editingId || "preview",
             slug: form.slug || "preview-card",
-            name: form.name || "Developer Showcase",
-            developer: form.developer || "Prime Developer",
+            name: form.name || "",
+            developer: form.developer || "",
             logo: form.logo,
             logoUrl: form.logo,
             logoSize: Number(form.logoSize) || 100,
-            domain: form.domain || "punepropertyinvestor.com",
-            location: form.location || "Pune",
-            configuration: form.configuration || "2, 3 & 4 BHK Residences",
+            domain: form.domain || "",
+            location: form.location || "",
+            configuration: form.configuration || "",
             price: composedPrice,
-            status: form.status || "Under Construction",
-            possession: form.possession || form.status || "Under Construction",
-            reraId: form.reraId || "RERA Approved",
+            status: form.status || "",
+            possession: form.possession ?? "",
+            reraId: form.reraId || "",
             badge: form.badge || "Featured",
             image: validSlideUrls[0] || "",
             imageUrls: validSlideUrls,
@@ -243,14 +243,14 @@ export default function PropertyCardManager() {
                 logo: form.logo,
                 logoUrl: form.logo,
                 logoSize: Number(form.logoSize) || 100,
-                domain: form.domain || "punepropertyinvestor.com",
-                location: form.location || "Pune",
+                domain: form.domain || "",
+                location: form.location || "",
                 configuration: form.configuration || "",
                 price: composedPrice,
                 priceValue: Number(form.priceValue) || 0,
-                status: form.status || "Under Construction",
-                possession: form.possession || form.status || "Under Construction",
-                reraId: form.reraId || "RERA Approved",
+                status: form.status || "",
+                possession: form.possession ?? "",
+                reraId: form.reraId || "",
                 badge: form.badge || "Featured",
                 description: form.description || "",
                 displayOrder: Number(form.displayOrder) || 0,
@@ -332,7 +332,7 @@ export default function PropertyCardManager() {
             label: "Price Range & Config",
             render: (row) => (
                 <div>
-                    <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.price || "Price on Request"}</div>
+                    <div style={{ fontWeight: 600, color: "#0f172a" }}>{row.price || ""}</div>
                     <div style={{ fontSize: 12, color: "#64748b" }}>{row.configuration || "—"}</div>
                 </div>
             ),
@@ -342,8 +342,8 @@ export default function PropertyCardManager() {
             label: "Location & RERA",
             render: (row) => (
                 <div>
-                    <div style={{ fontWeight: 500, color: "#0f172a" }}>{row.location || "Pune"}</div>
-                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>RERA Approved</div>
+                    <div style={{ fontWeight: 500, color: "#0f172a" }}>{row.location || ""}</div>
+                    <div style={{ fontSize: 11.5, color: "#64748b", marginTop: 2 }}>{row.reraId ?? ""}</div>
                 </div>
             ),
         },

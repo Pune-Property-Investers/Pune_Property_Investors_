@@ -214,20 +214,14 @@ export function generateJsonLd({ page, metadata = {}, resource = null, faqs = []
             description: metadata.metaDescription || resource.description || undefined,
             url: pageUrl,
             image: resource.image || undefined,
-            address: {
+            address: resource.locality || resource.location ? {
                 "@type": "PostalAddress",
-                addressLocality: resource.locality || resource.location || "Pune",
-                addressRegion: "Maharashtra",
-                addressCountry: "IN",
-            },
+                addressLocality: resource.locality || resource.location,
+            } : undefined,
         };
-        if (resource.price && String(resource.price).trim() && !/on request/i.test(resource.price)) {
-            listing.offers = {
-                "@type": "Offer",
-                price: resource.numeric_price || resource.price,
-                priceCurrency: "INR",
-                availability: "https://schema.org/InStock",
-            };
+        const price = String(resource.priceLabel ?? resource.price ?? "").trim();
+        if (/^\d+(?:\.\d+)?$/.test(price)) {
+            listing.offers = { "@type": "Offer", price, priceCurrency: "INR" };
         }
         schemas.push(listing);
     } else if (page.resource_type === "blog" && resource) {
@@ -237,11 +231,8 @@ export function generateJsonLd({ page, metadata = {}, resource = null, faqs = []
             headline: metadata.h1 || resource.title || page.title,
             description: metadata.metaDescription || resource.excerpt || undefined,
             image: resource.image || undefined,
-            datePublished: resource.publish_date || resource.created_at || undefined,
-            author: {
-                "@type": "Organization",
-                name: resource.author || "Pune Property Investors",
-            },
+            datePublished: resource.date || resource.publish_date || undefined,
+            author: resource.author ? { "@type": "Person", name: resource.author } : undefined,
             publisher: {
                 "@type": "Organization",
                 name: "Pune Property Investors",

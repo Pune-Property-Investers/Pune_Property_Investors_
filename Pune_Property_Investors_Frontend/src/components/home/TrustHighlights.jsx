@@ -11,38 +11,7 @@ const ICON_MAP = {
     Sparkles,
 };
 
-const TRUST_ITEMS = [
-    {
-        id: "trust",
-        highlightKey: "trust",
-        title: "100% TRUST",
-        line1: "100%",
-        line2: "TRUST",
-        desc: "Complete Transparency. Confident Decisions.",
-        iconName: "ShieldCheck",
-        icon: ShieldCheck,
-    },
-    {
-        id: "brokerage",
-        highlightKey: "brokerage",
-        title: "ZERO BROKERAGE",
-        line1: "ZERO",
-        line2: "BROKERAGE",
-        desc: "No Brokerage. No Hidden Charges.",
-        iconName: "CirclePercent",
-        icon: CirclePercent,
-    },
-    {
-        id: "price",
-        highlightKey: "price",
-        title: "BEST LAUNCH PRICE",
-        line1: "BEST LAUNCH",
-        line2: "PRICE",
-        desc: "Exclusive Launch Offers. Maximum Savings.",
-        iconName: "Sparkles",
-        icon: Sparkles,
-    },
-];
+import { usePublicData } from "../../hooks/usePublicData";
 
 function TypewriterHeader({ title, line1, line2, isStarted }) {
     const isMultiLine = Boolean(line1 && line2);
@@ -149,34 +118,10 @@ function TypewriterHeader({ title, line1, line2, isStarted }) {
 export default function TrustHighlights({ previewData }) {
     const sectionRef = useRef(null);
     const [isStarted, setIsStarted] = useState(false);
-    const [fetchedItems, setFetchedItems] = useState([]);
-
-    useEffect(() => {
-        let isMounted = true;
-        const loadHighlights = async () => {
-            try {
-                const res = await trustHighlightService.list();
-                const list = Array.isArray(res) ? res : res?.data;
-                if (isMounted && Array.isArray(list) && list.length > 0) {
-                    setFetchedItems(list);
-                }
-            } catch (err) {
-                console.error("Failed to load trust highlights from DB:", err);
-            }
-        };
-        loadHighlights();
-        return () => {
-            isMounted = false;
-        };
-    }, []);
+    const fetchedItems = usePublicData(trustHighlightService.list, Array.isArray(previewData?.items) ? null : "", "trust-highlights").data ?? [];
 
     const resolvedItems = useMemo(() => {
-        let rawList = [];
-        if (Array.isArray(previewData?.items) && previewData.items.length > 0) {
-            rawList = previewData.items;
-        } else if (fetchedItems.length > 0) {
-            rawList = fetchedItems;
-        }
+        const rawList = previewData?.items ?? fetchedItems;
 
         return rawList.map((item, idx) => {
             const iconName = item.iconName || item.icon_name || (typeof item.icon === "string" ? item.icon : null);

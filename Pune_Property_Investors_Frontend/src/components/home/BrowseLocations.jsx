@@ -1,4 +1,5 @@
 "use client";
+import { usePublicData } from "../../hooks/usePublicData";
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { locationService } from "../../services/location.service";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./BrowseLocations.css";
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 function normalizeLocationImg(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -34,9 +35,7 @@ export function LocalityCard({
             ? location.imageUrls
             : [location.image];
         const cleaned = raw.map((u) => normalizeLocationImg(u)).filter(Boolean);
-        return cleaned.length > 0
-            ? cleaned
-            : ["https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85"];
+        return cleaned;
     }, [location.imageUrls, location.image]);
 
     const [{ current: slideIdx, prev: prevSlideIdx }, setSlideState] = useState({
@@ -77,7 +76,7 @@ export function LocalityCard({
                                 src={src}
                                 alt={idx === 0 ? `Properties in ${location.name}, Pune` : ""}
                                 aria-hidden={idx !== 0}
-                                loading="eager"
+                            loading="lazy"
                                 decoding="async"
                             />
                         );
@@ -123,10 +122,10 @@ export function LocalityCard({
                 {/* Right: Listings Pill */}
                 <div className="locality-card__stat locality-card__stat--listings">
                     <span className="locality-card__stat-label">
-                        {isLive ? "PROPERTIES" : "DEMO LISTINGS"}
+                        {"PROPERTIES"}
                     </span>
                     <span className="locality-card__listing-pill">
-                        {location.listingsCount || "Verified"}
+                        {location.listingsCount ?? ""}
                     </span>
                 </div>
             </div>
@@ -234,9 +233,9 @@ function LocalitySpotlightCard({ location, position = "top", isLive = false }) {
 
                     <div className="locality-spotlight-card__stat">
                         <span className="locality-spotlight-card__label">
-                            {isLive ? "PROPERTIES" : "DEMO LISTINGS"}
+                            {"PROPERTIES"}
                         </span>
-                        <span className="locality-spotlight-card__pill">{location.listingsCount || "Verified"}</span>
+                        <span className="locality-spotlight-card__pill">{location.listingsCount ?? ""}</span>
                     </div>
 
                     <Link
@@ -255,36 +254,10 @@ function LocalitySpotlightCard({ location, position = "top", isLive = false }) {
 
 export default function BrowseLocations({ customLocations, previewData }) {
     const [isPaused, setIsPaused] = useState(false);
-    const [fetchedLocations, setFetchedLocations] = useState(null);
-    const [isLive, setIsLive] = useState(false);
-
-    useEffect(() => {
-        let isCancelled = false;
-        locationService
-            .list()
-            .then((data) => {
-                if (!isCancelled && Array.isArray(data) && data.length > 0) {
-                    setFetchedLocations(data);
-                    setIsLive(true);
-                }
-            })
-            .catch(() => {
-                // Keep static fallback
-            });
-        return () => {
-            isCancelled = true;
-        };
-    }, []);
-
-    // Prioritize live MySQL database records as single source of truth!
-    const activeLocations =
-        Array.isArray(fetchedLocations) && fetchedLocations.length > 0
-            ? fetchedLocations
-            : (Array.isArray(previewData?.items) && previewData.items.length > 0
-                ? previewData.items
-                : (Array.isArray(customLocations) && customLocations.length > 0
-                    ? customLocations
-                    : []));
+    const configured = previewData?.items ?? customLocations;
+    const { data } = usePublicData(locationService.list, Array.isArray(configured) ? null : "", "locations");
+    const activeLocations = configured ?? data ?? [];
+    const isLive = true;
 
     // Live search filter query
     const [searchQuery, setSearchQuery] = useState("");
