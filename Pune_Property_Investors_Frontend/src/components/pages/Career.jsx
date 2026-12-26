@@ -438,14 +438,16 @@ export default function Career() {
                 {/* 1. FLAGSHIP EDITORIAL HERO */}
                 <section className="career-hero">
                     <div className="career-hero__bg-wrap">
-                        <Image
-                            src={customHeroBg || getAssetPath("/images/career-hero-bg.jpg")}
-                            alt="Join Pune Property Investors Advisory Team"
-                            fill
-                            priority
-                            sizes="100vw"
-                            className="career-hero__bg-img"
-                        />
+                        {customHeroBg && (
+                            <Image
+                                src={customHeroBg}
+                                alt="Join Pune Property Investors Advisory Team"
+                                fill
+                                priority
+                                sizes="100vw"
+                                className="career-hero__bg-img"
+                            />
+                        )}
                         <div className="career-hero__overlay" />
                     </div>
 
