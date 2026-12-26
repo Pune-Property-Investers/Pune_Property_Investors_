@@ -700,60 +700,60 @@ export default function FeaturedProperties({ previewData }) {
                         onTouchEnd={handleTouchEnd}
                         onMouseDown={handleMouseDown}
                     >
-                    {/* Floating Side Navigation Arrows for Desktop */}
-                    {!showAllStacked && totalSlides > 1 && (
-                        <>
-                            <button
-                                type="button"
-                                onClick={handlePrevProject}
-                                onMouseDown={(e) => e.stopPropagation()}
-                                className="pune-slider-floating-arrow pune-slider-floating-arrow--prev"
-                                aria-label="Previous project"
-                                title="Previous project (Left arrow)"
-                            >
-                                <ChevronLeft size={24} strokeWidth={2.4} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleNextProject}
-                                onMouseDown={(e) => e.stopPropagation()}
-                                className="pune-slider-floating-arrow pune-slider-floating-arrow--next"
-                                aria-label="Next project"
-                                title="Next project (Right arrow)"
-                            >
-                                <ChevronRight size={24} strokeWidth={2.4} />
-                            </button>
-                        </>
-                    )}
+                        {/* Floating Side Navigation Arrows for Desktop */}
+                        {!showAllStacked && totalSlides > 1 && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handlePrevProject}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    className="pune-slider-floating-arrow pune-slider-floating-arrow--prev"
+                                    aria-label="Previous project"
+                                    title="Previous project (Left arrow)"
+                                >
+                                    <ChevronLeft size={24} strokeWidth={2.4} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleNextProject}
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    className="pune-slider-floating-arrow pune-slider-floating-arrow--next"
+                                    aria-label="Next project"
+                                    title="Next project (Right arrow)"
+                                >
+                                    <ChevronRight size={24} strokeWidth={2.4} />
+                                </button>
+                            </>
+                        )}
 
-                    <div
-                        className="pune-projects-slider-track"
-                        style={
-                            showAllStacked
-                                ? { display: "flex", flexDirection: "column", gap: 28, transform: "none" }
-                                : { transform: `translateX(-${activeIndex * 100}%)` }
-                        }
-                    >
-                        {activeProjects.map((project, pIdx) => (
-                            <FeaturedPropertyCard
-                                key={project.id}
-                                project={project}
-                                pIdx={pIdx}
-                                totalSlides={totalSlides}
-                                isCurrent={showAllStacked ? true : pIdx === activeIndex}
-                                isPlaying={playingProjectId === project.id}
-                                isMuted={isMuted}
-                                isFullSize={isFullSize}
-                                onPlay={() => setPlayingProjectId(project.id)}
-                                onToggleSound={toggleSound}
-                                onPrevProject={handlePrevProject}
-                                onNextProject={handleNextProject}
-                                onWhatsApp={handleWhatsApp}
-                                detailsHref={resolvePropertyDetailsHref(project, allProperties, propertiesLoaded)}
-                            />
-                        ))}
+                        <div
+                            className="pune-projects-slider-track"
+                            style={
+                                showAllStacked
+                                    ? { display: "flex", flexDirection: "column", gap: 28, transform: "none" }
+                                    : { transform: `translateX(-${activeIndex * 100}%)` }
+                            }
+                        >
+                            {activeProjects.map((project, pIdx) => (
+                                <FeaturedPropertyCard
+                                    key={project.id}
+                                    project={project}
+                                    pIdx={pIdx}
+                                    totalSlides={totalSlides}
+                                    isCurrent={showAllStacked ? true : pIdx === activeIndex}
+                                    isPlaying={playingProjectId === project.id}
+                                    isMuted={isMuted}
+                                    isFullSize={isFullSize}
+                                    onPlay={() => setPlayingProjectId(project.id)}
+                                    onToggleSound={toggleSound}
+                                    onPrevProject={handlePrevProject}
+                                    onNextProject={handleNextProject}
+                                    onWhatsApp={handleWhatsApp}
+                                    detailsHref={resolvePropertyDetailsHref(project, allProperties, propertiesLoaded)}
+                                />
+                            ))}
+                        </div>
                     </div>
-                </div>
                 </div>
 
                 {/* Bottom Pagination Dots (Active Gold Pill + Grey Dots for the 6 projects) */}
