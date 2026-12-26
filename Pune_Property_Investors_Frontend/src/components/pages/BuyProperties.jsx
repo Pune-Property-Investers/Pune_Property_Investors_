@@ -72,6 +72,21 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     useEffect(() => {
         setVisibleCount(10);
     }, [filters, searchQuery]);
+
+    const handleSmartSearchSubmit = useCallback(() => {
+        const q = String(searchQuery || "").trim();
+        if (!q) return;
+        const classified = classifyPropertySearch(q, dbLocalities, sourceProperties);
+        if (classified.type === "location") {
+            setFilters((prev) => ({ ...prev, location: classified.value }));
+            setSearchQuery("");
+        } else if (classified.type === "bhk") {
+            setFilters((prev) => ({ ...prev, bhk: classified.value }));
+            setSearchQuery("");
+        } else {
+            setSearchQuery(q);
+        }
+    }, [searchQuery, dbLocalities, sourceProperties]);
     useEffect(() => {
         setFilters(prev => ({ ...prev, location: initialLocation, bhk: initialBhk, propertyType: initialType }));
         setSearchQuery(initialProject === "true" ? "" : initialProject);
