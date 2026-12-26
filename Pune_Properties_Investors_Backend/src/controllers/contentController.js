@@ -154,6 +154,24 @@ export const updateFestivalCelebration = async (req, res, next) => {
     }
 };
 
+export const getUniversalReelThumbnail = async (req, res, next) => {
+    try {
+        const data = await ContentModel.getUniversalReelThumbnail();
+        return renderSuccess(res, data, "Universal reel thumbnail retrieved successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const updateUniversalReelThumbnail = async (req, res, next) => {
+    try {
+        const data = await ContentModel.updateUniversalReelThumbnail(req.body);
+        return renderSuccess(res, data, "Universal reel thumbnail updated successfully");
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const getPublicContent = async (req, res, next) => {
     try {
         const data = await ContentModel.getPublicContent(req.query.scope);

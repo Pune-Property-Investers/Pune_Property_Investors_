@@ -21,6 +21,8 @@ import { FaWhatsapp } from "react-icons/fa";
 import { extractYouTubeId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
 import { useCmsState } from "../../services/liveContent";
+import { contentService } from "../../services/content.service";
+import { usePublicData } from "../../hooks/usePublicData";
 import Header from "../layouts/Header";
 import "./Shorts.css";
 
@@ -28,6 +30,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export default function Shorts() {
     const { data, loading, error, retry } = useCmsState("shorts");
+    const { data: universalThumbData } = usePublicData(contentService.getUniversalReelThumbnail, "", "universal-reel-thumbnail");
     const activeShorts = data?.shorts ?? [];
 
     const containerRef = useRef(null);
@@ -214,14 +217,29 @@ export default function Shorts() {
                                         allowFullScreen
                                     />
                                 ) : (
-                                    <div
-                                        className="short-poster"
-                                        style={{
-                                            backgroundImage: videoId
-                                                ? `url(https://img.youtube.com/vi/${videoId}/maxresdefault.jpg)`
-                                                : "none",
-                                        }}
-                                    />
+                                    (() => {
+                                        const customThumb = (short.thumbnail || "").trim();
+                                        const univThumb = (universalThumbData?.thumbnail || "").trim();
+                                        const rawThumb = customThumb || univThumb;
+                                        const resolvedThumb = rawThumb
+                                            ? (rawThumb.startsWith("/media/") || rawThumb.startsWith("/uploads/")
+                                                ? `${(process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "")}${rawThumb}`
+                                                : rawThumb)
+                                            : (videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : "");
+                                        const adj = customThumb
+                                            ? (short.imageAdjustment || { zoom: 100, posX: 50, posY: 50 })
+                                            : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
+                                        return (
+                                            <div
+                                                className="short-poster"
+                                                style={{
+                                                    backgroundImage: resolvedThumb ? `url(${resolvedThumb})` : "none",
+                                                    backgroundPosition: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
+                                                    backgroundSize: (adj.zoom && adj.zoom !== 100) ? `${adj.zoom}%` : "cover",
+                                                }}
+                                            />
+                                        );
+                                    })()
                                 )}
 
                                 {/* Top and Bottom Gradient Vignettes for Overlay Contrast */}

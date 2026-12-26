@@ -17,6 +17,8 @@ import {
     updatePageBackgrounds,
     getFestivalCelebration,
     updateFestivalCelebration,
+    getUniversalReelThumbnail,
+    updateUniversalReelThumbnail,
     getPublicContent,
     publishSection,
     retrieveSection,
@@ -59,5 +61,8 @@ router.put("/page-backgrounds", verifyToken, requireAdmin, updatePageBackgrounds
 
 router.get("/festival-celebration", getFestivalCelebration);
 router.put("/festival-celebration", verifyToken, requireAdmin, updateFestivalCelebration);
+
+router.get("/universal-reel-thumbnail", getUniversalReelThumbnail);
+router.put("/universal-reel-thumbnail", verifyToken, requireAdmin, updateUniversalReelThumbnail);
 
 export default router;

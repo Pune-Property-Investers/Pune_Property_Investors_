@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
+import { contentService } from "../../services/content.service";
 import { extractYouTubeId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
 import { normalizeLocationText } from "../../lib/propertyLocation";
@@ -53,6 +54,7 @@ function ReelPreview({ children }) {
 
 export default function PropertyReels({ property = null, previewData = null }) {
     const { data } = usePublicData(propertyShortService.list, "", "property-shorts");
+    const { data: universalThumbData } = usePublicData(contentService.getUniversalReelThumbnail, "", "universal-reel-thumbnail");
     const fetchedReels = Array.isArray(data) ? data : EMPTY_REELS;
     const [selectedReel, setSelectedReel] = useState(null);
 
@@ -332,6 +334,34 @@ export default function PropertyReels({ property = null, previewData = null }) {
                             >
                                 <ReelPreview>
                                     {(() => {
+                                        const customThumb = reel.thumbnailUrl || "";
+                                        const univThumb = universalThumbData?.thumbnail || "";
+                                        const thumbUrl = customThumb || univThumb;
+                                        const adj = customThumb
+                                            ? (universalThumbData?.reelAdjustments?.[reel.id] || { zoom: 100, posX: 50, posY: 50 })
+                                            : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
+
+                                        if (thumbUrl) {
+                                            return (
+                                                <img
+                                                    src={thumbUrl}
+                                                    alt={reel.title || "Property Reel"}
+                                                    loading="lazy"
+                                                    style={{
+                                                        position: "absolute",
+                                                        inset: 0,
+                                                        width: "100%",
+                                                        height: "100%",
+                                                        objectFit: "cover",
+                                                        objectPosition: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
+                                                        transform: `scale(${(adj.zoom ?? 100) / 100})`,
+                                                        transformOrigin: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
+                                                        zIndex: 2,
+                                                    }}
+                                                />
+                                            );
+                                        }
+
                                         const rawVideoUrl = reel.youtubeUrl || reel.videoUrl || "";
                                         const ytId = extractYouTubeId(rawVideoUrl);
                                         if (ytId) {

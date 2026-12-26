@@ -112,6 +112,17 @@ export const contentService = {
         });
     },
 
+    async getUniversalReelThumbnail() {
+        return apiRequest("/content/universal-reel-thumbnail");
+    },
+
+    async saveUniversalReelThumbnail(payload) {
+        return apiRequest("/content/universal-reel-thumbnail", {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
     async getFestivalPopup() {
         return apiRequest("/content/festival-popup");
     },

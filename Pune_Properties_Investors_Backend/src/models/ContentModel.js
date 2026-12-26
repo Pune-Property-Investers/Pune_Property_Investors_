@@ -17,7 +17,8 @@ const KEYS = {
     advertisements: "cms_advertisements",
     insightsSlides: "cms_insights_slides",
     pageBackgrounds: "cms_page_backgrounds",
-    festivalCelebration: "cms_festival_celebration"
+    festivalCelebration: "cms_festival_celebration",
+    universalReelThumbnail: "cms_universal_reel_thumbnail"
 };
 
 const DEFAULT_FESTIVAL_CELEBRATION = {
@@ -274,6 +275,53 @@ export const ContentModel = {
             updated.santa.maxDelaySec = updated.santa.minDelaySec;
         }
         await writeSetting(KEYS.festivalCelebration, updated);
+        return updated;
+    },
+
+    async getUniversalReelThumbnail() {
+        const stored = await readSetting(KEYS.universalReelThumbnail, null);
+        const defAdj = { zoom: 100, posX: 50, posY: 50 };
+        if (!stored || typeof stored !== "object") {
+            return { thumbnail: "", imageAdjustment: defAdj, reelAdjustments: {} };
+        }
+        return {
+            thumbnail: String(stored.thumbnail || ""),
+            imageAdjustment: { ...defAdj, ...(stored.imageAdjustment || {}) },
+            reelAdjustments: stored.reelAdjustments && typeof stored.reelAdjustments === "object"
+                ? stored.reelAdjustments
+                : {},
+        };
+    },
+
+    async updateUniversalReelThumbnail(payload = {}) {
+        const current = await this.getUniversalReelThumbnail();
+        const clampNum = (v, min, max, fallback) => {
+            const n = Number(v);
+            return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+        };
+        const nextAdj = payload.imageAdjustment
+            ? {
+                  zoom: clampNum(payload.imageAdjustment.zoom, 50, 200, current.imageAdjustment.zoom),
+                  posX: clampNum(payload.imageAdjustment.posX, 0, 100, current.imageAdjustment.posX),
+                  posY: clampNum(payload.imageAdjustment.posY, 0, 100, current.imageAdjustment.posY),
+              }
+            : current.imageAdjustment;
+
+        const nextReelAdjustments = { ...(current.reelAdjustments || {}) };
+        if (payload.reelId && payload.reelAdjustment) {
+            nextReelAdjustments[String(payload.reelId)] = {
+                zoom: clampNum(payload.reelAdjustment.zoom, 50, 200, 100),
+                posX: clampNum(payload.reelAdjustment.posX, 0, 100, 50),
+                posY: clampNum(payload.reelAdjustment.posY, 0, 100, 50),
+            };
+        }
+
+        const updated = {
+            thumbnail: payload.thumbnail !== undefined ? String(payload.thumbnail || "").trim() : current.thumbnail,
+            imageAdjustment: nextAdj,
+            reelAdjustments: nextReelAdjustments,
+        };
+        await writeSetting(KEYS.universalReelThumbnail, updated);
         return updated;
     },
 

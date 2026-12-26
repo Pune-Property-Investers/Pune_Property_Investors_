@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Film, ArrowLeft } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowUp, ArrowDown, Eye, EyeOff, Film, ArrowLeft, Save, Image as ImageIcon } from "lucide-react";
 import { propertyShortService } from "../../../services/propertyShort.service";
+import { contentService } from "../../../services/content.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
 import ConfirmModal from "../common/ConfirmModal";
 import VideoUploader from "./VideoUploader";
-import ImageUploader, { resolveAssetUrl } from "./ImageUploader";
+import { resolveAssetUrl } from "./ImageUploader";
+import ThumbnailAdjusterCard from "./ThumbnailAdjusterCard";
 import LivePagePreview from "../preview/LivePagePreview";
 
 const EMPTY_REEL = {
@@ -17,6 +19,7 @@ const EMPTY_REEL = {
     duration: "1:30",
     youtubeUrl: "",
     thumbnail: "",
+    imageAdjustment: { zoom: 100, posX: 50, posY: 50 },
     description: "",
     visible: true,
 };
@@ -40,18 +43,67 @@ export default function PropertyReelsManager() {
     const [editing, setEditing] = useState(null);
     const [saving, setSaving] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [universalThumb, setUniversalThumb] = useState({
+        thumbnail: "",
+        imageAdjustment: { zoom: 100, posX: 50, posY: 50 },
+        reelAdjustments: {},
+    });
+    const [savingUniversal, setSavingUniversal] = useState(false);
 
     async function load() {
         setLoading(true);
         try {
-            const list = await propertyShortService.list({ isVisible: "all" });
-            setReels(Array.isArray(list) ? list.map(normalizeReelRow) : []);
+            const [listRes, univRes] = await Promise.allSettled([
+                propertyShortService.list({ isVisible: "all" }),
+                contentService.getUniversalReelThumbnail(),
+            ]);
+            const list = listRes.status === "fulfilled" ? listRes.value : [];
+            const univ = univRes.status === "fulfilled" ? (univRes.value?.data || univRes.value) : null;
+            if (univ && typeof univ === "object") {
+                setUniversalThumb({
+                    thumbnail: univ.thumbnail || "",
+                    imageAdjustment: { zoom: 100, posX: 50, posY: 50, ...(univ.imageAdjustment || {}) },
+                    reelAdjustments: univ.reelAdjustments || {},
+                });
+            }
+            const adjs = univ?.reelAdjustments || {};
+            setReels(
+                Array.isArray(list)
+                    ? list.map((item) => ({
+                          ...normalizeReelRow(item),
+                          imageAdjustment: adjs[String(item.id)] || { zoom: 100, posX: 50, posY: 50 },
+                      }))
+                    : []
+            );
         } catch (err) {
             showToast(err.message || "Failed to load PPI Reels", "error");
         } finally {
             setLoading(false);
         }
     }
+
+    const handleSaveUniversal = async () => {
+        setSavingUniversal(true);
+        try {
+            const saved = await contentService.saveUniversalReelThumbnail({
+                thumbnail: universalThumb.thumbnail,
+                imageAdjustment: universalThumb.imageAdjustment,
+            });
+            const data = saved?.data || saved;
+            if (data && typeof data === "object") {
+                setUniversalThumb((prev) => ({
+                    ...prev,
+                    thumbnail: data.thumbnail ?? prev.thumbnail,
+                    imageAdjustment: data.imageAdjustment || prev.imageAdjustment,
+                }));
+            }
+            showToast("Universal thumbnail saved for all Shorts & Reels", "success");
+        } catch (err) {
+            showToast(err.message || "Failed to save universal thumbnail", "error");
+        } finally {
+            setSavingUniversal(false);
+        }
+    };
 
     useEffect(() => {
         load();
@@ -117,16 +169,30 @@ export default function PropertyReelsManager() {
                 displayOrder: editing.displayOrder ?? reels.length + 1,
             };
 
+            let savedId = editing.id;
             if (editing.id) {
                 const updated = await propertyShortService.update(editing.id, payload);
-                const normalized = normalizeReelRow(updated);
+                const normalized = {
+                    ...normalizeReelRow(updated),
+                    imageAdjustment: editing.imageAdjustment || { zoom: 100, posX: 50, posY: 50 },
+                };
                 setReels((prev) => prev.map((r) => (String(r.id) === String(editing.id) ? normalized : r)));
                 showToast("PPI Reel updated", "success");
             } else {
                 const created = await propertyShortService.create(payload);
-                const normalized = normalizeReelRow(created);
+                savedId = created?.id;
+                const normalized = {
+                    ...normalizeReelRow(created),
+                    imageAdjustment: editing.imageAdjustment || { zoom: 100, posX: 50, posY: 50 },
+                };
                 setReels((prev) => [normalized, ...prev]);
                 showToast("PPI Reel added", "success");
+            }
+            if (savedId && editing.imageAdjustment) {
+                await contentService.saveUniversalReelThumbnail({
+                    reelId: savedId,
+                    reelAdjustment: editing.imageAdjustment,
+                }).catch(() => {});
             }
             setEditing(null);
         } catch (err) {
@@ -212,10 +278,15 @@ export default function PropertyReelsManager() {
                                 onChange={(val) => setEditing((p) => ({ ...p, youtubeUrl: val, videoUrl: val }))}
                             />
 
-                            <ImageUploader
-                                label="Optional Fallback Thumbnail"
+                            <ThumbnailAdjusterCard
+                                label="Reel Thumbnail (Leave blank to use Universal Thumbnail)"
                                 value={editing.thumbnail || ""}
-                                onChange={(val) => setEditing((p) => ({ ...p, thumbnail: val }))}
+                                adjustment={editing.imageAdjustment}
+                                onChangeUrl={(val) => setEditing((p) => ({ ...p, thumbnail: val }))}
+                                onChangeAdjustment={(adj) => setEditing((p) => ({ ...p, imageAdjustment: adj }))}
+                                fallbackThumbnail={universalThumb.thumbnail}
+                                fallbackAdjustment={universalThumb.imageAdjustment}
+                                previewTitle="9:16 Thumbnail Preview"
                             />
 
                             <div className="admin-field">
@@ -362,6 +433,38 @@ export default function PropertyReelsManager() {
                         <Plus size={16} /> Add PPI Reel
                     </button>
                 </div>
+            </div>
+
+            <div className="admin-card" style={{ marginBottom: 18 }}>
+                <div
+                    className="admin-card__header"
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}
+                >
+                    <div>
+                        <h3 className="admin-card__title" style={{ display: "flex", alignItems: "center", gap: 8, margin: 0 }}>
+                            <ImageIcon size={17} /> Universal Thumbnail (For All Shorts &amp; Reels)
+                        </h3>
+                        <p style={{ fontSize: 12, color: "var(--admin-muted)", margin: "4px 0 0" }}>
+                            Used automatically on any Reel or Short that does not have its own custom thumbnail.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        className="admin-btn admin-btn--primary admin-btn--sm"
+                        onClick={handleSaveUniversal}
+                        disabled={savingUniversal}
+                    >
+                        <Save size={14} /> {savingUniversal ? "Saving..." : "Save Universal Thumbnail"}
+                    </button>
+                </div>
+                <ThumbnailAdjusterCard
+                    label="Universal Thumbnail Image"
+                    value={universalThumb.thumbnail}
+                    adjustment={universalThumb.imageAdjustment}
+                    onChangeUrl={(val) => setUniversalThumb((p) => ({ ...p, thumbnail: val }))}
+                    onChangeAdjustment={(adj) => setUniversalThumb((p) => ({ ...p, imageAdjustment: adj }))}
+                    previewTitle="Universal 9:16 Preview"
+                />
             </div>
 
             <DataTable
