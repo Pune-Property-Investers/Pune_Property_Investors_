@@ -279,6 +279,13 @@ export default function Career() {
     // Application Modal & JD Read Mode Modal
     const [activeJobForModal, setActiveJobForModal] = useState(null);
     const [activeJdJob, setActiveJdJob] = useState(null);
+    const [whatsappModalOpen, setWhatsappModalOpen] = useState(false);
+    const [waName, setWaName] = useState("");
+    const [waPhone, setWaPhone] = useState("");
+    const [waLocation, setWaLocation] = useState("");
+    const [waExp, setWaExp] = useState("");
+    const [waGender, setWaGender] = useState("");
+    const [waRole, setWaRole] = useState("");
     const [applicantName, setApplicantName] = useState("");
     const [applicantPhone, setApplicantPhone] = useState("");
     const [applicantEmail, setApplicantEmail] = useState("");
@@ -388,19 +395,32 @@ export default function Career() {
         }
     };
 
-    // Direct WhatsApp apply link
-    const getWhatsAppApplyUrl = (job) => {
-        const text = [
-            `*Job Application - Pune Property Investors*`,
-            `Role: ${job.title}`,
-            `Department: ${job.department}`,
-            `Location: ${job.location}`,
-            `Criteria: ${job.genderCriteria || "Open"}`,
-            ``,
-            `Hello HR Team, I am interested in applying for this position. Please let me know the interview schedule.`,
-        ].join("\n");
+    const openWhatsAppModal = (job = null) => {
+        setWaName("");
+        setWaPhone("");
+        setWaLocation(job?.location || "");
+        setWaExp("");
+        setWaGender("");
+        setWaRole(job?.title || "");
+        setWhatsappModalOpen(true);
+    };
 
-        return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+    const handleWhatsAppFormSubmit = (e) => {
+        e.preventDefault();
+        if (!waName.trim() || !waPhone.trim()) return;
+        const message = [
+            `Name: ${waName.trim()}`,
+            `Phone No.: ${waPhone.trim()}`,
+            `Location: ${waLocation.trim() || "Not specified"}`,
+            `experience: ${waExp.trim() || "Not specified"}`,
+            `Gender: ${waGender.trim() || "Not specified"}`,
+            `Role: ${waRole.trim() || "General Application"}`,
+        ].join("\n");
+        const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+        if (typeof window !== "undefined") {
+            window.open(url, "_blank", "noopener,noreferrer");
+        }
+        setWhatsappModalOpen(false);
     };
 
     const handleExplore = () => {
@@ -785,17 +805,16 @@ export default function Career() {
                                                 </button>
 
                                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                                    <a
-                                                        href={getWhatsAppApplyUrl(job)}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openWhatsAppModal(job)}
                                                         className="career-action-btn--whatsapp-icon"
                                                         style={{ width: 38, height: 38, minWidth: 38 }}
                                                         title="WhatsApp HR"
                                                         aria-label="WhatsApp HR"
                                                     >
                                                         <FaWhatsapp size={19} />
-                                                    </a>
+                                                    </button>
                                                     <button
                                                         type="button"
                                                         onClick={() => openApplyModal(job)}
@@ -860,17 +879,14 @@ export default function Career() {
                                     <Mail size={16} />
                                     <span>{CAREERS_EMAIL}</span>
                                 </a>
-                                <a
-                                    href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                                        "Hello HR Team, I am sending my CV for general career opportunities at PPI."
-                                    )}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                <button
+                                    type="button"
+                                    onClick={() => openWhatsAppModal(null)}
                                     className="helpline-btn helpline-btn--whatsapp"
                                 >
                                     <FaWhatsapp size={16} />
                                     <span>WhatsApp Direct Connect</span>
-                                </a>
+                                </button>
                             </div>
                         </div>
                     </section>
@@ -999,16 +1015,19 @@ export default function Career() {
                         </div>
 
                         <div className="career-jd-modal__actions">
-                            <a
-                                href={getWhatsAppApplyUrl(activeJdJob)}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const job = activeJdJob;
+                                    setActiveJdJob(null);
+                                    openWhatsAppModal(job);
+                                }}
                                 className="career-action-btn--whatsapp-icon"
                                 title="WhatsApp HR"
                                 aria-label="WhatsApp HR"
                             >
                                 <FaWhatsapp size={20} />
-                            </a>
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => {
@@ -1206,6 +1225,127 @@ export default function Career() {
                                 </button>
                             </form>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* WhatsApp Quick Apply Form Modal */}
+            {whatsappModalOpen && (
+                <div
+                    className="career-modal-backdrop"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) setWhatsappModalOpen(false);
+                    }}
+                >
+                    <div className="career-modal" role="dialog" aria-modal="true" aria-label="Apply via WhatsApp">
+                        <button
+                            type="button"
+                            onClick={() => setWhatsappModalOpen(false)}
+                            className="career-modal-close"
+                            aria-label="Close modal"
+                        >
+                            <X size={20} />
+                        </button>
+
+                        <div className="career-modal-header">
+                            <span className="career-modal-tag">WHATSAPP HR CONNECT</span>
+                            <h3>Send Details on WhatsApp</h3>
+                            <p>Fill in your details below to message our HR team directly on WhatsApp.</p>
+                        </div>
+
+                        <form onSubmit={handleWhatsAppFormSubmit} className="career-modal-form">
+                            <div className="modal-form-group">
+                                <label htmlFor="wa-name">Name *</label>
+                                <input
+                                    id="wa-name"
+                                    type="text"
+                                    required
+                                    placeholder="e.g. Rahul Sharma"
+                                    value={waName}
+                                    onChange={(e) => setWaName(e.target.value)}
+                                    className="modal-input"
+                                />
+                            </div>
+
+                            <div className="modal-form-row">
+                                <div className="modal-form-group">
+                                    <label htmlFor="wa-phone">Phone No. *</label>
+                                    <input
+                                        id="wa-phone"
+                                        type="tel"
+                                        required
+                                        placeholder="10-digit mobile number"
+                                        value={waPhone}
+                                        onChange={(e) => setWaPhone(e.target.value)}
+                                        className="modal-input"
+                                    />
+                                </div>
+                                <div className="modal-form-group">
+                                    <label htmlFor="wa-location">Location *</label>
+                                    <input
+                                        id="wa-location"
+                                        type="text"
+                                        required
+                                        placeholder="e.g. Kharadi, Wakad, Pune"
+                                        value={waLocation}
+                                        onChange={(e) => setWaLocation(e.target.value)}
+                                        className="modal-input"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="modal-form-row">
+                                <div className="modal-form-group">
+                                    <label htmlFor="wa-exp">Experience *</label>
+                                    <input
+                                        id="wa-exp"
+                                        type="text"
+                                        required
+                                        placeholder="e.g. Fresher / 2 Years"
+                                        value={waExp}
+                                        onChange={(e) => setWaExp(e.target.value)}
+                                        className="modal-input"
+                                    />
+                                </div>
+                                <div className="modal-form-group">
+                                    <label htmlFor="wa-gender">Gender *</label>
+                                    <select
+                                        id="wa-gender"
+                                        required
+                                        value={waGender}
+                                        onChange={(e) => setWaGender(e.target.value)}
+                                        className="modal-input"
+                                    >
+                                        <option value="">Select Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="modal-form-group">
+                                <label htmlFor="wa-role">Role *</label>
+                                <input
+                                    id="wa-role"
+                                    type="text"
+                                    required
+                                    placeholder="e.g. Relationship Manager"
+                                    value={waRole}
+                                    onChange={(e) => setWaRole(e.target.value)}
+                                    className="modal-input"
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="modal-submit-btn"
+                                style={{ background: "#16a34a" }}
+                            >
+                                <FaWhatsapp size={17} />
+                                <span>Send on WhatsApp</span>
+                            </button>
+                        </form>
                     </div>
                 </div>
             )}
