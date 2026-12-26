@@ -57,11 +57,12 @@ function BuyPropertiesContent({
 
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
+    const rawDeveloper = searchParams?.get("developer") || "";
     const rawLocation = searchParams?.get("location");
     const initialLocation = rawLocation || defaultLocation || "all";
     const initialBhk = searchParams?.get("bhk") || defaultBhk || "all";
     const initialType = searchParams?.get("type") || defaultPropertyType || "all";
-    const initialProject = searchParams?.get("project") || rawSearch || "";
+    const initialProject = searchParams?.get("project") || rawDeveloper || rawSearch || "";
 
     const [filters, setFilters] = useState({
         ...DEFAULT_FILTERS,
@@ -174,14 +175,15 @@ function BuyPropertiesContent({
     useEffect(() => {
         const loc = searchParams?.get("location");
         const proj = searchParams?.get("project");
+        const dev = searchParams?.get("developer");
         const bhkParam = searchParams?.get("bhk");
         const typeParam = searchParams?.get("type");
 
         if (loc) {
             setFilters((prev) => ({ ...prev, location: loc }));
         }
-        if (proj) {
-            setSearchQuery(proj);
+        if (proj || dev) {
+            setSearchQuery(proj || dev);
         }
         if (bhkParam) {
             setFilters((prev) => ({ ...prev, bhk: bhkParam }));
@@ -302,17 +304,19 @@ function BuyPropertiesContent({
         const query = normalizeLocationText(trimmedQuery);
 
         if (query) {
+            const devParam = String(searchParams?.get("developer") || "").trim();
+            const isExplicitDeveloperParam = Boolean(devParam && normalizeLocationText(devParam) === query);
             const classified = classifyPropertySearch(trimmedQuery, dbLocalities, sourceProperties);
 
-            if (classified.type === "location") {
+            if (!isExplicitDeveloperParam && classified.type === "location") {
                 properties = properties.filter((property) =>
                     matchesLocationFilter(property, classified.value)
                 );
-            } else if (classified.type === "bhk") {
+            } else if (!isExplicitDeveloperParam && classified.type === "bhk") {
                 properties = properties.filter((property) =>
                     matchesBhkFilter(property, classified.value)
                 );
-            } else if (classified.type === "developer") {
+            } else if (isExplicitDeveloperParam || classified.type === "developer") {
                 const devTokens = query.split(/\s+/).filter(Boolean);
                 properties = properties.filter((property) => {
                     const devText = normalizeLocationText(

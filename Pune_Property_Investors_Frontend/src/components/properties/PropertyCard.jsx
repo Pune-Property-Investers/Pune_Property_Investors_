@@ -62,12 +62,14 @@ function PropertyCard({ property, disableLink = false }) {
     const activeRawImg = slides[slideIdx % slides.length];
     const imgSrc = failedUrls[activeRawImg] ? null : activeRawImg;
 
-    const propertyUrl = property.slug
-        ? `/properties/${property.slug}`
-        : (property.id ? `/property/${property.id}` : "/buy");
+    const developerName = property.developer ?? property.brandName ?? "";
+    const propertyUrl = developerName
+        ? `/buy?developer=${encodeURIComponent(developerName)}`
+        : (property.slug
+            ? `/properties/${property.slug}`
+            : (property.id ? `/property/${property.id}` : "/buy"));
     const badgeText = property.badge;
     const configText = configurationText(property);
-    const developerName = property.developer ?? property.brandName ?? "";
     const priceAmount = priceText(property);
     const logoSrc = normalizeSlideUrl(property.developerLogo ?? property.logo ?? property.logoUrl);
 
