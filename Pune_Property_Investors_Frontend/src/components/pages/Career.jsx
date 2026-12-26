@@ -765,7 +765,16 @@ export default function Career() {
                                                 {job.description}
                                             </p>
 
-                                            <div className="career-job-readmore-row">
+                                            <div
+                                                className="career-job-readmore-row"
+                                                style={{
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "space-between",
+                                                    gap: 10,
+                                                    flexWrap: "wrap",
+                                                }}
+                                            >
                                                 <button
                                                     type="button"
                                                     onClick={() => setActiveJdJob(job)}
@@ -774,6 +783,34 @@ export default function Career() {
                                                     <span>Read more</span>
                                                     <ChevronRight size={16} />
                                                 </button>
+
+                                                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                                    <a
+                                                        href={getWhatsAppApplyUrl(job)}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="career-action-btn--whatsapp-icon"
+                                                        style={{ width: 38, height: 38, minWidth: 38 }}
+                                                        title="WhatsApp HR"
+                                                        aria-label="WhatsApp HR"
+                                                    >
+                                                        <FaWhatsapp size={19} />
+                                                    </a>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openApplyModal(job)}
+                                                        className="career-action-btn career-action-btn--apply"
+                                                        style={{
+                                                            flex: "0 0 auto",
+                                                            height: 38,
+                                                            padding: "0 14px",
+                                                            fontSize: "0.84rem",
+                                                        }}
+                                                    >
+                                                        <span>Apply Now</span>
+                                                        <ArrowRight size={14} />
+                                                    </button>
+                                                </div>
                                             </div>
                                         </div>
                                     </article>
