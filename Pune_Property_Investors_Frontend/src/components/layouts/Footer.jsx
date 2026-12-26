@@ -84,7 +84,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 function Footer() {
     const currentYear = new Date().getFullYear();
-    const [footerBgColor, setFooterBgColor] = useState("#1b4263");
+    const [footerBgColor, setFooterBgColor] = useState("#1f242d");
 
     useEffect(() => {
         let isMounted = true;

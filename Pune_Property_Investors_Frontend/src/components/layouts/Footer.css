@@ -3,7 +3,7 @@
    ========================================================================== */
 
 .site-footer {
-    --footer-bg: #1b4263;
+    --footer-bg: #1f242d;
     position: relative;
     width: 100%;
     overflow: hidden;
@@ -307,11 +307,11 @@
 }
 
 .footer-address-card:hover .footer-address-card__icon-box {
-    background: #0E948A;
-    border-color: #0E948A;
-    color: #ffffff;
+    background: rgba(212, 175, 55, 0.22);
+    border-color: rgba(212, 175, 55, 0.7);
+    color: #f1d49e;
     transform: scale(1.08);
-    box-shadow: 0 3px 10px rgba(14, 148, 138, 0.4);
+    box-shadow: 0 3px 10px rgba(212, 175, 55, 0.25);
 }
 
 .footer-address-card__icon {
