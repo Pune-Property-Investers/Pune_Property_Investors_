@@ -38,7 +38,12 @@ const DEFAULT_FILTERS = {
     sortBy: "recommended",
 };
 
-function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
+function BuyPropertiesContent({
+    defaultPropertyType = "",
+    defaultLocation = "",
+    defaultBhk = "",
+    pageTitle = "",
+}) {
     const { data, loading, error, retry } = usePublicData(propertyService.list, "", "properties");
     const { data: rawLocalities } = usePublicData(locationService.list, "", "locations");
     const sourceProperties = data ?? [];
@@ -53,8 +58,8 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     const searchParams = useSearchParams();
     const rawSearch = searchParams?.get("search") || searchParams?.get("q") || "";
     const rawLocation = searchParams?.get("location");
-    const initialLocation = rawLocation || "all";
-    const initialBhk = searchParams?.get("bhk") || "all";
+    const initialLocation = rawLocation || defaultLocation || "all";
+    const initialBhk = searchParams?.get("bhk") || defaultBhk || "all";
     const initialType = searchParams?.get("type") || defaultPropertyType || "all";
     const initialProject = searchParams?.get("project") || rawSearch || "";
 
@@ -564,6 +569,18 @@ function BuyPropertiesContent({ defaultPropertyType = "", pageTitle = "" }) {
     );
 }
 
-export default function BuyProperties({ defaultPropertyType = "", pageTitle = "" }) {
-    return <BuyPropertiesContent defaultPropertyType={defaultPropertyType} pageTitle={pageTitle} />;
+export default function BuyProperties({
+    defaultPropertyType = "",
+    defaultLocation = "",
+    defaultBhk = "",
+    pageTitle = "",
+}) {
+    return (
+        <BuyPropertiesContent
+            defaultPropertyType={defaultPropertyType}
+            defaultLocation={defaultLocation}
+            defaultBhk={defaultBhk}
+            pageTitle={pageTitle}
+        />
+    );
 }
