@@ -398,7 +398,7 @@ export default function Career() {
     const openWhatsAppModal = (job = null) => {
         setWaName("");
         setWaPhone("");
-        setWaLocation(job?.location || "");
+        setWaLocation("");
         setWaExp("");
         setWaGender("");
         setWaRole(job?.title || "");
@@ -1282,15 +1282,19 @@ export default function Career() {
                                 </div>
                                 <div className="modal-form-group">
                                     <label htmlFor="wa-location">Location *</label>
-                                    <input
+                                    <select
                                         id="wa-location"
-                                        type="text"
                                         required
-                                        placeholder="e.g. Kharadi, Wakad, Pune"
                                         value={waLocation}
                                         onChange={(e) => setWaLocation(e.target.value)}
                                         className="modal-input"
-                                    />
+                                    >
+                                        <option value="">Select Location</option>
+                                        <option value="Kharadi">Kharadi</option>
+                                        <option value="Wakad">Wakad</option>
+                                        <option value="Dighi">Dighi</option>
+                                        <option value="Katraj">Katraj</option>
+                                    </select>
                                 </div>
                             </div>
 
