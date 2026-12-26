@@ -20,7 +20,7 @@ const EMPTY_PROJECT = {
     configurations: "",
     price: "",
     launchTimeline: "",
-    whatsappNumber: "917019707070",
+    whatsappNumber: "917398174444",
     displayOrder: 0,
     isActive: true,
     isFeatured: false,
@@ -235,7 +235,7 @@ export default function PreLaunchedProjectsManager() {
                                 <label className="admin-label">WhatsApp Number</label>
                                 <input
                                     className="admin-input"
-                                    value={editing.whatsappNumber || "917019707070"}
+                                    value={editing.whatsappNumber || "917398174444"}
                                     onChange={(e) => setEditing((s) => ({ ...s, whatsappNumber: e.target.value }))}
                                 />
                             </div>

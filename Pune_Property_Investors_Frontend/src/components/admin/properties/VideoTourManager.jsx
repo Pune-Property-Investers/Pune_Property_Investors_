@@ -49,7 +49,7 @@ const EMPTY_TOUR = {
     price: "",
     priceSub: "",
     badge: "",
-    whatsappNumber: "917019707070",
+    whatsappNumber: "917398174444",
     thumbnail: "",
     displayOrder: 0,
     siteImages: [{ url: "", label: "Site Elevation & Towers" }],
@@ -589,7 +589,7 @@ export default function VideoTourManager() {
                                     className="admin-input"
                                     value={form.whatsappNumber || ""}
                                     onChange={(e) => setForm((p) => ({ ...p, whatsappNumber: e.target.value }))}
-                                    placeholder="e.g. 917019707070"
+                                    placeholder="e.g. 917398174444"
                                 />
                             </div>
                         </div>
@@ -701,7 +701,7 @@ export default function VideoTourManager() {
                         <VideoTourLivePreview project={form} totalCount={tours.length || 1} />
                         <p style={{ fontSize: "0.75rem", color: "#64748b", textAlign: "center", marginTop: 8 }}>
                             WhatsApp button opens:{" "}
-                            <code>wa.me/{String(form.whatsappNumber || "917019707070").replace(/[^0-9]/g, "") || "917019707070"}</code>
+                            <code>wa.me/{String(form.whatsappNumber || "917398174444").replace(/[^0-9]/g, "") || "917398174444"}</code>
                         </p>
                     </div>
                 </div>

@@ -19,7 +19,7 @@ import { extractYouTubeVideoId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
 import "./AdvertisementSidebar.css";
 
-const WHATSAPP_NUMBER = "917019707070";
+const WHATSAPP_NUMBER = "917398174444";
 
 function getYouTubeVideoId(ad) {
     return extractYouTubeVideoId(ad?.videoUrl) || extractYouTubeVideoId(ad?.videoId) || "";

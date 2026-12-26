@@ -58,7 +58,7 @@ function normalizeDetailAssetUrl(rawUrl) {
     return trimmed;
 }
 
-const WHATSAPP_NUMBER = "917019707070";
+const WHATSAPP_NUMBER = "917398174444";
 const ADVISOR_PHONE = "+917398174444";
 
 import { propertyService } from "../../services/property.service";

@@ -14,7 +14,7 @@ import Header from "../layouts/Header";
 import { leadService } from "../../services/lead.service";
 import "./Contact.css";
 
-const WHATSAPP_NUMBER = "917019707070";
+const WHATSAPP_NUMBER = "917398174444";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VILLA_BG_IMAGE = `${BASE_PATH}/images/luxury-villa-bg.jpg`;
 const SANTA_PEEKING_IMAGE = `${BASE_PATH}/images/santa-peeking.png`;
