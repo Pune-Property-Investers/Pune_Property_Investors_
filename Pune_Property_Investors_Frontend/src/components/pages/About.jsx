@@ -45,7 +45,7 @@ const getAssetPath = (path) => {
     return `${basePath}${clean}`;
 };
 
-const WHATSAPP_NUMBER = "917019707070";
+const WHATSAPP_NUMBER = "917398174444";
 
 import { usePublicData } from "../../hooks/usePublicData";
 import { trustStatService } from "../../services/trustStat.service";

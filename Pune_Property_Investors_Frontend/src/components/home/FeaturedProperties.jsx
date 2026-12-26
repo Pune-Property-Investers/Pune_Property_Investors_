@@ -43,7 +43,7 @@ function normalizeFeaturedMediaUrl(rawUrl) {
     }
     return trimmed;
 }
-const WHATSAPP_NUMBER = "917019707070";
+const WHATSAPP_NUMBER = "917398174444";
 const youtubeChannelUrl = "https://www.youtube.com/@PunePropertyInvestor";
 
 

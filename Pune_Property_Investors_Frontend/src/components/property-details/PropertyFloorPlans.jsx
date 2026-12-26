@@ -244,7 +244,7 @@ export default function PropertyFloorPlans({ property, onEnquire, selectedBhk = 
                     : `Please share the detailed floor plan PDF and latest cost sheet.`
             ].filter(Boolean);
 
-            const whatsappUrl = `https://wa.me/917019707070?text=${encodeURIComponent(lines.join("\n"))}`;
+            const whatsappUrl = `https://wa.me/917398174444?text=${encodeURIComponent(lines.join("\n"))}`;
             window.open(whatsappUrl, "_blank", "noopener,noreferrer");
 
             setWaSuccess(true);

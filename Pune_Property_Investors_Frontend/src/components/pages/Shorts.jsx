@@ -92,7 +92,7 @@ export default function Shorts() {
     };
 
     const handleWhatsApp = (short) => {
-        const phone = "917019707070";
+        const phone = "917398174444";
         const message = encodeURIComponent(
             `Hi Pune Property Investors, I'm watching "${short.title}" (${short.location}, ${short.price}). Please send me the brochure, price sheet, and floor plans.`
         );
@@ -154,7 +154,7 @@ export default function Shorts() {
             `*Request:* Send official brochure & schedule site visit.`,
         ].join("\n");
 
-        const whatsappUrl = `https://wa.me/917019707070?text=${encodeURIComponent(msg)}`;
+        const whatsappUrl = `https://wa.me/917398174444?text=${encodeURIComponent(msg)}`;
         window.open(whatsappUrl, "_blank", "noopener,noreferrer");
         setSubmitted(true);
         setTimeout(() => setEnquiryModalOpen(false), 2000);

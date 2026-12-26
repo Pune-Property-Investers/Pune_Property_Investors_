@@ -145,7 +145,7 @@ export default function FeaturedProperties({ previewData }) {
             // Continue to WhatsApp handoff even if lead logging fails
         }
         const msg = `Hi PPI Infra, I am interested in ${inquiryModalProject.name} (${inquiryModalProject.location}) starting at ${inquiryModalProject.price}. My name is ${formData.name}, phone: ${formData.phone}.`;
-        const waUrl = `https://wa.me/917019707070?text=${encodeURIComponent(msg)}`;
+        const waUrl = `https://wa.me/917398174444?text=${encodeURIComponent(msg)}`;
         setTimeout(() => {
             window.open(waUrl, "_blank", "noopener,noreferrer");
             handleCloseModal();
@@ -154,7 +154,7 @@ export default function FeaturedProperties({ previewData }) {
 
     const handleWhatsAppHero = () => {
         const msg = `Hi PPI Infra, I am interested in ${activeProject.name} (${activeProject.location}) starting at ${activeProject.price}. Please share pricing details and brochure.`;
-        const waUrl = `https://wa.me/917019707070?text=${encodeURIComponent(msg)}`;
+        const waUrl = `https://wa.me/917398174444?text=${encodeURIComponent(msg)}`;
         window.open(waUrl, "_blank", "noopener,noreferrer");
     };
 

@@ -56,7 +56,7 @@ export default function UpcomingProjects({ previewData }) {
     const headingText = previewData?.heading || currentProject.heading || "Upcoming Project Showcase";
     const subtitleText = previewData?.subtitle || currentProject.subtitle || "";
 
-    const whatsappNumber = currentProject.whatsappNumber || "917019707070";
+    const whatsappNumber = currentProject.whatsappNumber || "917398174444";
 
     const handleRegisterSubmit = async (e) => {
         e.preventDefault();
