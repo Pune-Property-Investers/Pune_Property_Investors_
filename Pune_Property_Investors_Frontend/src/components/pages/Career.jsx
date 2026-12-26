@@ -60,7 +60,7 @@ const getAssetPath = (path) => {
     return `${basePath}${clean}`;
 };
 
-const WHATSAPP_NUMBER = "917019707070";
+const WHATSAPP_NUMBER = "918530874111";
 const CAREERS_EMAIL = "hr@punepropertyinvestors.com";
 
 function AnimatedStatNumber({ target, prefix = "", suffix = "", started }) {
