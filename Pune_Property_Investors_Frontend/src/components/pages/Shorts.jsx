@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { leadService } from "../../services/lead.service";
@@ -36,7 +36,14 @@ export default function Shorts() {
     const containerRef = useRef(null);
 
     const [activeIndex, setActiveIndex] = useState(0);
+    const [showActiveThumb, setShowActiveThumb] = useState(true);
     const [isMuted, setIsMuted] = useState(true);
+
+    useEffect(() => {
+        setShowActiveThumb(true);
+        const timer = setTimeout(() => setShowActiveThumb(false), 1000);
+        return () => clearTimeout(timer);
+    }, [activeIndex]);
     useAudioFocus("shorts-page", isMuted, () => setIsMuted(true));
     const [likedShorts, setLikedShorts] = useState({});
     const [dislikedShorts, setDislikedShorts] = useState({});
@@ -206,7 +213,7 @@ export default function Shorts() {
                         >
                             {/* FULL-SIZE VIDEO CONTAINER (Plays edge-to-edge without letterboxing) */}
                             <div className="short-video-stage">
-                                {isActive && videoId ? (
+                                {isActive && videoId && (
                                     <iframe
                                         className="short-iframe"
                                         src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=${
@@ -216,31 +223,37 @@ export default function Shorts() {
                                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                         allowFullScreen
                                     />
-                                ) : (
-                                    (() => {
-                                        const customThumb = (short.thumbnail || "").trim();
-                                        const univThumb = (universalThumbData?.thumbnail || "").trim();
-                                        const rawThumb = customThumb || univThumb;
-                                        const resolvedThumb = rawThumb
-                                            ? (rawThumb.startsWith("/media/") || rawThumb.startsWith("/uploads/")
-                                                ? `${(process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "")}${rawThumb}`
-                                                : rawThumb)
-                                            : (videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : "");
-                                        const adj = customThumb
-                                            ? (short.imageAdjustment || { zoom: 100, posX: 50, posY: 50 })
-                                            : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
-                                        return (
-                                            <div
-                                                className="short-poster"
-                                                style={{
-                                                    backgroundImage: resolvedThumb ? `url(${resolvedThumb})` : "none",
-                                                    backgroundPosition: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
-                                                    backgroundSize: (adj.zoom && adj.zoom !== 100) ? `${adj.zoom}%` : "cover",
-                                                }}
-                                            />
-                                        );
-                                    })()
                                 )}
+                                {(() => {
+                                    const customThumb = (short.thumbnail || "").trim();
+                                    const univThumb = (universalThumbData?.thumbnail || "").trim();
+                                    const rawThumb = customThumb || univThumb;
+                                    const resolvedThumb = rawThumb
+                                        ? (rawThumb.startsWith("/media/") || rawThumb.startsWith("/uploads/")
+                                            ? `${(process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "")}${rawThumb}`
+                                            : rawThumb)
+                                        : (videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : "");
+                                    const adj = customThumb
+                                        ? (short.imageAdjustment || { zoom: 100, posX: 50, posY: 50 })
+                                        : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
+                                    const isVisible = !isActive || !videoId || showActiveThumb;
+                                    return (
+                                        <div
+                                            className="short-poster"
+                                            style={{
+                                                position: "absolute",
+                                                inset: 0,
+                                                zIndex: 2,
+                                                backgroundImage: resolvedThumb ? `url(${resolvedThumb})` : "none",
+                                                backgroundPosition: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
+                                                backgroundSize: (adj.zoom && adj.zoom !== 100) ? `${adj.zoom}%` : "cover",
+                                                opacity: isVisible ? 1 : 0,
+                                                transition: "opacity 0.35s ease",
+                                                pointerEvents: "none",
+                                            }}
+                                        />
+                                    );
+                                })()}
 
                                 {/* Top and Bottom Gradient Vignettes for Overlay Contrast */}
                                 <div className="short-top-vignette" />

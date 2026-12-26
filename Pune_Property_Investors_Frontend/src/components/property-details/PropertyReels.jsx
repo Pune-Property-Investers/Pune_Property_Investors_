@@ -33,9 +33,10 @@ function normalizeReelVideoUrl(rawUrl) {
 
 const EMPTY_REELS = [];
 
-function ReelPreview({ children }) {
+function ReelPreview({ children, thumbnail }) {
     const container = useRef(null);
     const [playing, setPlaying] = useState(false);
+    const [showThumb, setShowThumb] = useState(true);
     useEffect(() => {
         if (!window.IntersectionObserver) {
             setPlaying(true);
@@ -47,8 +48,38 @@ function ReelPreview({ children }) {
         observer.observe(container.current);
         return () => observer.disconnect();
     }, []);
+    useEffect(() => {
+        if (!playing || !thumbnail?.url) {
+            setShowThumb(true);
+            return;
+        }
+        setShowThumb(true);
+        const timer = setTimeout(() => setShowThumb(false), 1200);
+        return () => clearTimeout(timer);
+    }, [playing, thumbnail?.url]);
     return <div className="property-reel-item__inner" ref={container}>
         {playing && children}
+        {thumbnail?.url && (
+            <img
+                src={thumbnail.url}
+                alt={thumbnail.alt || "Property Reel"}
+                loading="lazy"
+                style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    objectPosition: `${thumbnail.posX ?? 50}% ${thumbnail.posY ?? 50}%`,
+                    transform: `scale(${(thumbnail.zoom ?? 100) / 100})`,
+                    transformOrigin: `${thumbnail.posX ?? 50}% ${thumbnail.posY ?? 50}%`,
+                    zIndex: 2,
+                    opacity: showThumb ? 1 : 0,
+                    transition: "opacity 0.35s ease",
+                    pointerEvents: "none",
+                }}
+            />
+        )}
     </div>;
 }
 
@@ -332,36 +363,28 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 }}
                                 aria-label={`Watch reel: ${reel.title}`}
                             >
-                                <ReelPreview>
-                                    {(() => {
-                                        const customThumb = reel.thumbnailUrl || "";
-                                        const univThumb = universalThumbData?.thumbnail || "";
-                                        const thumbUrl = customThumb || univThumb;
+                                <ReelPreview
+                                    thumbnail={(() => {
+                                        const customThumb = (reel.thumbnailUrl || "").trim();
+                                        const univThumb = (universalThumbData?.thumbnail || "").trim();
+                                        const rawThumb = customThumb || univThumb;
+                                        if (!rawThumb) return null;
+                                        const url = (rawThumb.startsWith("/media/") || rawThumb.startsWith("/uploads/")) && API_ORIGIN
+                                            ? `${API_ORIGIN}${rawThumb}`
+                                            : rawThumb;
                                         const adj = customThumb
                                             ? (universalThumbData?.reelAdjustments?.[reel.id] || { zoom: 100, posX: 50, posY: 50 })
                                             : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
-
-                                        if (thumbUrl) {
-                                            return (
-                                                <img
-                                                    src={thumbUrl}
-                                                    alt={reel.title || "Property Reel"}
-                                                    loading="lazy"
-                                                    style={{
-                                                        position: "absolute",
-                                                        inset: 0,
-                                                        width: "100%",
-                                                        height: "100%",
-                                                        objectFit: "cover",
-                                                        objectPosition: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
-                                                        transform: `scale(${(adj.zoom ?? 100) / 100})`,
-                                                        transformOrigin: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
-                                                        zIndex: 2,
-                                                    }}
-                                                />
-                                            );
-                                        }
-
+                                        return {
+                                            url,
+                                            alt: reel.title || "Property Reel",
+                                            zoom: adj.zoom ?? 100,
+                                            posX: adj.posX ?? 50,
+                                            posY: adj.posY ?? 50,
+                                        };
+                                    })()}
+                                >
+                                    {(() => {
                                         const rawVideoUrl = reel.youtubeUrl || reel.videoUrl || "";
                                         const ytId = extractYouTubeId(rawVideoUrl);
                                         if (ytId) {
