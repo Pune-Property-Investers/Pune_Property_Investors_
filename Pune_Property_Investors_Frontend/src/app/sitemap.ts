@@ -28,6 +28,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "/dhanori-flats-for-sale",
         "/new-projects-in-dhanori",
         "/flats-for-sale-in-dhanori",
+        "/2-bhk-flats-in-wagholi",
+        "/2-bhk-in-wagholi",
+        "/flats-in-wagholi",
+        "/new-projects-in-wagholi",
+        "/wagholi-flat-for-sale",
+        "/buy-flat-in-wagholi",
+        "/2-bhk-apartments-in-wagholi",
     ].map((route) => ({
         url: `${baseUrl}${route}`,
         lastModified: new Date(),
