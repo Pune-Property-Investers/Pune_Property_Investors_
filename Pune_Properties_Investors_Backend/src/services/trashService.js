@@ -247,6 +247,21 @@ function extractPublicationStatus(row, meta) {
     return null;
 }
 
+function normalizeValueForMysqlInsert(val) {
+    if (val === undefined || val === null) return null;
+    if (typeof val === "string") {
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/.test(val)) {
+            const d = new Date(val);
+            if (!Number.isNaN(d.getTime())) return d;
+        }
+        return val;
+    }
+    if (typeof val === "object" && !(val instanceof Date) && !Buffer.isBuffer(val)) {
+        return JSON.stringify(val);
+    }
+    return val;
+}
+
 function computeUrgency(purgeAt) {
     const nowMs = Date.now();
     const purgeMs = new Date(purgeAt).getTime();
@@ -734,7 +749,7 @@ export const TrashService = {
                 const columns = Object.keys(originalRow);
                 const placeholders = columns.map(() => "?").join(", ");
                 const colSql = columns.map((c) => `\`${c}\``).join(", ");
-                const values = columns.map((c) => originalRow[c]);
+                const values = columns.map((c) => normalizeValueForMysqlInsert(originalRow[c]));
                 await conn.execute(
                     `INSERT INTO \`${trashRow.table_name}\` (${colSql}) VALUES (${placeholders})`,
                     values
@@ -747,7 +762,7 @@ export const TrashService = {
                         const fpPlaceholders = fpCols.map(() => "?").join(", ");
                         await conn.execute(
                             `INSERT INTO floor_plans (${fpCols.map((c) => `\`${c}\``).join(", ")}) VALUES (${fpPlaceholders})`,
-                            fpCols.map((c) => fp[c])
+                            fpCols.map((c) => normalizeValueForMysqlInsert(fp[c]))
                         );
                     }
                 }
