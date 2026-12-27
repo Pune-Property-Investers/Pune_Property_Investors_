@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Briefcase, FileText, ExternalLink, Eye, EyeOff, ArrowUp, ArrowDown, MapPin, Clock, Sparkles, DollarSign, ArrowRight } from "lucide-react";
+import { Plus, Pencil, Trash2, Briefcase, FileText, ExternalLink, Eye, EyeOff, ArrowUp, ArrowDown, MapPin, Clock, Sparkles, DollarSign, ArrowRight, Download } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import { careerService } from "../../../services/career.service";
 import { useToast } from "../../../context/ToastContext";
@@ -46,6 +46,7 @@ export default function CareersManager() {
 
     const [resumePreview, setResumePreview] = useState(null);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deleteAppTarget, setDeleteAppTarget] = useState(null);
     const [deleting, setDeleting] = useState(false);
 
     async function load() {
@@ -200,6 +201,69 @@ export default function CareersManager() {
         } catch (err) {
             showToast(err.message || "Failed to update candidate status", "error");
         }
+    };
+
+    const handleDeleteApplication = async () => {
+        if (!deleteAppTarget) return;
+        setDeleting(true);
+        try {
+            await careerService.removeApplication(deleteAppTarget.id);
+            setApplications((prev) => prev.filter((a) => String(a.id) !== String(deleteAppTarget.id)));
+            showToast("Candidate lead deleted", "success");
+            setDeleteAppTarget(null);
+        } catch (err) {
+            showToast(err.message || "Failed to delete candidate lead", "error");
+        } finally {
+            setDeleting(false);
+        }
+    };
+
+    const handleDownloadApplicationsCsv = () => {
+        if (!filteredApps.length) {
+            showToast("No candidate leads to export", "error");
+            return;
+        }
+        const escapeCsv = (val) => {
+            const str = String(val ?? "").replace(/\r?\n/g, " ");
+            return `"${str.replace(/"/g, '""')}"`;
+        };
+        const headers = [
+            "Name",
+            "Email",
+            "Phone",
+            "Applied Role",
+            "Experience",
+            "Gender",
+            "Preferred Branch",
+            "Resume Link",
+            "Hiring Stage",
+            "Applied Date",
+            "Note",
+        ];
+        const rows = filteredApps.map((row) => [
+            row.name || "",
+            row.email || "",
+            row.phone || "",
+            row.jobTitle || "",
+            row.experience || "",
+            row.gender || "",
+            row.preferredBranch || "",
+            row.resumeUrl || (typeof row.resume === "string" ? row.resume : "") || "",
+            row.status || "New",
+            row.appliedAt || row.createdAt || "",
+            row.note || "",
+        ]);
+        const csvContent = [headers.map(escapeCsv).join(","), ...rows.map((r) => r.map(escapeCsv).join(","))].join("\r\n");
+        const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `career-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${filteredApps.length} lead(s) to CSV`, "success");
     };
 
     const jobColumns = [
@@ -426,6 +490,21 @@ export default function CareersManager() {
                 </div>
             ),
         },
+        {
+            key: "actions",
+            label: "Actions",
+            render: (row) => (
+                <button
+                    type="button"
+                    className="admin-btn admin-btn--danger admin-btn--sm"
+                    onClick={() => setDeleteAppTarget(row)}
+                    title="Delete lead"
+                    aria-label={`Delete ${row.name || "lead"}`}
+                >
+                    <Trash2 size={13} />
+                </button>
+            ),
+        },
     ];
 
     return (
@@ -439,6 +518,16 @@ export default function CareersManager() {
                 </div>
                 <div className="admin-page-actions">
                     <SectionSyncBar sectionKey="careers" label="Careers" onRetrieved={load} />
+                    {activeTab === "applications" && (
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--outline"
+                            onClick={handleDownloadApplicationsCsv}
+                            disabled={filteredApps.length === 0}
+                        >
+                            <Download size={15} /> Download CSV
+                        </button>
+                    )}
                     <button type="button" className="admin-btn admin-btn--gold" onClick={openNewJob}>
                         <Plus size={16} /> Post Job Opening
                     </button>
@@ -974,6 +1063,17 @@ export default function CareersManager() {
                 title="Delete Job Opening"
                 message={`Delete "${deleteTarget?.title}"?`}
                 confirmText="Delete Job"
+                confirmTone="danger"
+            />
+
+            <ConfirmModal
+                open={Boolean(deleteAppTarget)}
+                onClose={() => setDeleteAppTarget(null)}
+                onConfirm={handleDeleteApplication}
+                loading={deleting}
+                title="Delete Candidate Lead"
+                message={`Delete application from "${deleteAppTarget?.name || "this candidate"}"?`}
+                confirmText="Delete Lead"
                 confirmTone="danger"
             />
         </div>

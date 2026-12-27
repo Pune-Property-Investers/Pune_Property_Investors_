@@ -34,7 +34,11 @@ export default function Workflow({ previewData }) {
     const sectionRef = useRef(null);
     const [isVisible, setIsVisible] = useState(false);
     const activeSteps = useMemo(() => {
-        const rawList = previewData?.steps ?? fetchedSteps;
+        const rawList = [...(previewData?.steps ?? fetchedSteps)].sort((a, b) => {
+            const numA = Number(a.stepNumber ?? a.step_number ?? a.id ?? 0);
+            const numB = Number(b.stepNumber ?? b.step_number ?? b.id ?? 0);
+            return numA - numB;
+        });
 
         return rawList.map((s) => {
             const iconName = s.iconName || s.icon_name || (typeof s.icon === "string" ? s.icon : null);

@@ -167,5 +167,20 @@ export const CareerModel = {
             );
         }
         return updatedItem;
+    },
+
+    async deleteApplication(id) {
+        const current = await this.listApplications();
+        const updated = current.filter((app) => String(app.id) !== String(id));
+        if (updated.length !== current.length) {
+            await query(
+                `INSERT INTO settings (section_key, section_data)
+                 VALUES ('career_applications', ?)
+                 ON DUPLICATE KEY UPDATE section_data = VALUES(section_data), updated_at = CURRENT_TIMESTAMP`,
+                [JSON.stringify(updated)]
+            );
+            return true;
+        }
+        return false;
     }
 };
