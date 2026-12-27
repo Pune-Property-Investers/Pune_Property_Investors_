@@ -23,7 +23,7 @@ import "./NewLaunchProjects.css";
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const SANTA_GIFT_IMAGE = `${BASE_PATH}/images/santa-gift.png`;
+
 
 function normalizeNewLaunchUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -388,12 +388,6 @@ export default function NewLaunchProjects({ previewData }) {
 
                 {/* DISTINCT PROJECT CONTAINER SLIDESHOW */}
                 <div className="new-launch-slideshow-wrapper">
-                    <img
-                        src={SANTA_GIFT_IMAGE}
-                        alt=""
-                        className="new-launch-santa-gift"
-                        aria-hidden="true"
-                    />
                     <div
                         className="new-launch-slideshow-viewport"
                         onTouchStart={handleTouchStart}

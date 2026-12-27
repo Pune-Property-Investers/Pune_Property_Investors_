@@ -30,7 +30,7 @@ import "./UpcomingProjects.css";
 import { usePublicData } from "../../hooks/usePublicData";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const SANTA_SCARF_IMAGE = `${BASE_PATH}/images/santa-scarf.png`;
+
 
 export default function UpcomingProjects({ previewData }) {
     const [activeIndex, setActiveIndex] = useState(0);
@@ -155,12 +155,6 @@ export default function UpcomingProjects({ previewData }) {
 
                 {/* BIG CINEMATIC VIDEO THEATER STAGE */}
                 <div className="upcoming-theater-wrapper">
-                    <img
-                        src={SANTA_SCARF_IMAGE}
-                        alt=""
-                        className="upcoming-santa-scarf"
-                        aria-hidden="true"
-                    />
                     <div className="upcoming-theater">
                     <div className="upcoming-theater__frame">
                         {/* Video Player */}

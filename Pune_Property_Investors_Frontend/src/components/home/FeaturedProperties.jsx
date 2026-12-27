@@ -30,7 +30,7 @@ import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const SANTA_SCARF_IMAGE = `${basePath}/images/santa-scarf.png`;
+
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 import { usePublicData } from "../../hooks/usePublicData";
@@ -709,12 +709,6 @@ export default function FeaturedProperties({ previewData }) {
 
                 {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
                 <div className="pune-projects-santa-wrapper">
-                    <img
-                        src={SANTA_SCARF_IMAGE}
-                        alt=""
-                        className="pune-projects-santa-scarf"
-                        aria-hidden="true"
-                    />
                     <div
                         className="pune-projects-slider-wrapper"
                         ref={stageContainerRef}

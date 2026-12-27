@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import FestivalOverlayCanvas from "./FestivalOverlayCanvas";
-import SantaFlyover from "./SantaFlyover";
 import FooterSnowLayer from "./FooterSnowLayer";
 import SnowAccumulation from "./SnowAccumulation";
 import { shouldRenderFestivalOnRoute } from "./festivalConfig";
@@ -16,7 +15,6 @@ export default function FestivalAnimationController({
     immediatePreview = false,
 }) {
     const pathname = usePathname();
-    const giftSystemRef = useRef(null);
     const [isMobileViewport, setIsMobileViewport] = useState(false);
     const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
@@ -50,18 +48,10 @@ export default function FestivalAnimationController({
     return (
         <>
             <FestivalOverlayCanvas
-                ref={giftSystemRef}
                 snowfallConfig={config.snowfall}
-                giftConfig={config.gifts}
+                giftConfig={{ ...config.gifts, enabled: false }}
                 cursorConfig={config.cursorSnowball}
                 contained={contained}
-            />
-            <SantaFlyover
-                santaConfig={config.santa}
-                giftConfig={config.gifts}
-                giftSystemRef={giftSystemRef}
-                contained={contained}
-                immediatePreview={immediatePreview}
             />
             {!contained && <FooterSnowLayer config={config.snowfall} pathname={pathname} />}
             {!contained && <SnowAccumulation config={config.snowfall} pathname={pathname} />}
