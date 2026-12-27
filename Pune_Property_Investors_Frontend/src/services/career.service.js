@@ -51,4 +51,8 @@ export const careerService = {
     async updateApplication(id, payload) {
         return apiRequest(`/careers/applications/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
     },
+
+    async removeApplication(id) {
+        return apiRequest(`/careers/applications/${id}`, { method: "DELETE" });
+    },
 };

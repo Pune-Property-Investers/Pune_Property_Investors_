@@ -58,6 +58,15 @@ router.patch("/applications/:id", verifyToken, requireAdmin, async (req, res, ne
         next(err);
     }
 });
+
+router.delete("/applications/:id", verifyToken, requireAdmin, async (req, res, next) => {
+    try {
+        await CareerModel.deleteApplication(req.params.id);
+        return renderSuccess(res, null, "Application deleted successfully");
+    } catch (err) {
+        next(err);
+    }
+});
 router.put("/applications/:id", verifyToken, requireAdmin, async (req, res, next) => {
     try {
         const updated = await CareerModel.updateApplication(req.params.id, req.body);

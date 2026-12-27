@@ -293,7 +293,7 @@ export default function Career() {
     const [applicantGender, setApplicantGender] = useState("");
     const [applicantBranch, setApplicantBranch] = useState("Kharadi");
     const [applicantNote, setApplicantNote] = useState("");
-    const [applicantResume, setApplicantResume] = useState(null);
+    const [applicantResume, setApplicantResume] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [submittedSuccess, setSubmittedSuccess] = useState(false);
     const [submitError, setSubmitError] = useState("");
@@ -349,7 +349,7 @@ export default function Career() {
                             : "Kharadi"
         );
         setApplicantNote("");
-        setApplicantResume(null);
+        setApplicantResume("");
         setSubmitError("");
         setSubmittedSuccess(false);
     };
@@ -358,6 +358,12 @@ export default function Career() {
     const handleSubmitApplication = async (e) => {
         e.preventDefault();
         if (!applicantName || !applicantPhone) return;
+
+        const trimmedResume = String(applicantResume || "").trim();
+        if (trimmedResume && !/^https:\/\/(drive|docs)\.google\.com\//i.test(trimmedResume)) {
+            setSubmitError("Please enter a valid Google Drive link (starting with https://drive.google.com/ or https://docs.google.com/).");
+            return;
+        }
 
         setSubmitting(true);
         setSubmitError("");
@@ -380,7 +386,7 @@ export default function Career() {
                 utm_medium: urlParams?.get("utm_medium") || "",
                 utm_campaign: urlParams?.get("utm_campaign") || "",
                 utm_content: urlParams?.get("utm_content") || "",
-                ...(applicantResume ? { resume: applicantResume } : {}),
+                ...(trimmedResume ? { resume: trimmedResume, resumeUrl: trimmedResume, resumeName: "Google Drive Link" } : {}),
             });
 
             setSubmittedSuccess(true);
@@ -1172,14 +1178,18 @@ export default function Career() {
                                 </div>
 
                                 <div className="modal-form-group">
-                                    <label htmlFor="applicant-resume">Upload Resume (PDF, DOC, DOCX — Max 5 MB)</label>
+                                    <label htmlFor="applicant-resume">Resume Link (Google Drive URL)</label>
                                     <input
                                         id="applicant-resume"
-                                        type="file"
-                                        accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                        onChange={(e) => setApplicantResume(e.target.files?.[0] || null)}
+                                        type="url"
+                                        placeholder="https://drive.google.com/file/d/..."
+                                        value={applicantResume}
+                                        onChange={(e) => setApplicantResume(e.target.value)}
                                         className="modal-input"
                                     />
+                                    <small style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#64748b" }}>
+                                        Paste your shareable Google Drive link (set access to &ldquo;Anyone with the link&rdquo;).
+                                    </small>
                                 </div>
 
                                 <div className="modal-form-group">
