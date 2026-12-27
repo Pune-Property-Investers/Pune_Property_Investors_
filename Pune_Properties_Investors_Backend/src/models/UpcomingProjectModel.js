@@ -153,55 +153,55 @@ export const UpcomingProjectModel = {
         if (data.slug !== undefined) { fields.push("slug = ?"); params.push(data.slug); }
         if (data.brandSubtext !== undefined || data.brand_subtext !== undefined) {
             fields.push("brand_subtext = ?");
-            params.push(data.brandSubtext || data.brand_subtext);
+            params.push(data.brandSubtext ?? data.brand_subtext ?? null);
         }
-        if (data.developer !== undefined) { fields.push("developer = ?"); params.push(data.developer); }
-        if (data.location !== undefined) { fields.push("location = ?"); params.push(data.location); }
-        if (data.locality !== undefined) { fields.push("locality = ?"); params.push(data.locality); }
+        if (data.developer !== undefined) { fields.push("developer = ?"); params.push(data.developer ?? null); }
+        if (data.location !== undefined) { fields.push("location = ?"); params.push(data.location ?? "Pune"); }
+        if (data.locality !== undefined) { fields.push("locality = ?"); params.push(data.locality ?? null); }
         if (data.badgeText !== undefined || data.badge_text !== undefined) {
             fields.push("badge_text = ?");
-            params.push(data.badgeText || data.badge_text);
+            params.push(data.badgeText ?? data.badge_text ?? "");
         }
         if (data.reraStatus !== undefined || data.rera_status !== undefined) {
             fields.push("rera_status = ?");
-            params.push(data.reraStatus || data.rera_status);
+            params.push(data.reraStatus ?? data.rera_status ?? "");
         }
         if (data.youtubeUrl !== undefined || data.youtube_url !== undefined) {
             fields.push("youtube_url = ?");
-            params.push(data.youtubeUrl || data.youtube_url);
+            params.push(data.youtubeUrl ?? data.youtube_url ?? "");
         }
         if (data.youtubeId !== undefined || data.youtube_id !== undefined) {
             fields.push("youtube_id = ?");
-            params.push(data.youtubeId || data.youtube_id);
+            params.push(data.youtubeId ?? data.youtube_id ?? "");
         }
         if (data.videoStartSeconds !== undefined || data.video_start_seconds !== undefined) {
             fields.push("video_start_seconds = ?");
-            params.push(data.videoStartSeconds ?? data.video_start_seconds);
+            params.push(Number(data.videoStartSeconds ?? data.video_start_seconds ?? 0) || 0);
         }
-        if (data.configurations !== undefined) { fields.push("configurations = ?"); params.push(data.configurations); }
+        if (data.configurations !== undefined) { fields.push("configurations = ?"); params.push(data.configurations ?? null); }
         if (data.configurationsSub !== undefined || data.configurations_sub !== undefined) {
             fields.push("configurations_sub = ?");
-            params.push(data.configurationsSub || data.configurations_sub);
+            params.push(data.configurationsSub ?? data.configurations_sub ?? null);
         }
-        if (data.price !== undefined) { fields.push("price = ?"); params.push(data.price); }
+        if (data.price !== undefined) { fields.push("price = ?"); params.push(data.price ?? null); }
         if (data.priceSub !== undefined || data.price_sub !== undefined) {
             fields.push("price_sub = ?");
-            params.push(data.priceSub || data.price_sub);
+            params.push(data.priceSub ?? data.price_sub ?? null);
         }
         if (data.launchTimeline !== undefined || data.launch_timeline !== undefined) {
             fields.push("launch_timeline = ?");
-            params.push(data.launchTimeline || data.launch_timeline);
+            params.push(data.launchTimeline ?? data.launch_timeline ?? null);
         }
         if (data.launchTimelineSub !== undefined || data.launch_timeline_sub !== undefined) {
             fields.push("launch_timeline_sub = ?");
-            params.push(data.launchTimelineSub || data.launch_timeline_sub);
+            params.push(data.launchTimelineSub ?? data.launch_timeline_sub ?? null);
         }
-        if (data.eyebrow !== undefined) { fields.push("eyebrow = ?"); params.push(data.eyebrow); }
-        if (data.heading !== undefined) { fields.push("heading = ?"); params.push(data.heading); }
-        if (data.subtitle !== undefined) { fields.push("subtitle = ?"); params.push(data.subtitle); }
+        if (data.eyebrow !== undefined) { fields.push("eyebrow = ?"); params.push(data.eyebrow ?? ""); }
+        if (data.heading !== undefined) { fields.push("heading = ?"); params.push(data.heading ?? "Upcoming Project Showcase"); }
+        if (data.subtitle !== undefined) { fields.push("subtitle = ?"); params.push(data.subtitle ?? null); }
         if (data.whatsappNumber !== undefined || data.whatsapp_number !== undefined) {
             fields.push("whatsapp_number = ?");
-            params.push(data.whatsappNumber || data.whatsapp_number);
+            params.push(data.whatsappNumber ?? data.whatsapp_number ?? "917398174444");
         }
         if (data.isActive !== undefined) { fields.push("is_active = ?"); params.push(data.isActive ? 1 : 0); }
         if (data.isFeatured !== undefined) { fields.push("is_featured = ?"); params.push(data.isFeatured ? 1 : 0); }
