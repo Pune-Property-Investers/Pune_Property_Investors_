@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Power } from "lucide-react";
+import { Plus, Power, ShieldAlert } from "lucide-react";
 import { adminSeoTeamService } from "../../../services/seo.service";
+import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { useToast } from "../../../context/ToastContext";
 
 export default function SeoTeamManager() {
+    const { user, loading: authLoading } = useAdminAuth();
+    const isSuperAdmin = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const { showToast } = useToast();
     const [members, setMembers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -31,7 +34,23 @@ export default function SeoTeamManager() {
         }
     }
 
-    useEffect(() => { load(); }, []);
+    useEffect(() => {
+        if (!authLoading && isSuperAdmin) {
+            load();
+        }
+    }, [authLoading, isSuperAdmin]);
+
+    if (!authLoading && !isSuperAdmin) {
+        return (
+            <div style={{ padding: 48, textAlign: "center", maxWidth: 520, margin: "40px auto", background: "#fff", borderRadius: 16, border: "1px solid #fee2e2" }}>
+                <ShieldAlert size={44} style={{ color: "#dc2626", margin: "0 auto 12px" }} />
+                <h2 style={{ margin: "0 0 8px", color: "#0f172a" }}>403 — Super Admin Access Only</h2>
+                <p style={{ margin: 0, color: "#64748b", fontSize: 14 }}>
+                    SEO Team Management is strictly restricted to Super Admin accounts.
+                </p>
+            </div>
+        );
+    }
 
     const handleCreate = async (e) => {
         e.preventDefault();
