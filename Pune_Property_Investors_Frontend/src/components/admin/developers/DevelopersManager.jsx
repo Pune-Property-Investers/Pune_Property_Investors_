@@ -23,29 +23,11 @@ const EMPTY_DEVELOPER = {
     description: "",
 };
 
-function normalizeBuilderKey(name) {
+function normalizeExactDevName(name) {
     return String(name || "")
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, " ")
-        .replace(/\b(group|realty|reality|developers?|development|developments|properties|property|builders?|buildcon|buildtech|constructions?|construction|limited|ltd|llp|pvt|private|india|inc|corp|corporation|macrotech|associates|housing|spaces|landmarks?|ventures?|infratech|infrastructure|estates?|homes?)\b/g, " ")
         .replace(/\s+/g, " ")
-        .trim();
-}
-
-function isSameBuilder(candidateDev, targetDev) {
-    const rawC = String(candidateDev || "").trim().toLowerCase();
-    const rawT = String(targetDev || "").trim().toLowerCase();
-    if (!rawC || !rawT) return false;
-    if (rawC === rawT) return true;
-
-    const normC = normalizeBuilderKey(rawC);
-    const normT = normalizeBuilderKey(rawT);
-    if (!normC || !normT) return false;
-    if (normC === normT) return true;
-
-    if (normT.length >= 4 && normC.includes(normT)) return true;
-    if (normC.length >= 4 && normT.includes(normC)) return true;
-    return false;
+        .trim()
+        .toLowerCase();
 }
 
 export default function DevelopersManager() {
@@ -88,30 +70,23 @@ export default function DevelopersManager() {
     }, []);
 
     const projectCountByDeveloper = useMemo(() => {
-        // Combine real properties + projects (deduplicated by title)
+        // Exact match on whitespace-normalized lowercase developer name across live properties + projects (deduplicated)
         const seen = new Set();
-        const combined = [];
-        const pushUnique = (item) => {
-            const dev = (item?.developer || item?.builder || "").trim();
-            if (!dev) return;
-            const titleKey = String(item?.title || item?.name || item?.id || "").trim().toLowerCase();
-            const key = `${titleKey}::${normalizeBuilderKey(dev) || dev.toLowerCase()}`;
-            if (titleKey && seen.has(key)) return;
-            if (titleKey) seen.add(key);
-            combined.push({ developer: dev });
+        const map = {};
+        const countItem = (item) => {
+            const devKey = normalizeExactDevName(item?.developer || item?.builder);
+            if (!devKey) return;
+            const titleKey = String(item?.title || item?.name || item?.id || "").replace(/\s+/g, " ").trim().toLowerCase();
+            const dedupeKey = `${devKey}::${titleKey}`;
+            if (titleKey && seen.has(dedupeKey)) return;
+            if (titleKey) seen.add(dedupeKey);
+            map[devKey] = (map[devKey] || 0) + 1;
         };
 
-        properties.forEach(pushUnique);
-        projects.forEach(pushUnique);
-
-        const map = {};
-        developers.forEach((d) => {
-            const devKey = (d.name || "").trim().toLowerCase();
-            if (!devKey) return;
-            map[devKey] = combined.filter((item) => isSameBuilder(item.developer, d.name)).length;
-        });
+        properties.forEach(countItem);
+        projects.forEach(countItem);
         return map;
-    }, [developers, properties, projects]);
+    }, [properties, projects]);
 
     const filteredDevelopers = useMemo(() => {
         if (!search.trim()) return developers;
@@ -228,7 +203,7 @@ export default function DevelopersManager() {
             key: "projectsCount",
             label: "Associated Projects",
             render: (row) => {
-                const count = projectCountByDeveloper[(row.name || "").trim().toLowerCase()] || 0;
+                const count = projectCountByDeveloper[normalizeExactDevName(row.name)] || 0;
                 return (
                     <span className={`admin-badge ${count > 0 ? "admin-badge--blue" : "admin-badge--slate"}`}>
                         {count} {count === 1 ? "Project" : "Projects"}

@@ -29,19 +29,15 @@ function normalizeBuilderKey(name) {
 }
 
 function isSameBuilder(candidateDev, targetDev) {
-    const rawC = String(candidateDev || "").trim().toLowerCase();
-    const rawT = String(targetDev || "").trim().toLowerCase();
+    const rawC = String(candidateDev || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const rawT = String(targetDev || "").replace(/\s+/g, " ").trim().toLowerCase();
     if (!rawC || !rawT) return false;
     if (rawC === rawT) return true;
 
     const normC = normalizeBuilderKey(rawC);
     const normT = normalizeBuilderKey(rawT);
     if (!normC || !normT) return false;
-    if (normC === normT) return true;
-
-    if (normT.length >= 4 && normC.includes(normT)) return true;
-    if (normC.length >= 4 && normT.includes(normC)) return true;
-    return false;
+    return normC === normT;
 }
 
 function formatPropertyPrice(item) {
