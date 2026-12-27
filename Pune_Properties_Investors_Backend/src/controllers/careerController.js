@@ -1,4 +1,5 @@
 import { CareerModel } from "../models/CareerModel.js";
+import { sendCareerApplicationEmail } from "../services/mailService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listJobs = async (req, res, next) => {
@@ -49,7 +50,27 @@ export const listApplications = async (req, res, next) => {
 
 export const createApplication = async (req, res, next) => {
     try {
-        const created = await CareerModel.createApplication(req.body);
+        const resumeFile = req.file || null;
+        const payload = {
+            ...req.body,
+            ...(resumeFile
+                ? {
+                    resumeName: resumeFile.originalname || "",
+                    resumeSize: resumeFile.size || 0,
+                    resumeMimeType: resumeFile.mimetype || "",
+                }
+                : {}),
+        };
+        delete payload.resume;
+
+        const created = await CareerModel.createApplication(payload);
+
+        // Send all filled fields + resume attachment to hr@punepropertyinvestor.com
+        // without blocking or failing the Admin panel save if SMTP is unavailable.
+        sendCareerApplicationEmail(created, resumeFile).catch((mailErr) => {
+            console.error("[careerController] Failed to send career application email:", mailErr?.message || mailErr);
+        });
+
         return renderSuccess(res, created, "Application submitted successfully", 201);
     } catch (err) {
         next(err);

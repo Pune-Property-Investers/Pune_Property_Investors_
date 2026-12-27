@@ -23,6 +23,28 @@ export const careerService = {
     },
 
     async createApplication(payload) {
+        if (payload instanceof FormData) {
+            return apiRequest("/careers/applications", { method: "POST", body: payload });
+        }
+
+        const hasFile =
+            payload?.resume &&
+            typeof File !== "undefined" &&
+            (payload.resume instanceof File || payload.resume instanceof Blob);
+
+        if (hasFile) {
+            const formData = new FormData();
+            Object.entries(payload).forEach(([key, value]) => {
+                if (value === undefined || value === null) return;
+                if (key === "resume") {
+                    formData.append("resume", value, value.name || "resume.pdf");
+                } else {
+                    formData.append(key, String(value));
+                }
+            });
+            return apiRequest("/careers/applications", { method: "POST", body: formData });
+        }
+
         return apiRequest("/careers/applications", { method: "POST", body: JSON.stringify(payload) });
     },
 
