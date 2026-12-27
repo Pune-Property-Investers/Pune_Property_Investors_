@@ -84,11 +84,11 @@ function resolveGoogleMapUrls(rawMapUrl, fallbackQuery) {
 export default function PropertyMap({ property }) {
     if (!property) return null;
 
-    const locationName = property.location || property.locality || property.city;
-    const rawMapUrl = property.googleMapUrl || property.mapUrl || "";
-    if (!locationName && !rawMapUrl) return null;
-    const queryLocation = [locationName, property.city && !String(locationName || "").includes(property.city) && property.city].filter(Boolean).join(", ");
-    const { mapEmbedUrl, directionsUrl } = resolveGoogleMapUrls(rawMapUrl, queryLocation || property.title || property.name || "Pune");
+    const rawMapUrl = String(property.googleMapUrl || property.mapUrl || "").trim();
+    if (!rawMapUrl) return null;
+    const locationName = property.location || property.locality || property.city || property.title || property.name || "Project Location";
+    const queryLocation = [locationName, property.city && !String(locationName).includes(property.city) && property.city].filter(Boolean).join(", ");
+    const { mapEmbedUrl, directionsUrl } = resolveGoogleMapUrls(rawMapUrl, queryLocation);
 
     return (
         <section className="property-map-section">
