@@ -5,6 +5,8 @@ import { Plus, Pencil, Trash2, Building2, Globe, Phone, Mail } from "lucide-reac
 import { developerService } from "../../../services/developer.service";
 import { propertyService } from "../../../services/property.service";
 import { projectService } from "../../../services/project.service";
+import { featuredProjectService } from "../../../services/featuredProject.service";
+import { newLaunchService } from "../../../services/newLaunch.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
 import AdminModal from "../common/AdminModal";
@@ -35,6 +37,8 @@ export default function DevelopersManager() {
     const [developers, setDevelopers] = useState([]);
     const [properties, setProperties] = useState([]);
     const [projects, setProjects] = useState([]);
+    const [featuredProjects, setFeaturedProjects] = useState([]);
+    const [newLaunches, setNewLaunches] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
 
@@ -49,15 +53,19 @@ export default function DevelopersManager() {
     const load = async () => {
         setLoading(true);
         try {
-            const [devList, propList, projList] = await Promise.all([
+            const [devList, propList, projList, fpList, nlList] = await Promise.all([
                 developerService.list(),
-                propertyService.list().catch(() => []),
+                propertyService.list({ includeHidden: true }).catch(() => propertyService.list().catch(() => [])),
                 projectService.list({ includeHidden: true }).catch(() => []),
+                featuredProjectService.list({ includeHidden: true }).catch(() => featuredProjectService.list().catch(() => [])),
+                newLaunchService.list({ includeHidden: true }).catch(() => newLaunchService.list().catch(() => [])),
             ]);
             setDevelopers(Array.isArray(devList) ? devList : []);
             const resolvedProps = Array.isArray(propList) ? propList : propList?.data || [];
             setProperties(Array.isArray(resolvedProps) ? resolvedProps : []);
             setProjects(Array.isArray(projList) ? projList : projList?.data || []);
+            setFeaturedProjects(Array.isArray(fpList) ? fpList : fpList?.data || []);
+            setNewLaunches(Array.isArray(nlList) ? nlList : nlList?.data || []);
         } catch (err) {
             showToast(err.message || "Failed to load developers", "error");
         } finally {
@@ -70,7 +78,7 @@ export default function DevelopersManager() {
     }, []);
 
     const projectCountByDeveloper = useMemo(() => {
-        // Exact match on whitespace-normalized lowercase developer name across live properties + projects (deduplicated)
+        // Exact match on whitespace-normalized lowercase developer name across all DB tables (deduplicated)
         const seen = new Set();
         const map = {};
         const countItem = (item) => {
@@ -85,8 +93,10 @@ export default function DevelopersManager() {
 
         properties.forEach(countItem);
         projects.forEach(countItem);
+        featuredProjects.forEach(countItem);
+        newLaunches.forEach(countItem);
         return map;
-    }, [properties, projects]);
+    }, [properties, projects, featuredProjects, newLaunches]);
 
     const filteredDevelopers = useMemo(() => {
         if (!search.trim()) return developers;
