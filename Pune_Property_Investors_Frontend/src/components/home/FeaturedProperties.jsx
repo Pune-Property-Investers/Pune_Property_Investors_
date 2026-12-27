@@ -256,6 +256,62 @@ export function FeaturedPropertyCard({
     const posterUrl = normalizeFeaturedMediaUrl(project.thumbnail ?? project.thumbnailUrl)
         || (resolvedYtId ? "https://i.ytimg.com/vi/" + resolvedYtId + "/hqdefault.jpg" : undefined);
 
+    const propertyNameCover = (isLoadingState = false) => (
+        <div
+            style={{
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center",
+                padding: "24px",
+                background: "radial-gradient(circle at 50% 35%, #16233d 0%, #0b1220 75%, #070b14 100%)",
+                color: "#ffffff",
+                gap: "10px",
+            }}
+        >
+            <span
+                style={{
+                    fontSize: "clamp(1.35rem, 2.8vw, 2.2rem)",
+                    fontWeight: 700,
+                    letterSpacing: "-0.01em",
+                    lineHeight: 1.2,
+                    color: "#ffffff",
+                    textShadow: "0 2px 14px rgba(0,0,0,0.45)",
+                }}
+            >
+                {displayPropertyName}
+            </span>
+            {project.location && (
+                <span
+                    style={{
+                        fontSize: "0.9rem",
+                        fontWeight: 500,
+                        color: "#38bdf8",
+                        letterSpacing: "0.03em",
+                    }}
+                >
+                    {project.location}
+                </span>
+            )}
+            {isLoadingState && (
+                <span
+                    style={{
+                        marginTop: "6px",
+                        fontSize: "0.72rem",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.14em",
+                        color: "rgba(255,255,255,0.65)",
+                    }}
+                >
+                    Loading Video...
+                </span>
+            )}
+        </div>
+    );
+
     return (
         <div className="pune-project-slide">
             <div className="pune-project-card">
@@ -286,12 +342,7 @@ export function FeaturedPropertyCard({
                                 />
                                 {!videoLoaded && (
                                     <div className="pune-project-stage__loading-cover" aria-hidden="true" style={{ padding: 0, overflow: "hidden" }}>
-                                        <img
-                                            src={posterUrl}
-                                            alt={displayPropertyName}
-                                            className="pune-project-stage__poster-img"
-                                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                                        />
+                                        {propertyNameCover(true)}
                                     </div>
                                 )}
                             </>
@@ -300,7 +351,6 @@ export function FeaturedPropertyCard({
                                 <video
                                     key={directVideoUrl}
                                     src={directVideoUrl}
-                                    poster={posterUrl}
                                     autoPlay
                                     muted={isMuted}
                                     loop
@@ -313,12 +363,7 @@ export function FeaturedPropertyCard({
                                 />
                                 {!videoLoaded && (
                                     <div className="pune-project-stage__loading-cover" aria-hidden="true" style={{ padding: 0, overflow: "hidden" }}>
-                                        <img
-                                            src={posterUrl}
-                                            alt={displayPropertyName}
-                                            className="pune-project-stage__poster-img"
-                                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                                        />
+                                        {propertyNameCover(true)}
                                     </div>
                                 )}
                             </>
@@ -329,29 +374,7 @@ export function FeaturedPropertyCard({
                                 onClick={onPlay}
                                 aria-label={`Play walkthrough for ${project.name}`}
                             >
-                                <img
-                                    src={posterUrl}
-                                    alt={displayPropertyName}
-                                    className="pune-project-stage__poster-img"
-                                    loading="lazy"
-                                    onLoad={(e) => {
-                                        if (
-                                            resolvedYtId &&
-                                            e.currentTarget.naturalWidth <= 120 &&
-                                            e.currentTarget.naturalHeight <= 90 &&
-                                            !e.currentTarget.dataset.ytFallback
-                                        ) {
-                                            e.currentTarget.dataset.ytFallback = "hq";
-                                            e.currentTarget.src = `https://i.ytimg.com/vi/${resolvedYtId}/hqdefault.jpg`;
-                                        }
-                                    }}
-                                    onError={(e) => {
-                                        if (resolvedYtId && !e.currentTarget.dataset.ytFallback) {
-                                            e.currentTarget.dataset.ytFallback = "hq";
-                                            e.currentTarget.src = `https://i.ytimg.com/vi/${resolvedYtId}/hqdefault.jpg`;
-                                        }
-                                    }}
-                                />
+                                {propertyNameCover(false)}
                                 <div className="pune-project-stage__poster-overlay">
                                     <div className="pune-project-stage__poster-play">
                                         <Play size={28} fill="#ffffff" color="#ffffff" />
