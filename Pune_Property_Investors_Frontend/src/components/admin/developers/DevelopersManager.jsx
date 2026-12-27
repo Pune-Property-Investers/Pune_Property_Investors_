@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, Building2, Globe, Phone, Mail } from "lucide-react";
 import { developerService } from "../../../services/developer.service";
+import { propertyService } from "../../../services/property.service";
 import { projectService } from "../../../services/project.service";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
@@ -22,9 +23,35 @@ const EMPTY_DEVELOPER = {
     description: "",
 };
 
+function normalizeBuilderKey(name) {
+    return String(name || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\b(group|realty|reality|developers?|development|developments|properties|property|builders?|buildcon|buildtech|constructions?|construction|limited|ltd|llp|pvt|private|india|inc|corp|corporation|macrotech|associates|housing|spaces|landmarks?|ventures?|infratech|infrastructure|estates?|homes?)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function isSameBuilder(candidateDev, targetDev) {
+    const rawC = String(candidateDev || "").trim().toLowerCase();
+    const rawT = String(targetDev || "").trim().toLowerCase();
+    if (!rawC || !rawT) return false;
+    if (rawC === rawT) return true;
+
+    const normC = normalizeBuilderKey(rawC);
+    const normT = normalizeBuilderKey(rawT);
+    if (!normC || !normT) return false;
+    if (normC === normT) return true;
+
+    if (normT.length >= 4 && normC.includes(normT)) return true;
+    if (normC.length >= 4 && normT.includes(normC)) return true;
+    return false;
+}
+
 export default function DevelopersManager() {
     const { showToast } = useToast();
     const [developers, setDevelopers] = useState([]);
+    const [properties, setProperties] = useState([]);
     const [projects, setProjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
@@ -40,12 +67,15 @@ export default function DevelopersManager() {
     const load = async () => {
         setLoading(true);
         try {
-            const [devList, projList] = await Promise.all([
+            const [devList, propList, projList] = await Promise.all([
                 developerService.list(),
-                projectService.list({ includeHidden: true }),
+                propertyService.list().catch(() => []),
+                projectService.list({ includeHidden: true }).catch(() => []),
             ]);
             setDevelopers(Array.isArray(devList) ? devList : []);
-            setProjects(Array.isArray(projList) ? projList : []);
+            const resolvedProps = Array.isArray(propList) ? propList : propList?.data || [];
+            setProperties(Array.isArray(resolvedProps) ? resolvedProps : []);
+            setProjects(Array.isArray(projList) ? projList : projList?.data || []);
         } catch (err) {
             showToast(err.message || "Failed to load developers", "error");
         } finally {
@@ -58,13 +88,30 @@ export default function DevelopersManager() {
     }, []);
 
     const projectCountByDeveloper = useMemo(() => {
+        // Combine real properties + projects (deduplicated by title)
+        const seen = new Set();
+        const combined = [];
+        const pushUnique = (item) => {
+            const dev = (item?.developer || item?.builder || "").trim();
+            if (!dev) return;
+            const titleKey = String(item?.title || item?.name || item?.id || "").trim().toLowerCase();
+            const key = `${titleKey}::${normalizeBuilderKey(dev) || dev.toLowerCase()}`;
+            if (titleKey && seen.has(key)) return;
+            if (titleKey) seen.add(key);
+            combined.push({ developer: dev });
+        };
+
+        properties.forEach(pushUnique);
+        projects.forEach(pushUnique);
+
         const map = {};
-        projects.forEach((p) => {
-            const key = (p.developer || "").trim().toLowerCase();
-            if (key) map[key] = (map[key] || 0) + 1;
+        developers.forEach((d) => {
+            const devKey = (d.name || "").trim().toLowerCase();
+            if (!devKey) return;
+            map[devKey] = combined.filter((item) => isSameBuilder(item.developer, d.name)).length;
         });
         return map;
-    }, [projects]);
+    }, [developers, properties, projects]);
 
     const filteredDevelopers = useMemo(() => {
         if (!search.trim()) return developers;
