@@ -205,7 +205,7 @@ export default function FeaturedProjects({ previewData, customProjects }) {
                             <input
                                 type="text"
                                 className="featured-projects__search-input"
-                                placeholder="Search projects (e.g. Godrej, VTP, Kharadi, Baner...)"
+                                placeholder="Search Developers (e.g. Godrej, VTP, Kolte Patil...)"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 aria-label="Search featured projects"

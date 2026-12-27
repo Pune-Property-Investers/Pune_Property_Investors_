@@ -225,17 +225,6 @@ export default function Shorts() {
                                     />
                                 )}
                                 {(() => {
-                                    const customThumb = (short.thumbnail || "").trim();
-                                    const univThumb = (universalThumbData?.thumbnail || "").trim();
-                                    const rawThumb = customThumb || univThumb;
-                                    const resolvedThumb = rawThumb
-                                        ? (rawThumb.startsWith("/media/") || rawThumb.startsWith("/uploads/")
-                                            ? `${(process.env.NEXT_PUBLIC_API_URL || "https://api.ppiinfra.com/api").replace(/\/api\/?$/, "")}${rawThumb}`
-                                            : rawThumb)
-                                        : (videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : "");
-                                    const adj = customThumb
-                                        ? (short.imageAdjustment || { zoom: 100, posX: 50, posY: 50 })
-                                        : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
                                     const isVisible = !isActive || !videoId || showActiveThumb;
                                     return (
                                         <div
@@ -244,14 +233,56 @@ export default function Shorts() {
                                                 position: "absolute",
                                                 inset: 0,
                                                 zIndex: 2,
-                                                backgroundImage: resolvedThumb ? `url(${resolvedThumb})` : "none",
-                                                backgroundPosition: `${adj.posX ?? 50}% ${adj.posY ?? 50}%`,
-                                                backgroundSize: (adj.zoom && adj.zoom !== 100) ? `${adj.zoom}%` : "cover",
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                textAlign: "center",
+                                                padding: "24px",
+                                                background: "radial-gradient(circle at 50% 35%, #16233d 0%, #0b1220 75%, #070b14 100%)",
+                                                color: "#ffffff",
+                                                gap: "10px",
                                                 opacity: isVisible ? 1 : 0,
                                                 transition: "opacity 0.35s ease",
                                                 pointerEvents: "none",
                                             }}
-                                        />
+                                        >
+                                            <span
+                                                style={{
+                                                    fontSize: "clamp(1.35rem, 2.8vw, 2rem)",
+                                                    fontWeight: 700,
+                                                    letterSpacing: "-0.01em",
+                                                    lineHeight: 1.2,
+                                                    color: "#ffffff",
+                                                    textShadow: "0 2px 14px rgba(0,0,0,0.45)",
+                                                }}
+                                            >
+                                                {short.propertyName || short.title || "PPI Short"}
+                                            </span>
+                                            {short.location && (
+                                                <span
+                                                    style={{
+                                                        fontSize: "0.9rem",
+                                                        fontWeight: 500,
+                                                        color: "#38bdf8",
+                                                        letterSpacing: "0.03em",
+                                                    }}
+                                                >
+                                                    {short.location}
+                                                </span>
+                                            )}
+                                            <span
+                                                style={{
+                                                    marginTop: "6px",
+                                                    fontSize: "0.72rem",
+                                                    textTransform: "uppercase",
+                                                    letterSpacing: "0.14em",
+                                                    color: "rgba(255,255,255,0.65)",
+                                                }}
+                                            >
+                                                Loading Video...
+                                            </span>
+                                        </div>
                                     );
                                 })()}
 

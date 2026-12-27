@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import HomeSectionHeader from "../home/HomeSectionHeader";
 import { propertyShortService } from "../../services/propertyShort.service";
-import { contentService } from "../../services/content.service";
 import { extractYouTubeId } from "../../lib/youtube";
 import { useAudioFocus } from "../../lib/audioCoordinator";
 import { normalizeLocationText } from "../../lib/propertyLocation";
@@ -33,10 +32,10 @@ function normalizeReelVideoUrl(rawUrl) {
 
 const EMPTY_REELS = [];
 
-function ReelPreview({ children, thumbnail }) {
+function ReelPreview({ children, title, location }) {
     const container = useRef(null);
     const [playing, setPlaying] = useState(false);
-    const [showThumb, setShowThumb] = useState(true);
+    const [showCover, setShowCover] = useState(true);
     useEffect(() => {
         if (!window.IntersectionObserver) {
             setPlaying(true);
@@ -49,43 +48,77 @@ function ReelPreview({ children, thumbnail }) {
         return () => observer.disconnect();
     }, []);
     useEffect(() => {
-        if (!playing || !thumbnail?.url) {
-            setShowThumb(true);
+        if (!playing) {
+            setShowCover(true);
             return;
         }
-        setShowThumb(true);
-        const timer = setTimeout(() => setShowThumb(false), 1200);
+        setShowCover(true);
+        const timer = setTimeout(() => setShowCover(false), 1200);
         return () => clearTimeout(timer);
-    }, [playing, thumbnail?.url]);
+    }, [playing]);
     return <div className="property-reel-item__inner" ref={container}>
         {playing && children}
-        {thumbnail?.url && (
-            <img
-                src={thumbnail.url}
-                alt={thumbnail.alt || "Property Reel"}
-                loading="lazy"
+        <div
+            aria-hidden="true"
+            style={{
+                position: "absolute",
+                inset: 0,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center",
+                padding: "16px",
+                background: "radial-gradient(circle at 50% 35%, #16233d 0%, #0b1220 75%, #070b14 100%)",
+                color: "#ffffff",
+                gap: "8px",
+                zIndex: 2,
+                opacity: showCover ? 1 : 0,
+                transition: "opacity 0.35s ease",
+                pointerEvents: "none",
+            }}
+        >
+            <span
                 style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    objectPosition: `${thumbnail.posX ?? 50}% ${thumbnail.posY ?? 50}%`,
-                    transform: `scale(${(thumbnail.zoom ?? 100) / 100})`,
-                    transformOrigin: `${thumbnail.posX ?? 50}% ${thumbnail.posY ?? 50}%`,
-                    zIndex: 2,
-                    opacity: showThumb ? 1 : 0,
-                    transition: "opacity 0.35s ease",
-                    pointerEvents: "none",
+                    fontSize: "clamp(1rem, 1.5vw, 1.25rem)",
+                    fontWeight: 700,
+                    letterSpacing: "-0.01em",
+                    lineHeight: 1.25,
+                    color: "#ffffff",
+                    textShadow: "0 2px 12px rgba(0,0,0,0.45)",
                 }}
-            />
-        )}
+            >
+                {title || "Property Reel"}
+            </span>
+            {location && (
+                <span
+                    style={{
+                        fontSize: "0.78rem",
+                        fontWeight: 500,
+                        color: "#38bdf8",
+                        letterSpacing: "0.03em",
+                    }}
+                >
+                    {location}
+                </span>
+            )}
+            <span
+                style={{
+                    marginTop: "4px",
+                    fontSize: "0.65rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.14em",
+                    color: "rgba(255,255,255,0.65)",
+                }}
+            >
+                Loading Video...
+            </span>
+        </div>
     </div>;
 }
 
 export default function PropertyReels({ property = null, previewData = null }) {
     const { data } = usePublicData(propertyShortService.list, "", "property-shorts");
-    const { data: universalThumbData } = usePublicData(contentService.getUniversalReelThumbnail, "", "universal-reel-thumbnail");
     const fetchedReels = Array.isArray(data) ? data : EMPTY_REELS;
     const [selectedReel, setSelectedReel] = useState(null);
 
@@ -364,25 +397,8 @@ export default function PropertyReels({ property = null, previewData = null }) {
                                 aria-label={`Watch reel: ${reel.title}`}
                             >
                                 <ReelPreview
-                                    thumbnail={(() => {
-                                        const customThumb = (reel.thumbnailUrl || "").trim();
-                                        const univThumb = (universalThumbData?.thumbnail || "").trim();
-                                        const rawThumb = customThumb || univThumb;
-                                        if (!rawThumb) return null;
-                                        const url = (rawThumb.startsWith("/media/") || rawThumb.startsWith("/uploads/")) && API_ORIGIN
-                                            ? `${API_ORIGIN}${rawThumb}`
-                                            : rawThumb;
-                                        const adj = customThumb
-                                            ? (universalThumbData?.reelAdjustments?.[reel.id] || { zoom: 100, posX: 50, posY: 50 })
-                                            : (universalThumbData?.imageAdjustment || { zoom: 100, posX: 50, posY: 50 });
-                                        return {
-                                            url,
-                                            alt: reel.title || "Property Reel",
-                                            zoom: adj.zoom ?? 100,
-                                            posX: adj.posX ?? 50,
-                                            posY: adj.posY ?? 50,
-                                        };
-                                    })()}
+                                    title={reel.propertyName || reel.title || "Property Reel"}
+                                    location={reel.locality || reel.location || ""}
                                 >
                                     {(() => {
                                         const rawVideoUrl = reel.youtubeUrl || reel.videoUrl || "";
