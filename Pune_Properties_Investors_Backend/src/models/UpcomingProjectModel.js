@@ -83,12 +83,27 @@ export const UpcomingProjectModel = {
     },
 
     async create(data) {
-        const slug =
+        const title = String(data.title || "Upcoming Project").trim();
+        let baseSlug = (
             data.slug ||
-            (data.title || "upcoming-project")
+            title
                 .toLowerCase()
                 .replace(/[^a-z0-9]+/g, "-")
-                .replace(/(^-|-$)/g, "");
+                .replace(/(^-|-$)/g, "") ||
+            "upcoming-project"
+        ).slice(0, 175);
+
+        const existingSlug = await query("SELECT id FROM upcoming_projects WHERE slug = ? LIMIT 1", [baseSlug]);
+        const slug = existingSlug && existingSlug.length > 0
+            ? `${baseSlug}-${Date.now().toString().slice(-5)}`
+            : baseSlug;
+
+        const youtubeUrl = String(data.youtubeUrl || data.youtube_url || "").trim();
+        let youtubeId = String(data.youtubeId || data.youtube_id || "").trim();
+        if (!youtubeId && youtubeUrl) {
+            const m = youtubeUrl.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            if (m?.[1]) youtubeId = m[1];
+        }
 
         const sql = `
             INSERT INTO upcoming_projects (
@@ -101,16 +116,16 @@ export const UpcomingProjectModel = {
         `;
         const params = [
             slug,
-            data.title,
+            title,
             data.brandSubtext || data.brand_subtext || null,
             data.developer || null,
-            data.location,
+            String(data.location || data.locality || "Pune").trim(),
             data.locality || null,
             data.badgeText || data.badge_text || "",
             data.reraStatus || data.rera_status || "",
-            data.youtubeUrl || data.youtube_url,
-            data.youtubeId || data.youtube_id,
-            data.videoStartSeconds ?? (data.video_start_seconds ?? 0),
+            youtubeUrl,
+            youtubeId,
+            Number(data.videoStartSeconds ?? (data.video_start_seconds ?? 0)) || 0,
             data.configurations || null,
             data.configurationsSub || data.configurations_sub || null,
             data.price || null,
@@ -123,7 +138,7 @@ export const UpcomingProjectModel = {
             data.whatsappNumber || data.whatsapp_number || "917398174444",
             data.isActive !== undefined ? (data.isActive ? 1 : 0) : 1,
             data.isFeatured !== undefined ? (data.isFeatured ? 1 : 0) : 0,
-            data.displayOrder ?? (data.display_order ?? 0),
+            Number(data.displayOrder ?? (data.display_order ?? 0)) || 0,
         ];
 
         const result = await query(sql, params);
