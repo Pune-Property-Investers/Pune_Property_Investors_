@@ -1,7 +1,11 @@
 import { apiRequest } from "../services/api.js";
 
-export function fetchPublishedSeo(urlPath) {
-    return apiRequest("/seo/public/resolve?url=" + encodeURIComponent(urlPath), { timeoutMs: 5000 });
+export async function fetchPublishedSeo(urlPath) {
+    try {
+        return await apiRequest("/seo/public/resolve?url=" + encodeURIComponent(urlPath), { timeoutMs: 5000 });
+    } catch {
+        return null;
+    }
 }
 
 export async function resolvePublishedMetadata(urlPath, fallbackMetadata = {}) {
