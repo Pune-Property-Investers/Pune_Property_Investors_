@@ -118,6 +118,7 @@ function buildDetailsMeta(src = {}) {
         projectName: src.projectName ?? "",
         areaUnit: src.areaUnit,
         brochureUrl: src.brochureUrl,
+        googleMapUrl: src.googleMapUrl ?? "",
         publicationStatus: src.publicationStatus,
         cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
         aboutPopupDetails: src.aboutPopupDetails ?? "",

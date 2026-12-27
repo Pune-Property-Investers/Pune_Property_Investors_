@@ -201,6 +201,7 @@ export default function PropertyDetailsManager() {
             locality: item.locality || "",
             city: item.city ?? "",
             location: item.location || "",
+            googleMapUrl: item.googleMapUrl || "",
             price: item.numericPrice ?? "",
             priceLabel: item.priceLabel || "",
             area: item.area ?? "",
@@ -670,6 +671,18 @@ export default function PropertyDetailsManager() {
                                         onChange={(e) => handleField("location", e.target.value)}
                                         placeholder="e.g. Hinjewadi, Pune"
                                     />
+                                </div>
+                                <div className="admin-field admin-field--full">
+                                    <label className="admin-label">Google Map URL (Exact Location Pin)</label>
+                                    <input
+                                        className="admin-input"
+                                        value={form.googleMapUrl ?? ""}
+                                        onChange={(e) => handleField("googleMapUrl", e.target.value)}
+                                        placeholder="Paste Google Maps place URL, coordinates link, or embed URL"
+                                    />
+                                    <span style={{ fontSize: "0.75rem", color: "#64748b", marginTop: 4, display: "block" }}>
+                                        Paste any Google Maps link (e.g. <code>https://www.google.com/maps/place/.../@18.54,73.95,17z/...</code> or Share → Embed HTML/URL) to show the exact pin on the Location &amp; Neighbourhood Map.
+                                    </span>
                                 </div>
                             </div>
 
