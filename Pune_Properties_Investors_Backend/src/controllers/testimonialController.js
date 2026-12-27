@@ -1,4 +1,5 @@
 import { TestimonialModel } from "../models/TestimonialModel.js";
+import { TrashService } from "../services/trashService.js";
 
 export const getTestimonials = async (req, res) => {
     try {
@@ -90,8 +91,13 @@ export const updateTestimonial = async (req, res) => {
 
 export const deleteTestimonial = async (req, res) => {
     try {
-        const success = await TestimonialModel.delete(req.params.id);
-        if (!success) {
+        const result = await TrashService.softDelete({
+            moduleKey: "testimonials",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        if (!result) {
             return res.status(404).json({
                 success: false,
                 message: "Testimonial not found",
@@ -99,7 +105,8 @@ export const deleteTestimonial = async (req, res) => {
         }
         res.status(200).json({
             success: true,
-            message: "Testimonial deleted successfully",
+            data: result,
+            message: "Testimonial moved to Trash Bin",
         });
     } catch (err) {
         console.error("deleteTestimonial error:", err);

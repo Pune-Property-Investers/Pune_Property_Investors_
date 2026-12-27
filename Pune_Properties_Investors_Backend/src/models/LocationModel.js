@@ -6,8 +6,27 @@ function normalizeLocationText(text) {
         .replace(/charholi/g, "charoli")
         .replace(/hinjawadi/g, "hinjewadi")
         .replace(/kondhwa/g, "kondwa")
+        .replace(/vadgaon/g, "wadgaon")
         .replace(/\s+/g, " ")
         .trim();
+}
+
+function getPropertyLocationSearchText(property) {
+    if (!property) return "";
+    const localityOnly = String(property.locality || "").trim();
+    const locationOnly = String(property.location || "").trim();
+    if (localityOnly || locationOnly) {
+        return normalizeLocationText(`${localityOnly} ${locationOnly}`);
+    }
+    return normalizeLocationText(
+        [
+            property.city,
+            property.title,
+            property.slug ? String(property.slug).replace(/-/g, " ") : "",
+        ]
+            .filter(Boolean)
+            .join(" ")
+    );
 }
 
 function matchesLocationFilter(property, locationFilter) {
@@ -15,18 +34,7 @@ function matchesLocationFilter(property, locationFilter) {
     const target = normalizeLocationText(locationFilter);
     if (!target) return true;
 
-    const searchable = normalizeLocationText(
-        [
-            property.locality,
-            property.location,
-            property.city,
-            property.title,
-            property.slug ? String(property.slug).replace(/-/g, " ") : "",
-            property.description,
-        ]
-            .filter(Boolean)
-            .join(" ")
-    );
+    const searchable = getPropertyLocationSearchText(property);
     if (searchable.includes(target)) return true;
 
     const tokens = target.split(/\s+/).filter(Boolean);

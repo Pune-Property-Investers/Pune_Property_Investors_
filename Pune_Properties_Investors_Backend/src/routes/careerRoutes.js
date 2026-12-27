@@ -10,6 +10,7 @@ import {
     createApplication
 } from "../controllers/careerController.js";
 import { CareerModel } from "../models/CareerModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess } from "../views/responseView.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
 
@@ -61,8 +62,13 @@ router.patch("/applications/:id", verifyToken, requireAdmin, async (req, res, ne
 
 router.delete("/applications/:id", verifyToken, requireAdmin, async (req, res, next) => {
     try {
-        await CareerModel.deleteApplication(req.params.id);
-        return renderSuccess(res, null, "Application deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "career_applications",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Application moved to Trash Bin");
     } catch (err) {
         next(err);
     }

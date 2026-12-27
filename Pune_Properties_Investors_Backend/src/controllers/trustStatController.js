@@ -1,4 +1,5 @@
 import { TrustStatModel } from "../models/TrustStatModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listTrustStats = async (req, res, next) => {
@@ -41,8 +42,13 @@ export const updateTrustStat = async (req, res, next) => {
 
 export const deleteTrustStat = async (req, res, next) => {
     try {
-        await TrustStatModel.delete(req.params.id);
-        return renderSuccess(res, null, "Trust stat deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "trust_stats",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Trust stat moved to Trash Bin");
     } catch (err) {
         next(err);
     }

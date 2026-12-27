@@ -1,4 +1,5 @@
 import { LocationModel } from "../models/LocationModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listLocations = async (req, res, next) => {
@@ -40,8 +41,13 @@ export const updateLocation = async (req, res, next) => {
 
 export const deleteLocation = async (req, res, next) => {
     try {
-        await LocationModel.delete(req.params.id);
-        return renderSuccess(res, null, "Location deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "locations",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Location moved to Trash Bin");
     } catch (err) {
         next(err);
     }

@@ -143,3 +143,16 @@ export const requireSeoPermission = (permission) => (req, res, next) => {
     }
     next();
 };
+
+/**
+ * Middleware: Strict Super Admin Only (for Trash Bin & Recovery System)
+ */
+export const requireSuperAdmin = (req, res, next) => {
+    if (!req.user || req.user.role !== SEO_ROLES.SUPER_ADMIN) {
+        return res.status(403).json({
+            success: false,
+            message: "Forbidden: Super Admin privileges required"
+        });
+    }
+    next();
+};

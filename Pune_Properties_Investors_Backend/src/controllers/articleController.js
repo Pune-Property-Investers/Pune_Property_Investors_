@@ -1,4 +1,5 @@
 import { ArticleModel } from "../models/ArticleModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listArticles = async (req, res, next) => {
@@ -42,8 +43,13 @@ export const updateArticle = async (req, res, next) => {
 
 export const deleteArticle = async (req, res, next) => {
     try {
-        await ArticleModel.delete(req.params.id);
-        return renderSuccess(res, null, "Article deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "blogs",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Article moved to Trash Bin");
     } catch (err) {
         next(err);
     }

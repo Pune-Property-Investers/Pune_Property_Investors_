@@ -1,4 +1,5 @@
 import { query } from "../config/db.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 import { computeHealthScore, resolveTemplateString } from "../services/seoCoreService.js";
 import { buildSitemapXml, runTechnicalAudit, validateRedirectRule } from "../services/seoAuditService.js";
@@ -426,8 +427,13 @@ export const createRedirect = async (req, res) => {
 
 export const deleteRedirect = async (req, res) => {
     try {
-        await query("DELETE FROM seo_redirects WHERE id = ?", [Number(req.params.id)]);
-        return renderSuccess(res, { deleted: true }, "Redirect removed");
+        const result = await TrashService.softDelete({
+            moduleKey: "seo_redirects",
+            id: Number(req.params.id),
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result || { deleted: true }, "Redirect moved to Trash Bin");
     } catch (err) {
         return renderError(res, err.message, 500);
     }

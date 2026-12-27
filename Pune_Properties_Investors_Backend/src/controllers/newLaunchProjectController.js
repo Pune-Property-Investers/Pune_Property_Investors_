@@ -1,4 +1,5 @@
 import { NewLaunchProjectModel } from "../models/NewLaunchProjectModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listNewLaunches = async (req, res, next) => {
@@ -40,8 +41,13 @@ export const updateNewLaunch = async (req, res, next) => {
 
 export const deleteNewLaunch = async (req, res, next) => {
     try {
-        await NewLaunchProjectModel.delete(req.params.id);
-        return renderSuccess(res, null, "New launch project deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "new_launches",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "New launch project moved to Trash Bin");
     } catch (err) {
         next(err);
     }

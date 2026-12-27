@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { query } from "../config/db.js";
+import { TrashService } from "../services/trashService.js";
 import { convertPortrait, PortraitConversionError } from "../services/portraitConversionService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 import {
@@ -758,8 +759,13 @@ export const deleteMedia = async (req, res, next) => {
         if (row.storage_path) {
             moveStoredFileToTrash(row.storage_path, id);
         }
-        await query("UPDATE media SET deleted_at = NOW() WHERE id = ?", [String(id)]);
-        return renderSuccess(res, { id: String(id) }, "Media moved to recovery trash");
+        const trashRes = await TrashService.softDelete({
+            moduleKey: "media",
+            id: String(id),
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, trashRes || { id: String(id) }, "Media moved to Trash Bin");
     } catch (err) {
         next(err);
     }
