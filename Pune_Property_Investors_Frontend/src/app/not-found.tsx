@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { Home, ArrowLeft } from "lucide-react";
 import Header from "../components/layouts/Header";
@@ -10,6 +10,62 @@ import "./not-found.css";
 
 const PropertyDetails = dynamic(() => import("../components/pages/PropertyDetails"));
 const Blog = dynamic(() => import("../components/pages/Blog"));
+const BuyProperties = dynamic(() => import("../components/pages/BuyProperties"));
+
+const SEO_LOCALITY_ALIASES: Array<[RegExp, string]> = [
+    [/keshav[\s-]*nagar|keshavnagar/i, "Keshav Nagar"],
+    [/dhanori/i, "Dhanori"],
+    [/wagholi/i, "Wagholi"],
+    [/kharadi/i, "Kharadi"],
+    [/mundhwa/i, "Mundhwa"],
+    [/baner/i, "Baner"],
+    [/wakad/i, "Wakad"],
+    [/hinjewadi|hinjawadi/i, "Hinjewadi"],
+    [/hadapsar/i, "Hadapsar"],
+    [/viman[\s-]*nagar/i, "Viman Nagar"],
+    [/kalyani[\s-]*nagar/i, "Kalyani Nagar"],
+    [/koregaon[\s-]*park/i, "Koregaon Park"],
+    [/magarpatta/i, "Magarpatta"],
+    [/wadgaon[\s-]*sheri|vadgaon[\s-]*sheri/i, "Wadgaon Sheri"],
+    [/undri/i, "Undri"],
+    [/kondhwa|kondwa/i, "Kondwa"],
+    [/nibm/i, "NIBM"],
+    [/wanowrie/i, "Wanowrie"],
+    [/handewadi/i, "Handewadi"],
+    [/charholi|charoli/i, "Charoli"],
+    [/dighi/i, "Dighi"],
+    [/lohegaon/i, "Lohegaon"],
+    [/tathawade/i, "Tathawade"],
+    [/ravet/i, "Ravet"],
+    [/punawale/i, "Punawale"],
+    [/balewadi/i, "Balewadi"],
+    [/aundh/i, "Aundh"],
+    [/kothrud/i, "Kothrud"],
+    [/bavdhan/i, "Bavdhan"],
+    [/narhe/i, "Narhe"],
+    [/katraj/i, "Katraj"],
+    [/camp/i, "Camp"],
+];
+
+function matchSeoKeywordRoute(path: string) {
+    const cleaned = path.replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (!cleaned || cleaned.includes("/")) return null;
+
+    let location: string | undefined;
+    for (const [pattern, label] of SEO_LOCALITY_ALIASES) {
+        if (pattern.test(cleaned)) {
+            location = label;
+            break;
+        }
+    }
+    if (!location) return null;
+
+    const bhkMatch = cleaned.match(/\b([1-5])[\s-]*bhk\b/i);
+    const bhk = bhkMatch ? bhkMatch[1] : undefined;
+    const propertyType = /\bapartments?\b/i.test(cleaned) ? "Apartment" : undefined;
+
+    return { location, bhk, propertyType };
+}
 
 export default function NotFound() {
     // Static hosts serve this page for records created after the last export.
@@ -27,6 +83,18 @@ export default function NotFound() {
         ? <PropertyDetails propertyId={property[2]} />
         : <PropertyDetails propertySlug={property[2]} />;
     if (path.startsWith("/insights/")) return <Blog articleSlug={path.slice(10)} />;
+    const seoMatch = matchSeoKeywordRoute(path);
+    if (seoMatch) {
+        return (
+            <Suspense fallback={<div className="page-loading-fallback">Loading properties...</div>}>
+                <BuyProperties
+                    defaultLocation={seoMatch.location}
+                    defaultBhk={seoMatch.bhk}
+                    defaultPropertyType={seoMatch.propertyType}
+                />
+            </Suspense>
+        );
+    }
     return (
         <div className="not-found-page">
             <Header />
