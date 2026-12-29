@@ -19,6 +19,7 @@ import { propertyService } from "../../../services/property.service";
 import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
 import { resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
+import { mergeAmenities } from "../../../lib/amenities";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
@@ -276,10 +277,11 @@ export default function PropertyDetailsManager() {
     };
 
     const addAmenity = (valInput) => {
-        const val = (valInput ?? amenityInput).trim();
-        if (!val) return;
-        if (!form.amenities.includes(val)) {
-            handleField("amenities", [...form.amenities, val]);
+        const val = valInput ?? amenityInput;
+        if (!val || !String(val).trim()) return;
+        const merged = mergeAmenities(form.amenities, val);
+        if (merged.length !== form.amenities.length) {
+            handleField("amenities", merged);
         }
         if (valInput === undefined) setAmenityInput("");
     };

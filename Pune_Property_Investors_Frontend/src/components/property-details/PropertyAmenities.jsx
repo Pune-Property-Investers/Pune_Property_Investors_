@@ -116,10 +116,25 @@ const amenityIcons = {
     bms: SecurityIcon,
 };
 
+function BulletDotIcon({ size = 24, className = "" }) {
+    return (
+        <svg
+            width={size}
+            height={size}
+            viewBox="0 0 24 24"
+            fill="none"
+            className={className}
+            aria-hidden="true"
+        >
+            <circle cx="12" cy="12" r="4" fill="currentColor" />
+        </svg>
+    );
+}
+
 function getAmenityIcon(amenity) {
     const text = String(amenity).toLowerCase();
     const match = Object.keys(amenityIcons).find((key) => text.includes(key));
-    return match ? amenityIcons[match] : CheckFloorIcon;
+    return match ? amenityIcons[match] : BulletDotIcon;
 }
 
 export default function PropertyAmenities({
@@ -163,9 +178,14 @@ export default function PropertyAmenities({
         }
     });
 
-    const internalList = customInternal;
-    const outdoorList = customOutdoor;
-    const allList = [...outdoorList, ...internalList];
+    const withIconsFirst = (list) => [
+        ...list.filter((item) => item.icon !== BulletDotIcon),
+        ...list.filter((item) => item.icon === BulletDotIcon),
+    ];
+
+    const internalList = withIconsFirst(customInternal);
+    const outdoorList = withIconsFirst(customOutdoor);
+    const allList = withIconsFirst([...outdoorList, ...internalList]);
 
     // Carousel slides list
     const slides = entries.filter(item => item.image);

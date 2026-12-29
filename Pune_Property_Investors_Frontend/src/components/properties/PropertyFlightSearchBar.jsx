@@ -339,38 +339,20 @@ export default function PropertyFlightSearchBar({
                         </button>
                     )}
 
-                    {/* Filter icon inside box for full listing bar */}
-                    {showFilterChips && (
-                        <button
-                            type="button"
-                            onClick={onOpenFilterDrawer}
-                            className={`property-search-bar__filter-btn ${activeFilterCount > 0 ? "is-active" : ""}`}
-                            aria-label="Open advanced property filters"
-                            title="Open filters"
-                        >
-                            <SlidersHorizontal size={16} className="property-search-bar__filter-icon" />
-                            {activeFilterCount > 0 && (
-                                <span className="property-search-bar__filter-count">{activeFilterCount}</span>
-                            )}
-                        </button>
-                    )}
-                </div>
-
-                {/* Transparent filter icon outside rounded rectangle on detailed property header */}
-                {!showFilterChips && (
+                    {/* Filter icon inside search bar */}
                     <button
                         type="button"
                         onClick={onOpenFilterDrawer}
-                        className={`property-search-bar__filter-btn property-search-bar__filter-btn--transparent ${activeFilterCount > 0 ? "is-active" : ""}`}
+                        className={`property-search-bar__filter-btn ${activeFilterCount > 0 ? "is-active" : ""}`}
                         aria-label="Open advanced property filters"
                         title="Open filters"
                     >
-                        <SlidersHorizontal size={17} className="property-search-bar__filter-icon" />
+                        <SlidersHorizontal size={16} className="property-search-bar__filter-icon" />
                         {activeFilterCount > 0 && (
                             <span className="property-search-bar__filter-count">{activeFilterCount}</span>
                         )}
                     </button>
-                )}
+                </div>
             </div>
 
             {/* 2. QUICK FILTER CHIPS ROW: BHK ▾, Area ▾, Property Type ▾, ✦ New Projects, Filters, ⇅ */}

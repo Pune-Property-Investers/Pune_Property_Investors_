@@ -30,7 +30,6 @@ import HomeSectionHeader from "./HomeSectionHeader";
 import "./FeaturedProperties.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 
 import { usePublicData } from "../../hooks/usePublicData";
@@ -708,15 +707,14 @@ export default function FeaturedProperties({ previewData }) {
                 />
 
                 {/* Slideshow Viewport: Each Project has its Own Distinct Slide Container */}
-                <div className="pune-projects-santa-wrapper">
-                    <div
-                        className="pune-projects-slider-wrapper"
-                        ref={stageContainerRef}
-                        onTouchStart={handleTouchStart}
-                        onTouchMove={handleTouchMove}
-                        onTouchEnd={handleTouchEnd}
-                        onMouseDown={handleMouseDown}
-                    >
+                <div
+                    className="pune-projects-slider-wrapper"
+                    ref={stageContainerRef}
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                    onMouseDown={handleMouseDown}
+                >
                         {/* Floating Side Navigation Arrows for Desktop */}
                         {!showAllStacked && totalSlides > 1 && (
                             <>
@@ -771,7 +769,6 @@ export default function FeaturedProperties({ previewData }) {
                             ))}
                         </div>
                     </div>
-                </div>
 
                 {/* Bottom Pagination Dots (Active Gold Pill + Grey Dots for the 6 projects) */}
                 {!showAllStacked && (

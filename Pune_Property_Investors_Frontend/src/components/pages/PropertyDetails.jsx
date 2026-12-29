@@ -1,7 +1,7 @@
 "use client";
 
 import ErrorBoundary from "../common/ErrorBoundary";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -21,7 +21,6 @@ import {
     ChevronLeft,
     Heart,
     Share2,
-    Image as ImageIcon,
     X,
 } from "lucide-react";
 
@@ -30,6 +29,8 @@ import Footer from "../layouts/Footer";
 import PageHeroBanner from "../common/PageHeroBanner";
 
 import PropertyGallery from "../property-details/PropertyGallery";
+import PropertyDetailsHero from "../property-details/PropertyDetailsHero";
+import { resolveDeveloperLogoUrl } from "../../lib/developerLogos";
 import PropertyOverview from "../property-details/PropertyOverview";
 import ProjectSpecifications from "../property-details/ProjectSpecifications";
 import PropertyReels from "../property-details/PropertyReels";
@@ -71,7 +72,7 @@ function PropertyDetails({ propertyId, propertySlug }) {
 
     return (
         <>
-            <Header transparentAtTop showFilterChips={false} />
+            <Header transparentAtTop theme="property-details" showFilterChips={false} />
             {property ? (
                 <ErrorBoundary key={property.id} fallback={<p role="alert">Unable to display this property.</p>}>
                     <PropertyDetailsContent property={property} />
@@ -134,12 +135,18 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
     const [selectedBhk, setSelectedBhk] = useState(null);
     const [isFavorite, setIsFavorite] = useState(false);
     const [shareToast, setShareToast] = useState(false);
-    const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+    const [galleryIndex, setGalleryIndex] = useState(null);
+    const isGalleryModalOpen = galleryIndex !== null;
+    const [isDesktop, setIsDesktop] = useState(() =>
+        typeof window !== "undefined" && window.matchMedia("(min-width: 851px)").matches
+    );
+    useEffect(() => {
+        const desktop = window.matchMedia("(min-width: 851px)");
+        const update = () => setIsDesktop(desktop.matches);
+        desktop.addEventListener("change", update);
+        return () => desktop.removeEventListener("change", update);
+    }, []);
     const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
-    const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-    const [isHeroInstant, setIsHeroInstant] = useState(false);
-    const [isHeroPaused, setIsHeroPaused] = useState(false);
-    const heroTouchStartX = useRef(null);
 
     // Favorite handler with localStorage
     useEffect(() => {
@@ -249,7 +256,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
             const handleKeyDown = (e) => {
                 if (e.key === "Escape") {
                     setIsEnquiryModalOpen(false);
-                    setIsGalleryModalOpen(false);
+                    setGalleryIndex(null);
                     setIsAboutModalOpen(false);
                 }
             };
@@ -282,7 +289,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         matchedDbDev?.logo ||
         matchedDbDev?.logoUrl ||
         "";
-    const builderLogoSrc = normalizeDetailAssetUrl(rawLogoCandidate);
+    const builderLogoSrc = resolveDeveloperLogoUrl(rawLogoCandidate);
     const rawLogoSize = Number(property.developerLogoSize ?? property.logoSize ?? 100);
     const logoScale = (Number.isFinite(rawLogoSize) ? Math.min(250, Math.max(50, rawLogoSize)) : 100) / 100;
     const builderInitials = builderProfile.initials;
@@ -357,130 +364,40 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
         return list;
     }, [uniqueImages, selectedBhkItem]);
 
-    useEffect(() => {
-        if (selectedBhkIndex >= 0 && heroImages.length > 0) {
-            const targetIdx = selectedBhkItem?.image
-                ? heroImages.indexOf(selectedBhkItem.image)
-                : selectedBhkIndex % heroImages.length;
-            setHeroSlideIndex(targetIdx >= 0 ? targetIdx : 0);
-        }
-    }, [selectedBhkIndex, selectedBhkItem, heroImages]);
-
-    useEffect(() => {
-        if (heroImages.length <= 1 || isHeroPaused || isGalleryModalOpen) return;
-        const timer = setInterval(() => {
-            setIsHeroInstant(false);
-            setHeroSlideIndex((prev) => (prev >= heroImages.length ? 1 : prev + 1));
-        }, 2800);
-        return () => clearInterval(timer);
-    }, [heroImages.length, isHeroPaused, isGalleryModalOpen]);
-
-    const safeHeroIndex = heroImages.length > 0 ? heroSlideIndex % heroImages.length : 0;
-    const trackImages = heroImages.length > 1 ? [...heroImages, heroImages[0]] : heroImages;
+    const [activeHeroImg, setActiveHeroImg] = useState("");
+    const extendedBgSrc = activeHeroImg || heroImages[0] || normalizeDetailAssetUrl(property.image);
 
     return (
         <>
-
             <main className="property-details property-details--vtp-theme">
-                {/* 1. CINEMATIC SLIDING HERO VIEWPORT WITH SMALL PHOTO THUMBNAILS */}
-                <div
-                    className="vtp-hero-viewport"
-                    onMouseEnter={() => setIsHeroPaused(true)}
-                    onMouseLeave={() => setIsHeroPaused(false)}
-                    onTouchStart={(e) => {
-                        heroTouchStartX.current = e.touches?.[0]?.clientX ?? null;
-                        setIsHeroPaused(true);
-                    }}
-                    onTouchEnd={(e) => {
-                        const startX = heroTouchStartX.current;
-                        const endX = e.changedTouches?.[0]?.clientX ?? null;
-                        if (startX !== null && endX !== null && heroImages.length > 1) {
-                            const diff = startX - endX;
-                            if (Math.abs(diff) > 35) {
-                                setIsHeroInstant(false);
-                                setHeroSlideIndex((prev) => {
-                                    const current = prev % heroImages.length;
-                                    return diff > 0
-                                        ? current + 1
-                                        : (current - 1 + heroImages.length) % heroImages.length;
-                                });
-                            }
-                        }
-                        heroTouchStartX.current = null;
-                        setIsHeroPaused(false);
-                    }}
-                >
-                    <div
-                        className={`vtp-hero-slider-track ${isHeroInstant ? "vtp-hero-slider-track--instant" : ""}`}
-                        style={{ transform: `translate3d(-${heroSlideIndex * 100}%, 0, 0)` }}
-                        onTransitionEnd={() => {
-                            if (heroImages.length > 1 && heroSlideIndex >= heroImages.length) {
-                                setIsHeroInstant(true);
-                                setHeroSlideIndex(0);
-                                requestAnimationFrame(() => {
-                                    requestAnimationFrame(() => setIsHeroInstant(false));
-                                });
-                            }
-                        }}
-                    >
-                        {trackImages.map((imgSrc, imgIdx) => (
-                            <div className="vtp-hero-slide" key={`${imgSrc}-${imgIdx}`}>
-                                <img
-                                    src={imgSrc}
-                                    alt={`${title} - Photo ${(imgIdx % heroImages.length) + 1}`}
-                                    className="vtp-hero-img"
-                                />
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Small Photo Thumbnails Strip at Corner Count Position */}
-                    <div className="vtp-hero-thumbs-bar" aria-label="Property photos">
-                        {heroImages.map((imgSrc, imgIdx) => {
-                            const isActiveThumb = imgIdx === safeHeroIndex;
-                            return (
-                                <button
-                                    key={`thumb-${imgSrc}-${imgIdx}`}
-                                    type="button"
-                                    className={`vtp-hero-thumb-btn ${isActiveThumb ? "vtp-hero-thumb-btn--active" : ""}`}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setHeroSlideIndex(imgIdx);
-                                    }}
-                                    aria-label={`Show photo ${imgIdx + 1}`}
-                                    aria-current={isActiveThumb ? "true" : undefined}
-                                >
-                                    <img
-                                        src={imgSrc}
-                                        alt={`${title} thumbnail ${imgIdx + 1}`}
-                                        className="vtp-hero-thumb-img"
-                                    />
-                                </button>
-                            );
-                        })}
-                        <button
-                            type="button"
-                            className="vtp-hero-thumb-expand"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setIsGalleryModalOpen(true);
-                            }}
-                            title="Open full gallery"
-                            aria-label="Open full photo gallery"
-                        >
-                            <ImageIcon size={13} />
-                        </button>
-                    </div>
-                </div>
-
-                <div className="property-details__container">
-                    {/* 2. FLOATING OVERLAPPING HERO CARD (EXACT PHOTO REPLICA) */}
-                    <div className="vtp-floating-card-wrapper">
+                <div className="property-showcase">
+                    {extendedBgSrc && (
+                        <div className="property-showcase__extended-bg" aria-hidden="true">
+                            <img
+                                src={extendedBgSrc}
+                                alt=""
+                                className="property-showcase__extended-bg-img"
+                            />
+                        </div>
+                    )}
+                    <PropertyDetailsHero
+                        isDesktop={isDesktop}
+                        images={heroImages}
+                        primary={normalizeDetailAssetUrl(property.image)}
+                        selectedBhkItem={selectedBhkItem}
+                        selectedBhkIndex={selectedBhkIndex}
+                        title={title}
+                        galleryOpen={isGalleryModalOpen}
+                        onOpen={setGalleryIndex}
+                        onActiveImageChange={setActiveHeroImg}
+                    />
+                    <div className="property-details__container vtp-floating-card-wrapper">
                         <section className="vtp-floating-card" aria-label="Property summary">
-                            {/* Main Row: Property Name -> BHK Pill -> Location + Round Builder Logo */}
                             <div className="vtp-card-title-row">
                                 <div className="vtp-card-title-col">
-                                    <h1 className="vtp-card-title">{displayPropertyName}</h1>
+                                    <h1 className={`vtp-card-title${displayPropertyName.length > 14 ? " vtp-card-title--long" : ""}`}>
+                                        {displayPropertyName}
+                                    </h1>
 
                                     <div className="vtp-card-badge">
                                         <span>{selectedBhk || bhkBadge}</span>
@@ -495,6 +412,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                 <div className="vtp-card-builder-logo-col" title={builderProfile?.name || developerName}>
                                     {builderLogoSrc ? (
                                         <img
+                                            key={builderLogoSrc}
                                             src={builderLogoSrc}
                                             alt={builderProfile?.name || developerName}
                                             className="vtp-card-builder-logo-img"
@@ -516,7 +434,6 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                 </div>
                             </div>
 
-                            {/* BHK & Price Horizontal Row (Top: BHK, Below: Price) */}
                             <div className="vtp-bhk-price-row" aria-label="Configurations and prices">
                                 {bhkPriceItems.map((item, idx) => {
                                     const isActive = selectedBhk === item.label;
@@ -530,15 +447,26 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                                             }
                                             aria-pressed={isActive}
                                         >
-                                            <span className="vtp-bhk-price-item__bhk">{item.label}</span>
-                                            <span className="vtp-bhk-price-item__price">{item.price}</span>
+                                            <span className="vtp-bhk-price-item__bhk">
+                                                {isDesktop ? String(item.label).replace(/^Premium\s+|\s+Luxury Residences$/gi, "") : item.label}
+                                            </span>
+                                            <span className="vtp-bhk-price-item__price">
+                                                {isDesktop ? String(item.price).replace(/(\d)\s+(Cr|L|Lakhs?|Crores?)\b/gi, "$1\u00a0$2") : item.price}
+                                            </span>
                                         </button>
                                     );
                                 })}
                             </div>
+                            {isDesktop && (
+                                <button className="property-showcase__enquire" type="button" onClick={() => setIsEnquiryModalOpen(true)}>
+                                    Enquire Now <ArrowRight aria-hidden="true" strokeWidth={1.7} />
+                                </button>
+                            )}
                         </section>
                     </div>
+                </div>
 
+                <div className="property-details__container">
                     {/* 3. 3-COLUMN STATS ROW: Carpet Area | Possession | Property Price */}
                     <div className="vtp-stats-row">
                         <div className="vtp-stat-item">
@@ -734,7 +662,7 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
             {isGalleryModalOpen && (
                 <div
                     className="vtp-gallery-modal-backdrop"
-                    onClick={() => setIsGalleryModalOpen(false)}
+                    onClick={() => setGalleryIndex(null)}
                     role="dialog"
                     aria-modal="true"
                 >
@@ -745,12 +673,12 @@ export function PropertyDetailsContent({ property, isPreview = false, forcedThem
                         <button
                             type="button"
                             className="vtp-gallery-modal-close"
-                            onClick={() => setIsGalleryModalOpen(false)}
+                            onClick={() => setGalleryIndex(null)}
                             aria-label="Close photo gallery"
                         >
                             <X size={22} />
                         </button>
-                        <PropertyGallery images={uniqueImages} title={title} />
+                        <PropertyGallery images={heroImages} title={title} initialIndex={galleryIndex} />
                     </div>
                 </div>
             )}

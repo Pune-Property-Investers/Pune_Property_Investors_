@@ -24,7 +24,6 @@ import "./NewLaunchProjects.css";
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
-
 function normalizeNewLaunchUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
     const trimmed = rawUrl.trim();
@@ -57,40 +56,14 @@ export function NewLaunchProjectCard({
     onNext,
     disableLink = false,
     detailsHref,
-    forceViewportMode = null,
 }) {
-    const [isMobileViewport, setIsMobileViewport] = useState(false);
-
-    useEffect(() => {
-        if (forceViewportMode) return;
-        if (typeof window === "undefined") return;
-        const mq = window.matchMedia("(max-width: 767px)");
-        const update = () => setIsMobileViewport(Boolean(mq.matches));
-        update();
-        mq.addEventListener?.("change", update);
-        return () => mq.removeEventListener?.("change", update);
-    }, [forceViewportMode]);
-
     if (!project) return null;
-    const useMobileMedia = forceViewportMode ? forceViewportMode === "mobile" : isMobileViewport;
-    const mobileRawList =
-        Array.isArray(project.mobileImages) && project.mobileImages.length > 0
-            ? project.mobileImages
-            : (Array.isArray(project.mobileGallery) ? project.mobileGallery : []);
-    const hasMobileImages = mobileRawList.map((u) => normalizeNewLaunchUrl(u)).filter(Boolean).length > 0;
-
     const rawList =
-        useMobileMedia && hasMobileImages
-            ? mobileRawList
-            : (Array.isArray(project.images) && project.images.length > 0
-                ? project.images
-                : (Array.isArray(project.gallery) && project.gallery.length > 0
-                    ? project.gallery
-                    : [project.image]));
-    const activeAdjustments =
-        useMobileMedia && hasMobileImages
-            ? project.mobileImageAdjustments
-            : project.imageAdjustments;
+        Array.isArray(project.images) && project.images.length > 0
+            ? project.images
+            : (Array.isArray(project.gallery) && project.gallery.length > 0
+                ? project.gallery
+                : [project.image]);
     const projectImages = rawList
         .map((u) => normalizeNewLaunchUrl(u))
         .filter(Boolean);
@@ -116,31 +89,20 @@ export function NewLaunchProjectCard({
             >
                 {/* Full-Bleed Background Image with Crossfade */}
                 <div className="new-launch-project-card__bg">
-                    {safeImages.map((imgUrl, iIdx) => {
-                        const adj = Array.isArray(activeAdjustments) ? activeAdjustments[iIdx] : null;
-                        const zoom = Number(adj?.zoom) || 100;
-                        const posX = adj?.posX ?? 50;
-                        const posY = adj?.posY ?? 50;
-                        return (
-                            <img
-                                key={iIdx}
-                                src={imgUrl}
-                                {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
-                                alt={`${project.title || project.name} photo ${iIdx + 1}`}
-                                className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
-                                    ? "new-launch-project-card__img--active"
-                                    : ""
-                                    }`}
-                                style={{
-                                    objectPosition: `${posX}% ${posY}%`,
-                                    transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
-                                    transformOrigin: `${posX}% ${posY}%`,
-                                }}
-                                loading="lazy"
-                                decoding="async"
-                            />
-                        );
-                    })}
+                    {safeImages.map((imgUrl, iIdx) => (
+                        <img
+                            key={iIdx}
+                            src={imgUrl}
+                            {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
+                            alt={`${project.title || project.name} photo ${iIdx + 1}`}
+                            className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
+                                ? "new-launch-project-card__img--active"
+                                : ""
+                                }`}
+                            loading="lazy"
+                            decoding="async"
+                        />
+                    ))}
                     <div className="new-launch-project-card__scrim" />
                 </div>
 
@@ -424,15 +386,14 @@ export default function NewLaunchProjects({ previewData }) {
                 </HomeSectionHeader>
 
                 {/* DISTINCT PROJECT CONTAINER SLIDESHOW */}
-                <div className="new-launch-slideshow-wrapper">
-                    <div
-                        className="new-launch-slideshow-viewport"
-                        onTouchStart={handleTouchStart}
-                        onTouchMove={handleTouchMove}
-                        onTouchEnd={handleTouchEnd}
-                        role="region"
-                        aria-label="New launch projects slideshow"
-                    >
+                <div
+                    className="new-launch-slideshow-viewport"
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                    role="region"
+                    aria-label="New launch projects slideshow"
+                >
                     <div
                         className="new-launch-slideshow-track"
                         style={{ transform: `translateX(-${activeIndex * 100}%)` }}
@@ -455,7 +416,6 @@ export default function NewLaunchProjects({ previewData }) {
                             );
                         })}
                     </div>
-                </div>
                 </div>
 
                 {/* External 8 Pagination Dots & Slide Counter below Container */}

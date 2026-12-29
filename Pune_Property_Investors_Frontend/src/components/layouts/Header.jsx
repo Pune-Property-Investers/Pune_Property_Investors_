@@ -115,6 +115,7 @@ function Header({
 }) {
     const router = useRouter();
     const pathname = usePathname();
+    const isPropertyDetail = theme === "property-details";
     const [searchQuery, setSearchQuery] = useState("");
     const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
     const [drawerFilters, setDrawerFilters] = useState(DEFAULT_DRAWER_FILTERS);
@@ -345,6 +346,7 @@ function Header({
 
     const handleSearchClick = (e) => {
         closeMenu();
+        if (isPropertyDetail) return;
         if (
             normalizedPath === "/properties" ||
             normalizedPath === "/buy" ||
@@ -633,7 +635,7 @@ function Header({
             <aside
                 className={`mobile-drawer ${menuOpen ? "mobile-drawer--open" : ""
                     }`}
-                aria-label="Mobile menu"
+                aria-label={isPropertyDetail ? "Main menu" : "Mobile menu"}
                 aria-hidden={!menuOpen}
                 inert={!menuOpen}
             >

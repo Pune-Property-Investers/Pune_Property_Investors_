@@ -6,6 +6,7 @@ import { projectService } from "../../../services/project.service";
 import { developerService } from "../../../services/developer.service";
 import { locationService } from "../../../services/location.service";
 import { useToast } from "../../../context/ToastContext";
+import { mergeAmenities } from "../../../lib/amenities";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
@@ -157,11 +158,12 @@ export default function ProjectsManager() {
         }));
     };
 
-    const addAmenity = () => {
-        const val = amenityInput.trim();
-        if (!val) return;
-        if (!form.amenities.includes(val)) {
-            handleField("amenities", [...form.amenities, val]);
+    const addAmenity = (rawVal) => {
+        const val = typeof rawVal === "string" ? rawVal : amenityInput;
+        if (!val || !val.trim()) return;
+        const merged = mergeAmenities(form.amenities, val);
+        if (merged.length !== form.amenities.length) {
+            handleField("amenities", merged);
         }
         setAmenityInput("");
     };
