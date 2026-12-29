@@ -17,7 +17,6 @@ import "./Contact.css";
 const WHATSAPP_NUMBER = "917398174444";
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VILLA_BG_IMAGE = `${BASE_PATH}/images/luxury-villa-bg.jpg`;
-const SANTA_PEEKING_IMAGE = `${BASE_PATH}/images/santa-peeking.png`;
 
 export default function Contact() {
     const [formData, setFormData] = useState({
@@ -134,17 +133,10 @@ export default function Contact() {
             <main className="contact-single-main">
                 <div className="contact-single-container">
                     {/* Luxury Villa Showcase Card Matching Reference Design */}
-                    <div className="contact-showcase-wrapper">
-                        <img
-                            src={SANTA_PEEKING_IMAGE}
-                            alt=""
-                            className="contact-santa-peeking"
-                            aria-hidden="true"
-                        />
-                        <div
-                            className="contact-showcase-frame"
-                            style={{ backgroundImage: `url(${VILLA_BG_IMAGE})` }}
-                        >
+                    <div
+                        className="contact-showcase-frame"
+                        style={{ backgroundImage: `url(${VILLA_BG_IMAGE})` }}
+                    >
                         {/* Top-Right Badge: Office Location */}
                         <div className="contact-showcase__tag contact-showcase__tag--top">
                             <span className="tag-dot" aria-hidden="true" />
@@ -320,7 +312,6 @@ export default function Contact() {
                                 </button>
                             </form>
                         </div>
-                    </div>
                     </div>
                 </div>
             </main>

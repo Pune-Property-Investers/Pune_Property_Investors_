@@ -6,6 +6,7 @@ import { propertyService } from "../../../services/property.service";
 import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
 import { resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
+import { mergeAmenities } from "../../../lib/amenities";
 import DataTable from "../common/DataTable";
 import { getPropertyPriceRange } from "../../../lib/propertyPrice";
 import { priceText } from "../../../lib/propertyDisplay";
@@ -298,11 +299,12 @@ export default function PropertiesManager() {
         setForm((prev) => ({ ...prev, [key]: value }));
     };
 
-    const addAmenity = () => {
-        const val = amenityInput.trim();
-        if (!val) return;
-        if (!form.amenities.includes(val)) {
-            handleField("amenities", [...form.amenities, val]);
+    const addAmenity = (rawVal) => {
+        const val = typeof rawVal === "string" ? rawVal : amenityInput;
+        if (!val || !val.trim()) return;
+        const merged = mergeAmenities(form.amenities, val);
+        if (merged.length !== form.amenities.length) {
+            handleField("amenities", merged);
         }
         setAmenityInput("");
     };

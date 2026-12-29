@@ -26,8 +26,7 @@
         height: 100dvh;
         max-height: 100vh;
         max-height: 100dvh;
-        overflow-x: hidden;
-        overflow-y: auto;
+        overflow: hidden;
     }
 }
 
@@ -51,25 +50,6 @@
     align-items: center;
     justify-content: center;
     min-height: 0;
-}
-
-.contact-showcase-wrapper {
-    position: relative;
-    width: 100%;
-    max-width: 1060px;
-    margin-top: 44px;
-}
-
-.contact-santa-peeking {
-    position: absolute;
-    top: -68px;
-    right: 18px;
-    width: 128px;
-    height: auto;
-    z-index: 10;
-    pointer-events: none;
-    user-select: none;
-    filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
 }
 
 /* ==========================================================================
@@ -523,12 +503,6 @@
     .contact-showcase-frame {
         border-radius: 18px;
         padding: 14px 12px;
-    }
-
-    .contact-santa-peeking {
-        top: -48px;
-        right: 12px;
-        width: 88px;
     }
 
     .contact-form-card {

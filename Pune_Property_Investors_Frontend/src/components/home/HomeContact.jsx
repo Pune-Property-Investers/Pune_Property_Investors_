@@ -19,7 +19,6 @@ import "./HomeContact.css";
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const VILLA_BG_IMAGE = `${BASE_PATH}/images/luxury-villa-bg.webp`;
-const SANTA_PEEKING_IMAGE = `${BASE_PATH}/images/santa-peeking.png`;
 
 export default function HomeContact({ previewData }) {
   const { data: dbContact, error, retry } = usePublicData(contactSettingService.get, "", "contact-settings");
@@ -158,17 +157,10 @@ export default function HomeContact({ previewData }) {
                 />
 
                 {/* 2. Outer Showcase Frame with Background Image (Desktop Only) */}
-                <div className="home-contact-showcase-wrapper home-contact-desktop-only">
-                    <img
-                        src={SANTA_PEEKING_IMAGE}
-                        alt=""
-                        className="home-contact-santa-peeking"
-                        aria-hidden="true"
-                    />
-                    <div
-                        className="editorial-showcase-frame"
-                        style={{ backgroundImage: bgImage && `url(${bgImage})` }}
-                    >
+                <div
+                    className="editorial-showcase-frame home-contact-desktop-only"
+                    style={{ backgroundImage: bgImage && `url(${bgImage})` }}
+                >
                     {/* Top-Right Badge: Office Location */}
                     {officeLocation && <div className="home-showcase__tag home-showcase__tag--top">
                         <span className="home-tag-dot" aria-hidden="true" />
@@ -351,7 +343,6 @@ export default function HomeContact({ previewData }) {
                             </div>
                         </form>
                     </div>
-                </div>
                 </div>
 
                 {/* 3. Mobile View Contact Card (Matching Exact Reference Screenshot 1-to-1) */}

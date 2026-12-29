@@ -37,16 +37,23 @@
     pointer-events: none !important;
 }
 
-/* Solid White Header for Property Details */
+/* Transparent Header for Property Details (frosted white on scroll) */
 .site-header--transparent,
-.site-header--transparent.site-header--scrolled,
 .site-header--transparent.site-header--black {
-    background: #ffffff !important;
+    background: transparent !important;
     border: none !important;
-    border-bottom: 1px solid #e8e6e0 !important;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+    border-bottom: 1px solid transparent !important;
+    box-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+}
+
+.site-header--transparent.site-header--scrolled {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-bottom: 1px solid rgba(232, 230, 224, 0.8) !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
 }
 
 /* Property Details Header (Search panel with Back button) */
@@ -954,11 +961,63 @@
    RESPONSIVE DESIGN (BREAKPOINT <= 850px)
    ========================================================================== */
 
-@media (min-width: 851px) {
+.detail-nav {
+    display: none;
+}
 
-    .mobile-drawer,
-    .mobile-drawer-backdrop {
+@media (min-width: 851px) {
+    .mobile-drawer:not(.mobile-drawer--open),
+    .mobile-drawer-backdrop:not(.mobile-drawer-backdrop--visible) {
         display: none !important;
+    }
+
+    .detail-nav {
+        display: flex;
+        align-items: center;
+        gap: 4.15vw;
+        height: clamp(60px, 4.8vw, 90px);
+        padding: 0 3vw 0 4vw;
+        background: #fcfbfb;
+        color: #0a0e14;
+        font-size: clamp(16px, 1.26vw, 24px);
+        letter-spacing: -0.025em;
+        font-weight: 450;
+        line-height: 1;
+    }
+
+    .detail-nav__brand {
+        font: 700 clamp(36px, 2.85vw, 55px)/1 var(--font-serif);
+        letter-spacing: -0.055em;
+        margin: -0.2em 3vw 0 0;
+    }
+
+    .detail-nav__search,
+    .detail-nav button {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        color: inherit;
+        border: none;
+        background: none;
+    }
+
+    .detail-nav__search {
+        margin-left: auto;
+        margin-right: -1vw;
+    }
+
+    .detail-nav svg {
+        width: clamp(28px, 2.25vw, 42px);
+        height: auto;
+    }
+
+    .detail-nav button svg {
+        width: clamp(32px, 2.65vw, 48px);
+    }
+
+    .detail-nav :is(a, button):hover {
+        color: #a6710d;
     }
 }
 

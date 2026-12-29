@@ -23,7 +23,6 @@ import "./NewLaunchProjects.css";
 
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "");
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const SANTA_GIFT_IMAGE = `${BASE_PATH}/images/santa-gift.png`;
 
 function normalizeNewLaunchUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== "string") return "";
@@ -387,21 +386,14 @@ export default function NewLaunchProjects({ previewData }) {
                 </HomeSectionHeader>
 
                 {/* DISTINCT PROJECT CONTAINER SLIDESHOW */}
-                <div className="new-launch-slideshow-wrapper">
-                    <img
-                        src={SANTA_GIFT_IMAGE}
-                        alt=""
-                        className="new-launch-santa-gift"
-                        aria-hidden="true"
-                    />
-                    <div
-                        className="new-launch-slideshow-viewport"
-                        onTouchStart={handleTouchStart}
-                        onTouchMove={handleTouchMove}
-                        onTouchEnd={handleTouchEnd}
-                        role="region"
-                        aria-label="New launch projects slideshow"
-                    >
+                <div
+                    className="new-launch-slideshow-viewport"
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                    role="region"
+                    aria-label="New launch projects slideshow"
+                >
                     <div
                         className="new-launch-slideshow-track"
                         style={{ transform: `translateX(-${activeIndex * 100}%)` }}
@@ -424,7 +416,6 @@ export default function NewLaunchProjects({ previewData }) {
                             );
                         })}
                     </div>
-                </div>
                 </div>
 
                 {/* External 8 Pagination Dots & Slide Counter below Container */}

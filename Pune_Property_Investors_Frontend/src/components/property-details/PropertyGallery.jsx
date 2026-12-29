@@ -11,8 +11,8 @@ import {
 
 import "./PropertyGallery.css";
 
-function PropertyGallery({ images = [], title = "Property" }) {
-    const [activeIndex, setActiveIndex] = useState(0);
+function PropertyGallery({ images = [], title = "Property", initialIndex = 0 }) {
+    const [activeIndex, setActiveIndex] = useState(initialIndex);
     const [lightboxOpen, setLightboxOpen] = useState(false);
 
     const validImages = [...new Set(images.filter(Boolean))];
