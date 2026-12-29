@@ -38,6 +38,52 @@ export const DEFAULT_COLUMN_MAPPING = Object.fromEntries(DEFAULT_COLUMNS.map((c)
 // In-memory lock fallback to prevent overlapping sweeps within one process
 let inProcessSweepRunning = false;
 
+function deriveEncryptionKey() {
+    const secret = process.env.JWT_SECRET || "ppi_secure_jwt_secret_key_2026_super_safe";
+    return crypto.createHash("sha256").update(`ppi-gsheets:${secret}`).digest();
+}
+
+function encryptCredentials(obj) {
+    const key = deriveEncryptionKey();
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(obj), "utf8"), cipher.final()]);
+    const authTag = cipher.getAuthTag();
+    return `${iv.toString("base64")}:${authTag.toString("base64")}:${encrypted.toString("base64")}`;
+}
+
+function decryptCredentials(payload) {
+    if (!payload || typeof payload !== "string") return null;
+    try {
+        const parts = payload.split(":");
+        if (parts.length !== 3) return null;
+        const [ivB64, tagB64, dataB64] = parts;
+        const key = deriveEncryptionKey();
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(ivB64, "base64"));
+        decipher.setAuthTag(Buffer.from(tagB64, "base64"));
+        const decrypted = Buffer.concat([
+            decipher.update(Buffer.from(dataB64, "base64")),
+            decipher.final(),
+        ]).toString("utf8");
+        const parsed = JSON.parse(decrypted);
+        if (parsed?.email && parsed?.privateKey) return parsed;
+        return null;
+    } catch {
+        return null;
+    }
+}
+
+function hydrateRuntimeCredentialsFromRow(row) {
+    if (!row?.credentials_encrypted) return;
+    const dec = decryptCredentials(row.credentials_encrypted);
+    if (dec?.email && dec?.privateKey) {
+        googleSheetsClient.setRuntimeCredentials({
+            email: dec.email,
+            privateKey: dec.privateKey,
+        });
+    }
+}
+
 /**
  * Formats an ISO timestamp into DD/MM/YYYY and HH:mm:ss in the configured timezone.
  */
@@ -573,6 +619,7 @@ export async function syncRecordWithClient({
 export const GoogleSheetsSyncService = {
     async getConfig() {
         const row = await ensureIntegrationRow();
+        hydrateRuntimeCredentialsFromRow(row);
         return formatIntegrationRow(row);
     },
 
@@ -585,11 +632,80 @@ export const GoogleSheetsSyncService = {
             serviceAccount: {
                 configured: creds.configured,
                 email: creds.email,
+                source: creds.source || "none",
                 error: creds.error,
             },
             defaultColumns: DEFAULT_COLUMNS,
             stats,
         };
+    },
+
+    async saveCredentials(payload = {}, actor = "super_admin") {
+        let email = String(payload.email || payload.client_email || "").trim();
+        let privateKey = String(payload.privateKey || payload.private_key || "").trim();
+
+        if (payload.serviceAccountJson && typeof payload.serviceAccountJson === "string") {
+            let parsed;
+            try {
+                parsed = JSON.parse(payload.serviceAccountJson.trim());
+            } catch {
+                throw Object.assign(new Error("Invalid JSON format. Paste the full Google Service Account JSON file content."), { statusCode: 400 });
+            }
+            if (!email && parsed.client_email) email = String(parsed.client_email).trim();
+            if (!privateKey && parsed.private_key) privateKey = String(parsed.private_key).trim();
+        }
+
+        privateKey = privateKey.replace(/^["']|["']$/g, "").replace(/\\n/g, "\n").trim();
+
+        if (!email || !email.includes("@")) {
+            throw Object.assign(new Error("Valid Service Account client_email is required."), { statusCode: 400 });
+        }
+        if (!privateKey || (!privateKey.includes("BEGIN PRIVATE KEY") && !privateKey.includes("BEGIN RSA PRIVATE KEY"))) {
+            throw Object.assign(new Error("Valid Service Account private_key (BEGIN PRIVATE KEY...) is required."), { statusCode: 400 });
+        }
+
+        const row = await ensureIntegrationRow();
+        const current = formatIntegrationRow(row);
+        const encrypted = encryptCredentials({ email, privateKey });
+
+        await query(
+            `UPDATE google_sheets_integrations
+             SET credentials_encrypted = ?, updated_by = ?, last_connection_error = NULL
+             WHERE id = ?`,
+            [encrypted, String(actor || "super_admin").slice(0, 120), current.id]
+        );
+
+        googleSheetsClient.setRuntimeCredentials({ email, privateKey });
+
+        await logEvent({
+            integrationId: current.id,
+            eventType: "credentials_updated",
+            status: "success",
+            message: `Encrypted service account credentials saved via Admin Panel for ${email}`,
+            actor,
+        });
+
+        return this.getPublicSettings();
+    },
+
+    async clearCredentials(actor = "super_admin") {
+        const row = await ensureIntegrationRow();
+        const current = formatIntegrationRow(row);
+        await query(
+            `UPDATE google_sheets_integrations
+             SET credentials_encrypted = NULL, connection_status = 'not_configured', updated_by = ?
+             WHERE id = ?`,
+            [String(actor || "super_admin").slice(0, 120), current.id]
+        );
+        googleSheetsClient.setRuntimeCredentials({ email: "", privateKey: "" });
+        await logEvent({
+            integrationId: current.id,
+            eventType: "credentials_removed",
+            status: "success",
+            message: "Admin-panel stored service account credentials removed.",
+            actor,
+        });
+        return this.getPublicSettings();
     },
 
     async saveSettings(payload = {}, actor = "super_admin") {

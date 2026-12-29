@@ -91,7 +91,9 @@ export default function GoogleSheetsIntegrationManager() {
         lastConnectionError: null,
         lastSuccessfulSyncAt: null,
     });
-    const [serviceAccount, setServiceAccount] = useState({ configured: false, email: "", error: null });
+    const [serviceAccount, setServiceAccount] = useState({ configured: false, email: "", source: "none", error: null });
+    const [credJsonInput, setCredJsonInput] = useState("");
+    const [savingCreds, setSavingCreds] = useState(false);
     const [defaultColumns, setDefaultColumns] = useState([]);
     const [stats, setStats] = useState({
         totalApplications: 0,
@@ -199,6 +201,37 @@ export default function GoogleSheetsIntegrationManager() {
             </div>
         );
     }
+
+    const handleSaveCredentials = async () => {
+        if (!credJsonInput.trim()) {
+            showToast("Paste your Service Account JSON file content or upload the .json file first.", "warning");
+            return;
+        }
+        setSavingCreds(true);
+        try {
+            const data = await googleSheetsService.saveCredentials({ serviceAccountJson: credJsonInput.trim() });
+            applyPayload(data);
+            setCredJsonInput("");
+            showToast("Service account credentials encrypted & saved securely on server", "success");
+        } catch (err) {
+            showToast(err.message || "Failed to save service account credentials", "error");
+        } finally {
+            setSavingCreds(false);
+        }
+    };
+
+    const handleUploadJsonFile = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const text = await file.text();
+            setCredJsonInput(text);
+            showToast(`Loaded ${file.name}. Click "Save Credentials Securely" to store it encrypted.`, "success");
+        } catch {
+            showToast("Could not read JSON file", "error");
+        }
+        e.target.value = "";
+    };
 
     const handleSaveSettings = async (e) => {
         e?.preventDefault();
@@ -554,17 +587,77 @@ export default function GoogleSheetsIntegrationManager() {
                                     </div>
 
                                     <div className="admin-field admin-field--full">
-                                        <label className="admin-label">Service Account Email (Read Only — Share your Google Sheet as Editor with this email)</label>
+                                        <label className="admin-label">
+                                            Service Account Email (Read Only — Share your Google Sheet as Editor with this email)
+                                        </label>
                                         <input
                                             className="admin-input"
                                             value={
                                                 serviceAccount.configured
-                                                    ? serviceAccount.email
-                                                    : serviceAccount.error || "Not configured — set GOOGLE_SERVICE_ACCOUNT_EMAIL & GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in backend .env"
+                                                    ? `${serviceAccount.email}  (source: ${serviceAccount.source === "admin_panel" ? "Encrypted Admin Storage" : serviceAccount.source === "key_file" ? "Server Key File" : "Server Env"})`
+                                                    : serviceAccount.error || "Not configured — upload/paste your Service Account JSON below"
                                             }
                                             readOnly
                                             disabled
                                         />
+                                    </div>
+
+                                    <div
+                                        className="admin-field admin-field--full"
+                                        style={{
+                                            background: "#f8fafc",
+                                            border: "1px solid #e2e8f0",
+                                            borderRadius: 10,
+                                            padding: 14,
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8 }}>
+                                            <div>
+                                                <strong style={{ fontSize: 13.5, color: "#0f172a" }}>
+                                                    Google Service Account JSON (Super Admin Only — Stored Encrypted)
+                                                </strong>
+                                                <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                                                    Works immediately on Hostinger without editing server <code>.env</code>. Private keys are AES-256-GCM encrypted and never displayed back.
+                                                </div>
+                                            </div>
+                                            <label className="admin-btn admin-btn--outline admin-btn--sm" style={{ cursor: "pointer", margin: 0 }}>
+                                                Upload .json File
+                                                <input
+                                                    type="file"
+                                                    accept=".json,application/json"
+                                                    onChange={handleUploadJsonFile}
+                                                    style={{ display: "none" }}
+                                                />
+                                            </label>
+                                        </div>
+                                        <textarea
+                                            className="admin-textarea"
+                                            rows={4}
+                                            value={credJsonInput}
+                                            onChange={(e) => setCredJsonInput(e.target.value)}
+                                            placeholder='Paste your downloaded Google Service Account JSON here ({"type": "service_account", "client_email": "...", "private_key": "..."})'
+                                            style={{ fontFamily: "monospace", fontSize: 12, background: "#ffffff" }}
+                                        />
+                                        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn--primary admin-btn--sm"
+                                                onClick={handleSaveCredentials}
+                                                disabled={savingCreds || !credJsonInput.trim()}
+                                            >
+                                                <Save size={13} /> {savingCreds ? "Encrypting & Saving..." : "Save Credentials Securely"}
+                                            </button>
+                                            {serviceAccount.configured && serviceAccount.source === "admin_panel" && (
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                                    onClick={() => runAction("clear-creds", () => googleSheetsService.clearCredentials(), "Stored credentials removed")}
+                                                    disabled={Boolean(busyAction)}
+                                                >
+                                                    Remove Stored Key
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className="admin-field">

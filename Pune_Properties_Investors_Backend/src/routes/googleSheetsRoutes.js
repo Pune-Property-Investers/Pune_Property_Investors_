@@ -42,6 +42,26 @@ router.put("/job-applications/settings", verifyToken, requireSuperAdmin, async (
     }
 });
 
+router.put("/job-applications/credentials", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await GoogleSheetsSyncService.saveCredentials(req.body || {}, actor);
+        return renderSuccess(res, data, "Service account credentials saved securely (encrypted)");
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.delete("/job-applications/credentials", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await GoogleSheetsSyncService.clearCredentials(actor);
+        return renderSuccess(res, data, "Stored service account credentials removed");
+    } catch (err) {
+        next(err);
+    }
+});
+
 router.post("/job-applications/test-connection", verifyToken, requireSuperAdmin, async (req, res, next) => {
     try {
         const actor = req.user?.email || req.user?.name || "super_admin";

@@ -1224,11 +1224,18 @@ async function initializeSchema() {
                 last_connection_check_at DATETIME NULL,
                 last_connection_error TEXT NULL,
                 last_successful_sync_at DATETIME NULL,
+                credentials_encrypted LONGTEXT NULL,
                 updated_by VARCHAR(120) NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+
+        try {
+            await pool.execute("ALTER TABLE google_sheets_integrations ADD COLUMN credentials_encrypted LONGTEXT NULL");
+        } catch (_) {
+            // Column already exists
+        }
 
         await pool.execute(`
             CREATE TABLE IF NOT EXISTS google_sheets_sync_jobs (

@@ -14,6 +14,19 @@ export const googleSheetsService = {
         });
     },
 
+    async saveCredentials(payload) {
+        return apiRequest(`${BASE}/credentials`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+        });
+    },
+
+    async clearCredentials() {
+        return apiRequest(`${BASE}/credentials`, {
+            method: "DELETE",
+        });
+    },
+
     async testConnection() {
         return apiRequest(`${BASE}/test-connection`, { method: "POST" });
     },

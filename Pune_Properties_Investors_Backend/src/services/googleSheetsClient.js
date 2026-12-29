@@ -44,13 +44,31 @@ export function buildSpreadsheetUrl(spreadsheetId, sheetGid = null, rowNumber = 
     return url;
 }
 
+// In-memory runtime fallback credentials (loaded from encrypted DB row when env vars are missing)
+let runtimeCredentials = { email: "", privateKey: "" };
+
+export function setRuntimeCredentials({ email = "", privateKey = "" } = {}) {
+    const cleanedKey = String(privateKey || "")
+        .trim()
+        .replace(/^["']|["']$/g, "")
+        .replace(/\\n/g, "\n")
+        .trim();
+    runtimeCredentials = {
+        email: String(email || "").trim(),
+        privateKey: cleanedKey,
+    };
+    clearTokenCache();
+}
+
 /**
- * Loads Google Service Account credentials strictly from server-side env vars
- * or an optional protected server-side key file path. Never exposes private key.
+ * Loads Google Service Account credentials strictly from server-side env vars,
+ * an optional protected key file, or encrypted runtime credentials from DB.
+ * Never exposes private key.
  */
 export function getServiceAccountCredentials() {
     let email = (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || "").trim();
     let privateKey = (process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY || "").trim();
+    let source = "env";
 
     if ((!email || !privateKey) && process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE) {
         try {
@@ -59,10 +77,17 @@ export function getServiceAccountCredentials() {
                 const parsed = JSON.parse(fs.readFileSync(keyPath, "utf8"));
                 if (!email && parsed.client_email) email = String(parsed.client_email).trim();
                 if (!privateKey && parsed.private_key) privateKey = String(parsed.private_key).trim();
+                source = "key_file";
             }
         } catch {
-            return { configured: false, email: "", privateKey: "", error: "Failed to read service account key file." };
+            return { configured: false, email: "", privateKey: "", source: "none", error: "Failed to read service account key file." };
         }
+    }
+
+    if ((!email || !privateKey) && runtimeCredentials.email && runtimeCredentials.privateKey) {
+        email = runtimeCredentials.email;
+        privateKey = runtimeCredentials.privateKey;
+        source = "admin_panel";
     }
 
     if (privateKey) {
@@ -71,7 +96,7 @@ export function getServiceAccountCredentials() {
     }
 
     if (!email || !privateKey) {
-        return { configured: false, email: email || "", privateKey: "" };
+        return { configured: false, email: email || "", privateKey: "", source: "none" };
     }
 
     const looksValidKey = privateKey.includes("BEGIN PRIVATE KEY") || privateKey.includes("BEGIN RSA PRIVATE KEY");
@@ -80,11 +105,12 @@ export function getServiceAccountCredentials() {
             configured: false,
             email,
             privateKey: "",
+            source,
             error: "Service account private key format is invalid.",
         };
     }
 
-    return { configured: true, email, privateKey };
+    return { configured: true, email, privateKey, source };
 }
 
 /**
@@ -95,6 +121,7 @@ export function getServiceAccountPublicInfo() {
     return {
         configured: Boolean(creds.configured),
         email: creds.email || "",
+        source: creds.source || "none",
         error: creds.error || null,
     };
 }
@@ -347,6 +374,7 @@ export const googleSheetsClient = {
     buildSpreadsheetUrl,
     getServiceAccountCredentials,
     getServiceAccountPublicInfo,
+    setRuntimeCredentials,
     sanitizeSheetCell,
     sanitizeErrorMessage,
     classifyGoogleSheetsError,
