@@ -36,10 +36,12 @@ export const metadata: Metadata = {
     publisher: "Pune Property Investors",
     icons: {
         icon: [
-            { url: `${basePath}/logo/logo.png`, type: "image/png" },
+            { url: `${basePath}/favicon-48x48.png`, sizes: "48x48", type: "image/png" },
+            { url: `${basePath}/favicon-96x96.png`, sizes: "96x96", type: "image/png" },
+            { url: `${basePath}/icon-192x192.png`, sizes: "192x192", type: "image/png" },
         ],
-        shortcut: `${basePath}/logo/logo.png`,
-        apple: `${basePath}/logo/logo.png`,
+        shortcut: `${basePath}/favicon-48x48.png`,
+        apple: `${basePath}/apple-touch-icon.png`,
     },
     openGraph: {
         type: "website",
@@ -117,6 +119,7 @@ export default function RootLayout({
                             "@type": "RealEstateAgent",
                             name: "Pune Property Investors",
                             url: siteUrl,
+                            logo: `${siteUrl}${basePath}/icon-192x192.png`,
                             areaServed: "Pune, Maharashtra, India",
                             description:
                                 "Verified residential properties, new launches, luxury apartments, commercial spaces, and investment plots across Pune with zero brokerage."
