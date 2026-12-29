@@ -158,6 +158,7 @@ export const NewLaunchProjectModel = {
 
         await query(
             `UPDATE new_launch_projects SET
+                slug = COALESCE(?, slug),
                 name = COALESCE(?, name),
                 developer = COALESCE(?, developer),
                 developer_logo = COALESCE(?, developer_logo),
@@ -189,6 +190,7 @@ export const NewLaunchProjectModel = {
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?`,
             [
+                payload.slug ?? null,
                 payload.name ?? null,
                 payload.developer ?? null,
                 payload.developerLogo !== undefined ? payload.developerLogo : null,

@@ -78,18 +78,24 @@ export function resolvePropertyDetailsHref(
     const rawName = String(item?.name || item?.title || "").trim();
     if (Array.isArray(allProperties) && allProperties.length > 0) {
         let matched: PropertyItem | undefined;
-        if (rawSlug) {
-            matched = allProperties.find(
-                (p) => p?.slug && String(p.slug).trim().toLowerCase() === rawSlug.toLowerCase()
-            );
-        }
-        if (!matched && rawName) {
+        if (rawName) {
             const lowerName = rawName.toLowerCase();
             matched = allProperties.find((p) =>
                 [p?.name, p?.title, p?.projectName].some(
                     (v) => v && String(v).trim().toLowerCase() === lowerName
                 )
             );
+        }
+        if (!matched && rawSlug) {
+            const slugMatched = allProperties.find(
+                (p) => p?.slug && String(p.slug).trim().toLowerCase() === rawSlug.toLowerCase()
+            );
+            if (slugMatched) {
+                const candidateTitle = String(slugMatched.title || slugMatched.name || "").toLowerCase();
+                const nameTokens = rawName.toLowerCase().split(/\s+/).filter((t) => t.length > 2);
+                const hasOverlap = !rawName || nameTokens.some((t) => candidateTitle.includes(t));
+                if (hasOverlap) matched = slugMatched;
+            }
         }
         if (matched) {
             if (matched.slug) return `/properties/${encodeURIComponent(matched.slug)}`;

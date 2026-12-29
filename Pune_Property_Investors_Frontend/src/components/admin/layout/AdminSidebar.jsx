@@ -21,12 +21,14 @@ import {
     Briefcase,
     Palette,
     Settings,
+    Trash2,
     FileSpreadsheet,
     ChevronLeft,
     ChevronRight,
     ChevronDown,
     X,
 } from "lucide-react";
+import { useAdminAuth } from "../../../context/AdminAuthContext";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -120,8 +122,10 @@ export const SIDEBAR_GROUPS = [
     {
         title: "Settings",
         items: [
+            { label: "SEO Team Management", href: "/admin/seo-team", icon: Users, superAdminOnly: true },
             { label: "Google Sheets (Jobs)", href: "/admin/settings/integrations/google-sheets", icon: FileSpreadsheet, superAdminOnly: true },
             { label: "Website & SEO Settings", href: "/admin/settings", icon: Settings },
+            { label: "Trash Bin", href: "/admin/trash", icon: Trash2, superAdminOnly: true },
         ],
     },
 ];
@@ -133,6 +137,8 @@ export default function AdminSidebar({
     onCloseMobile,
     badges = {},
 }) {
+    const { user } = useAdminAuth();
+    const isSuperAdmin = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const pathname = usePathname() || "";
     const normalizedPath = pathname.replace(/\/+$/, "") || "/admin";
     const isHomepageRoute =
@@ -202,7 +208,9 @@ export default function AdminSidebar({
                             {!collapsed && (
                                 <div className="admin-sidebar__group-title">{group.title}</div>
                             )}
-                            {group.items.map((item) => {
+                            {group.items
+                                .filter((item) => !item.superAdminOnly || isSuperAdmin)
+                                .map((item) => {
                                 const Icon = item.icon;
                                 const active = isActive(item);
                                 const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
