@@ -435,15 +435,6 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
 
                 {/* Eyebrow */}
                 <span className="hero-oyo-eyebrow">
-                    {isFestivalActive && (
-                        <img
-                            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/babysanta.png`}
-                            alt=""
-                            aria-hidden="true"
-                            className="hero-oyo-eyebrow__santa"
-                            draggable={false}
-                        />
-                    )}
                     <Sparkles size={12} strokeWidth={1.75} className="hero-oyo-eyebrow__icon" />
                     <span>{heroEyebrow}</span>
                 </span>

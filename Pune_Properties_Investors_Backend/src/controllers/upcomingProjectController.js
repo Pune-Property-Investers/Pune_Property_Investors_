@@ -1,4 +1,5 @@
 import { UpcomingProjectModel } from "../models/UpcomingProjectModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listUpcomingProjects = async (req, res, next) => {
@@ -57,8 +58,13 @@ export const updateUpcomingProject = async (req, res, next) => {
 
 export const deleteUpcomingProject = async (req, res, next) => {
     try {
-        await UpcomingProjectModel.delete(req.params.id);
-        return renderSuccess(res, null, "Upcoming project deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "upcoming_projects",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Upcoming project moved to Trash Bin");
     } catch (err) {
         next(err);
     }

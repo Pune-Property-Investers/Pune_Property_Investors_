@@ -1,4 +1,5 @@
 import { EnquiryService } from "../services/enquiryService.js";
+import { TrashService } from "../services/trashService.js";
 import { validateEnquiryDTO } from "../dtos/EnquiryDTO.js";
 import { renderSuccess } from "../views/responseView.js";
 
@@ -61,8 +62,13 @@ export const updateEnquiryStatus = async (req, res, next) => {
 export const deleteEnquiry = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const result = await EnquiryService.deleteEnquiry(id);
-        return renderSuccess(res, result, "Lead deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "leads",
+            id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Lead moved to Trash Bin");
     } catch (error) {
         next(error);
     }

@@ -2,6 +2,7 @@ import { logEnvStatus } from "./config/env.js";
 import app from "./app.js";
 import { connectDB, closeDB, isDBConnected } from "./config/db.js";
 import { PartnerWebhookService } from "./services/partnerWebhookService.js";
+import { TrashService } from "./services/trashService.js";
 
 const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
@@ -35,10 +36,70 @@ const startServer = () => {
             }
             if (!isShuttingDown) {
                 scheduleWebhookSweep();
+
+    // Non-overlapping 15-day Trash Bin expiration sweep (runs 15s after boot, then hourly)
+    const scheduleTrashPurge = (delayMs = 3600000) => {
+        setTimeout(async () => {
+            if (!isShuttingDown && isDBConnected()) {
+                try {
+                    const res = await TrashService.purgeExpired({ batchSize: 50 });
+                    if (res?.purgedCount > 0) {
+                        console.log(JSON.stringify({
+                            level: "info",
+                            event: "trash_auto_purge",
+                            purgedCount: res.purgedCount,
+                            timestamp: new Date().toISOString()
+                        }));
+                    }
+                } catch (err) {
+                    console.error(JSON.stringify({
+                        level: "error",
+                        event: "trash_auto_purge_error",
+                        error: err.message,
+                        timestamp: new Date().toISOString()
+                    }));
+                }
+            }
+            if (!isShuttingDown) {
+                scheduleTrashPurge(3600000);
+            }
+        }, delayMs).unref();
+    };
+    scheduleTrashPurge(15000);
             }
         }, 60000).unref();
     };
     scheduleWebhookSweep();
+
+    // Non-overlapping 15-day Trash Bin expiration sweep (runs 15s after boot, then hourly)
+    const scheduleTrashPurge = (delayMs = 3600000) => {
+        setTimeout(async () => {
+            if (!isShuttingDown && isDBConnected()) {
+                try {
+                    const res = await TrashService.purgeExpired({ batchSize: 50 });
+                    if (res?.purgedCount > 0) {
+                        console.log(JSON.stringify({
+                            level: "info",
+                            event: "trash_auto_purge",
+                            purgedCount: res.purgedCount,
+                            timestamp: new Date().toISOString()
+                        }));
+                    }
+                } catch (err) {
+                    console.error(JSON.stringify({
+                        level: "error",
+                        event: "trash_auto_purge_error",
+                        error: err.message,
+                        timestamp: new Date().toISOString()
+                    }));
+                }
+            }
+            if (!isShuttingDown) {
+                scheduleTrashPurge(3600000);
+            }
+        }, delayMs).unref();
+    };
+    scheduleTrashPurge(15000);
 
     const onListening = () => {
         console.log(

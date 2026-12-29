@@ -1,4 +1,5 @@
 import { FeaturedPropertyModel } from "../models/FeaturedPropertyModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listFeaturedProperties = async (req, res, next) => {
@@ -40,8 +41,13 @@ export const updateFeaturedProperty = async (req, res, next) => {
 
 export const deleteFeaturedProperty = async (req, res, next) => {
     try {
-        await FeaturedPropertyModel.delete(req.params.id);
-        return renderSuccess(res, null, "Featured property deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "featured_properties",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Featured property moved to Trash Bin");
     } catch (err) {
         next(err);
     }

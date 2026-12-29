@@ -30,6 +30,7 @@ import partnerRoutes from "./partnerRoutes.js";
 import seoRoutes from "./seoRoutes.js";
 import seoTeamRoutes from "./seoTeamRoutes.js";
 import enrichmentRoutes from "./enrichmentRoutes.js";
+import trashRoutes from "./trashRoutes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
@@ -88,6 +89,7 @@ apiRouter.use("/v1/partner", partnerRoutes);
 apiRouter.use("/seo", seoRoutes);
 apiRouter.use("/admin/seo-team", seoTeamRoutes);
 apiRouter.use("/admin/enrichment", enrichmentRoutes);
+apiRouter.use("/admin/trash", trashRoutes);
 
 apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
     try {

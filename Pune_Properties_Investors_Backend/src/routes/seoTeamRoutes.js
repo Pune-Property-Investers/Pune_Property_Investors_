@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
+import { verifyToken, requireSuperAdmin } from "../middlewares/authMiddleware.js";
 import {
     listSeoTeam,
     createSeoMember,
@@ -10,7 +10,7 @@ import {
 
 const router = Router();
 
-router.use(verifyToken, requireAdmin);
+router.use(verifyToken, requireSuperAdmin);
 
 router.get("/", listSeoTeam);
 router.post("/", createSeoMember);

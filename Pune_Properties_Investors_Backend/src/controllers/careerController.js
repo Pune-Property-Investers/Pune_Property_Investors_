@@ -1,4 +1,5 @@
 import { CareerModel } from "../models/CareerModel.js";
+import { TrashService } from "../services/trashService.js";
 import { sendCareerApplicationEmail } from "../services/mailService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
@@ -32,8 +33,13 @@ export const updateJob = async (req, res, next) => {
 
 export const deleteJob = async (req, res, next) => {
     try {
-        await CareerModel.deleteJob(req.params.id);
-        return renderSuccess(res, null, "Job deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "jobs",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Job moved to Trash Bin");
     } catch (err) {
         next(err);
     }

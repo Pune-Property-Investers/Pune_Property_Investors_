@@ -1,4 +1,5 @@
 import { DeveloperModel } from "../models/DeveloperModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listDevelopers = async (req, res, next) => {
@@ -40,8 +41,13 @@ export const updateDeveloper = async (req, res, next) => {
 
 export const deleteDeveloper = async (req, res, next) => {
     try {
-        await DeveloperModel.delete(req.params.id);
-        return renderSuccess(res, null, "Developer deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "developers",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Developer moved to Trash Bin");
     } catch (err) {
         next(err);
     }

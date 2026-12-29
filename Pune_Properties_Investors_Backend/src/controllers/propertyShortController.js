@@ -1,4 +1,5 @@
 import { PropertyShortModel } from "../models/PropertyShortModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listPropertyShorts = async (req, res, next) => {
@@ -40,8 +41,13 @@ export const updatePropertyShort = async (req, res, next) => {
 
 export const deletePropertyShort = async (req, res, next) => {
     try {
-        await PropertyShortModel.delete(req.params.id);
-        return renderSuccess(res, null, "Property reel deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "property_shorts",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Property reel moved to Trash Bin");
     } catch (err) {
         next(err);
     }

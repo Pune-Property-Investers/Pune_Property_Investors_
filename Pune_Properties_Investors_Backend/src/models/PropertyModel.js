@@ -118,6 +118,7 @@ function buildDetailsMeta(src = {}) {
         projectName: src.projectName ?? "",
         areaUnit: src.areaUnit,
         brochureUrl: src.brochureUrl,
+        googleMapUrl: src.googleMapUrl ?? "",
         publicationStatus: src.publicationStatus,
         cardImageAdjustments: Array.isArray(src.cardImageAdjustments) ? src.cardImageAdjustments : [],
         aboutPopupDetails: src.aboutPopupDetails ?? "",
@@ -130,6 +131,24 @@ function buildDetailsMeta(src = {}) {
         isVisible: src.isVisible !== undefined ? Boolean(src.isVisible) : true,
         displayOrder: Number(src.displayOrder) || 0,
     };
+}
+
+async function expandGoogleMapShortUrl(rawUrl) {
+    const trimmed = String(rawUrl || "").trim();
+    if (!trimmed) return "";
+    if (!/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/)/i.test(trimmed)) {
+        return trimmed;
+    }
+    try {
+        const res = await fetch(trimmed, {
+            method: "GET",
+            redirect: "follow",
+            signal: AbortSignal.timeout(5000),
+        });
+        return res?.url || trimmed;
+    } catch {
+        return trimmed;
+    }
 }
 
 export const PropertyModel = {
@@ -150,6 +169,9 @@ export const PropertyModel = {
 
     async create(propertyData) {
         const id = String(Date.now());
+        if (propertyData?.googleMapUrl) {
+            propertyData.googleMapUrl = await expandGoogleMapShortUrl(propertyData.googleMapUrl);
+        }
         const detailsMeta = buildDetailsMeta(propertyData);
         await query(
             `INSERT INTO properties (
@@ -218,6 +240,9 @@ export const PropertyModel = {
             if (value === undefined) continue;
             assignments.push(column + " = ?");
             values.push(Array.isArray(value) ? JSON.stringify(value) : value);
+        }
+        if (patch.googleMapUrl !== undefined) {
+            patch.googleMapUrl = await expandGoogleMapShortUrl(patch.googleMapUrl);
         }
         const meta = {};
         for (const field of Object.keys(buildDetailsMeta())) {

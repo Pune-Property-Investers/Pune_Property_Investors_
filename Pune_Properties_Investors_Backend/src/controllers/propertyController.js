@@ -1,4 +1,5 @@
 import { PropertyService } from "../services/propertyService.js";
+import { TrashService } from "../services/trashService.js";
 import { validatePropertyDTO, validatePropertyFilterDTO } from "../dtos/PropertyDTO.js";
 import { renderSuccess } from "../views/responseView.js";
 
@@ -76,8 +77,13 @@ export const updateProperty = async (req, res, next) => {
 export const deleteProperty = async (req, res, next) => {
     try {
         const { id } = req.params;
-        await PropertyService.deleteProperty(id);
-        return renderSuccess(res, null, "Property deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "properties",
+            id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Property moved to Trash Bin");
     } catch (error) {
         next(error);
     }

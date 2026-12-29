@@ -1,4 +1,5 @@
 import { AdvertisementModel } from "../models/AdvertisementModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listAdvertisements = async (req, res, next) => {
@@ -41,8 +42,13 @@ export const updateAdvertisement = async (req, res, next) => {
 
 export const deleteAdvertisement = async (req, res, next) => {
     try {
-        await AdvertisementModel.delete(req.params.id);
-        return renderSuccess(res, null, "Advertisement deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "advertisements",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Advertisement moved to Trash Bin");
     } catch (err) {
         next(err);
     }

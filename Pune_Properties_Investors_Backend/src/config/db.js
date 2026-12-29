@@ -224,6 +224,34 @@ export const isDBConnected = () => isConnected;
 export const getPool = () => pool;
 
 /**
+ * Runs an async callback inside a MySQL transaction.
+ */
+export const withTransaction = async (fn) => {
+    if (!pool || !isConnected) {
+        await connectDB();
+    }
+    if (!pool) {
+        throw new Error("Database connection unavailable for transaction");
+    }
+    const conn = await pool.getConnection();
+    try {
+        await conn.beginTransaction();
+        const result = await fn(conn);
+        await conn.commit();
+        return result;
+    } catch (err) {
+        try {
+            await conn.rollback();
+        } catch (_) {
+            // Ignore rollback error
+        }
+        throw err;
+    } finally {
+        conn.release();
+    }
+};
+
+/**
  * Active MySQL health check for /health endpoint
  */
 export const pingDB = async () => {
@@ -614,6 +642,18 @@ async function initializeSchema() {
                 INDEX idx_nlp_order (display_order)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
+        const newLaunchMigrations = [
+            "ALTER TABLE new_launch_projects ADD COLUMN image_adjustments JSON NULL",
+            "ALTER TABLE new_launch_projects ADD COLUMN mobile_gallery JSON NULL",
+            "ALTER TABLE new_launch_projects ADD COLUMN mobile_image_adjustments JSON NULL",
+        ];
+        for (const stmt of newLaunchMigrations) {
+            try {
+                await pool.execute(stmt);
+            } catch (_) {
+                // Column already exists
+            }
+        }
 
         // 14. Featured Properties Table (Container 4: Featured Pune Developments with Walkthrough Videos)
         await pool.execute(`
@@ -1113,6 +1153,54 @@ async function initializeSchema() {
                 // Column or index already exists; ignore safely
             }
         }
+
+        await pool.execute(`
+            CREATE TABLE IF NOT EXISTS trash_bin (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                module_key VARCHAR(80) NOT NULL,
+                module_label VARCHAR(120) NOT NULL,
+                original_id VARCHAR(120) NOT NULL,
+                record_name VARCHAR(255) NOT NULL,
+                record_slug VARCHAR(255) NULL,
+                publication_status VARCHAR(60) NULL,
+                table_name VARCHAR(100) NOT NULL,
+                payload_json LONGTEXT NOT NULL,
+                relations_json LONGTEXT NULL,
+                delete_reason VARCHAR(500) NULL,
+                deleted_by_id INT NULL,
+                deleted_by_name VARCHAR(160) NULL,
+                deleted_by_role VARCHAR(60) NULL,
+                deleted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                purge_at DATETIME NOT NULL,
+                restored_at DATETIME NULL,
+                purged_at DATETIME NULL,
+                status ENUM('TRASHED', 'RESTORED', 'PURGED') NOT NULL DEFAULT 'TRASHED',
+                INDEX idx_trash_status_purge (status, purge_at),
+                INDEX idx_trash_module_status (module_key, status),
+                INDEX idx_trash_deleted_at (deleted_at),
+                INDEX idx_trash_deleted_by (deleted_by_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `);
+
+        await pool.execute(`
+            CREATE TABLE IF NOT EXISTS trash_audit_logs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                trash_id INT NULL,
+                action VARCHAR(60) NOT NULL,
+                module_key VARCHAR(80) NOT NULL,
+                original_id VARCHAR(120) NULL,
+                record_name VARCHAR(255) NULL,
+                actor_id INT NULL,
+                actor_name VARCHAR(160) NULL,
+                actor_role VARCHAR(60) NULL,
+                result VARCHAR(32) NOT NULL DEFAULT 'SUCCESS',
+                details TEXT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_audit_action_created (action, created_at),
+                INDEX idx_audit_module_created (module_key, created_at),
+                INDEX idx_audit_trash_id (trash_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `);
 
         await initializeSeoSchema(pool);
 

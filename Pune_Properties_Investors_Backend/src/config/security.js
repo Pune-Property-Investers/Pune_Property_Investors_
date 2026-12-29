@@ -128,7 +128,21 @@ export const createRateLimiter = (maxHits = 300, windowMs = 15 * 60 * 1000) => {
             return next();
         }
 
-        const clientIp = req.ip || req.socket?.remoteAddress || "unknown_ip";
+        // Public read-only GET/HEAD requests should not be blocked by the strict 300/15m write/auth limit
+        const reqPath = `${req.baseUrl || ""}${req.path || ""}`.toLowerCase();
+        const isPublicRead =
+            (req.method === "GET" || req.method === "HEAD") &&
+            !req.get("Authorization") &&
+            !reqPath.startsWith("/api/auth") &&
+            !reqPath.startsWith("/api/admin") &&
+            !reqPath.startsWith("/api/crm") &&
+            !reqPath.startsWith("/api/enquiries") &&
+            !reqPath.startsWith("/api/leads") &&
+            !reqPath.startsWith("/api/dashboard");
+        const effectiveMaxHits = isPublicRead ? Math.max(maxHits * 10, 3000) : maxHits;
+
+        const rawIp = req.headers["cf-connecting-ip"] || req.headers["x-real-ip"] || req.ip || req.socket?.remoteAddress || "unknown_ip";
+        const clientIp = String(rawIp).split(",")[0].trim() || "unknown_ip";
         const now = Date.now();
 
         const timestamps = ipHitMap.get(clientIp) || [];
@@ -136,7 +150,7 @@ export const createRateLimiter = (maxHits = 300, windowMs = 15 * 60 * 1000) => {
         validTimestamps.push(now);
         ipHitMap.set(clientIp, validTimestamps);
 
-        if (validTimestamps.length > maxHits) {
+        if (validTimestamps.length > effectiveMaxHits) {
             res.setHeader("Retry-After", String(Math.ceil(windowMs / 1000)));
             return res.status(429).json({
                 success: false,
@@ -153,8 +167,8 @@ export const createRateLimiter = (maxHits = 300, windowMs = 15 * 60 * 1000) => {
  * Applies security middlewares to Express app
  */
 export const applySecurity = (app) => {
-    // Trust Hostinger/Nginx reverse proxy so req.ip reflects the real client IP
-    app.set("trust proxy", 1);
+    // Trust Hostinger CDN + Nginx reverse proxy hops so req.ip reflects the real client IP
+    app.set("trust proxy", true);
 
     // 1. Block automated scanner/exploit probes early
     app.use(blockAttackProbes);

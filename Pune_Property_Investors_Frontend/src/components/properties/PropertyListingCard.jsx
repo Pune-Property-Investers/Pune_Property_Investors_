@@ -188,18 +188,6 @@ function PropertyListingCard({ property, disableLink = false }) {
             {/* Dark Vignette Gradient Overlay */}
             <div className="explore-overlay-card__gradient" aria-hidden="true" />
 
-            {isFestivalActive && (
-                <img
-                    src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/logos/bow.png`}
-                    alt=""
-                    aria-hidden="true"
-                    className="explore-overlay-card__festival-bow"
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                />
-            )}
-
             {/* Top Row: RERA Zero Brokerage Pill (Left) & Share Button (Right) */}
             <div className="explore-overlay-card__top-badges">
                 <div className="explore-overlay-card__rera-pill">

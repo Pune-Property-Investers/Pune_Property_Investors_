@@ -1,4 +1,5 @@
 import { TrustHighlightModel } from "../models/TrustHighlightModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listTrustHighlights = async (req, res, next) => {
@@ -41,8 +42,13 @@ export const updateTrustHighlight = async (req, res, next) => {
 
 export const deleteTrustHighlight = async (req, res, next) => {
     try {
-        await TrustHighlightModel.delete(req.params.id);
-        return renderSuccess(res, null, "Trust highlight deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "trust_highlights",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Trust highlight moved to Trash Bin");
     } catch (err) {
         next(err);
     }

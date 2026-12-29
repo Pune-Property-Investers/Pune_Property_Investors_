@@ -1,4 +1,5 @@
 import { WorkflowModel } from "../models/WorkflowModel.js";
+import { TrashService } from "../services/trashService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listWorkflowSteps = async (req, res, next) => {
@@ -41,8 +42,13 @@ export const updateWorkflowStep = async (req, res, next) => {
 
 export const deleteWorkflowStep = async (req, res, next) => {
     try {
-        await WorkflowModel.delete(req.params.id);
-        return renderSuccess(res, null, "Workflow step deleted successfully");
+        const result = await TrashService.softDelete({
+            moduleKey: "workflow_steps",
+            id: req.params.id,
+            actor: req.user,
+            reason: req.body?.reason || req.query?.reason,
+        });
+        return renderSuccess(res, result, "Workflow step moved to Trash Bin");
     } catch (err) {
         next(err);
     }
