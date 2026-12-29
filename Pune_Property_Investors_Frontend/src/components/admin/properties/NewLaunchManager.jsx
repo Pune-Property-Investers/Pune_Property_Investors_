@@ -26,6 +26,7 @@ const EMPTY_NEW_LAUNCH = {
     isFeatured: true,
     displayOrder: 0,
     gallery: [""],
+    imageAdjustments: [{ zoom: 100, posX: 50, posY: 50 }],
 };
 
 export default function NewLaunchManager() {
@@ -94,6 +95,12 @@ export default function NewLaunchManager() {
                 : (Array.isArray(item.gallery) && item.gallery.length > 0
                     ? [...item.gallery]
                     : (item.image ? [item.image] : [""]));
+        const savedAdjs = Array.isArray(item.imageAdjustments) ? item.imageAdjustments : [];
+        const normalizedAdjs = imgs.map((_, i) => ({
+            zoom: Number(savedAdjs[i]?.zoom) || 100,
+            posX: savedAdjs[i]?.posX ?? 50,
+            posY: savedAdjs[i]?.posY ?? 50,
+        }));
         setEditingId(item.id);
         setForm({
             ...EMPTY_NEW_LAUNCH,
@@ -104,6 +111,7 @@ export default function NewLaunchManager() {
             developerLogoSize: Number(item.developerLogoSize) || 125,
             isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : true,
             gallery: imgs,
+            imageAdjustments: normalizedAdjs,
         });
         setPreviewImgIdx(0);
         setModalOpen(true);
@@ -118,13 +126,21 @@ export default function NewLaunchManager() {
     };
 
     const addGallerySlot = () => {
-        setForm((p) => ({ ...p, gallery: [...p.gallery, ""] }));
+        setForm((p) => ({
+            ...p,
+            gallery: [...p.gallery, ""],
+            imageAdjustments: [...(p.imageAdjustments || []), { zoom: 100, posX: 50, posY: 50 }],
+        }));
     };
 
     const removeGallerySlot = (idx) => {
         setForm((p) => {
             if (p.gallery.length <= 1) return p;
-            return { ...p, gallery: p.gallery.filter((_, i) => i !== idx) };
+            return {
+                ...p,
+                gallery: p.gallery.filter((_, i) => i !== idx),
+                imageAdjustments: (p.imageAdjustments || []).filter((_, i) => i !== idx),
+            };
         });
     };
 
@@ -134,7 +150,26 @@ export default function NewLaunchManager() {
             if (target < 0 || target >= p.gallery.length) return p;
             const next = [...p.gallery];
             [next[idx], next[target]] = [next[target], next[idx]];
-            return { ...p, gallery: next };
+            const nextAdj = [...(p.imageAdjustments || p.gallery.map(() => ({ zoom: 100, posX: 50, posY: 50 })))];
+            [nextAdj[idx], nextAdj[target]] = [nextAdj[target], nextAdj[idx]];
+            return { ...p, gallery: next, imageAdjustments: nextAdj };
+        });
+    };
+
+    const updateImageAdjustment = (idx, field, value) => {
+        setForm((p) => {
+            const base = [...(p.imageAdjustments || p.gallery.map(() => ({ zoom: 100, posX: 50, posY: 50 })))];
+            const current = base[idx] || { zoom: 100, posX: 50, posY: 50 };
+            base[idx] = { ...current, [field]: Number(value) };
+            return { ...p, imageAdjustments: base };
+        });
+    };
+
+    const resetImageAdjustment = (idx) => {
+        setForm((p) => {
+            const base = [...(p.imageAdjustments || p.gallery.map(() => ({ zoom: 100, posX: 50, posY: 50 })))];
+            base[idx] = { zoom: 100, posX: 50, posY: 50 };
+            return { ...p, imageAdjustments: base };
         });
     };
 
@@ -169,6 +204,9 @@ export default function NewLaunchManager() {
             isFeatured: Boolean(form.isFeatured),
             images: validImages,
             gallery: validImages,
+            imageAdjustments: (form.gallery || [])
+                .map((u, idx) => ((u || "").trim() ? (form.imageAdjustments?.[idx] || { zoom: 100, posX: 50, posY: 50 }) : null))
+                .filter(Boolean),
             image: validImages[0] || "",
         }),
         [editingId, form, validImages, selectedDeveloperLogo]
@@ -210,6 +248,9 @@ export default function NewLaunchManager() {
                 image: validImages[0],
                 imageUrl: validImages[0],
                 gallery: validImages,
+                imageAdjustments: (form.gallery || [])
+                    .map((u, idx) => ((u || "").trim() ? (form.imageAdjustments?.[idx] || { zoom: 100, posX: 50, posY: 50 }) : null))
+                    .filter(Boolean),
                 displayOrder: Number(form.displayOrder) || 0,
                 isActive: form.isActive ?? true,
             };
@@ -583,6 +624,69 @@ export default function NewLaunchManager() {
                                             projectSlug={form.slug || form.name}
                                             onChange={(val) => updateGalleryUrl(idx, val)}
                                         />
+                                        {Boolean((url || "").trim()) && (
+                                            <div
+                                                style={{
+                                                    marginTop: 8,
+                                                    padding: "8px 10px",
+                                                    borderRadius: 6,
+                                                    background: "#f8fafc",
+                                                    border: "1px solid #e2e8f0",
+                                                    display: "grid",
+                                                    gap: 6,
+                                                }}
+                                            >
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569" }}>
+                                                        Image Adjuster (Live Preview)
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                                        style={{ padding: "2px 8px", fontSize: "0.7rem" }}
+                                                        onClick={() => resetImageAdjustment(idx)}
+                                                    >
+                                                        Reset
+                                                    </button>
+                                                </div>
+                                                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#475569" }}>
+                                                    <span style={{ minWidth: 72 }}>Zoom ({form.imageAdjustments?.[idx]?.zoom ?? 100}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min={50}
+                                                        max={200}
+                                                        step={5}
+                                                        value={form.imageAdjustments?.[idx]?.zoom ?? 100}
+                                                        onChange={(e) => updateImageAdjustment(idx, "zoom", e.target.value)}
+                                                        style={{ flex: 1, cursor: "pointer" }}
+                                                    />
+                                                </label>
+                                                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#475569" }}>
+                                                    <span style={{ minWidth: 72 }}>Pos X ({form.imageAdjustments?.[idx]?.posX ?? 50}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min={0}
+                                                        max={100}
+                                                        step={1}
+                                                        value={form.imageAdjustments?.[idx]?.posX ?? 50}
+                                                        onChange={(e) => updateImageAdjustment(idx, "posX", e.target.value)}
+                                                        style={{ flex: 1, cursor: "pointer" }}
+                                                    />
+                                                </label>
+                                                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#475569" }}>
+                                                    <span style={{ minWidth: 72 }}>Pos Y ({form.imageAdjustments?.[idx]?.posY ?? 50}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min={0}
+                                                        max={100}
+                                                        step={1}
+                                                        value={form.imageAdjustments?.[idx]?.posY ?? 50}
+                                                        onChange={(e) => updateImageAdjustment(idx, "posY", e.target.value)}
+                                                        style={{ flex: 1, cursor: "pointer" }}
+                                                    />
+                                                </label>
+                                            </div>
+                                        )}
                                     </div>
                                 ))}
                             </div>

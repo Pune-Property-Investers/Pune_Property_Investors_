@@ -90,20 +90,31 @@ export function NewLaunchProjectCard({
             >
                 {/* Full-Bleed Background Image with Crossfade */}
                 <div className="new-launch-project-card__bg">
-                    {safeImages.map((imgUrl, iIdx) => (
-                        <img
-                            key={iIdx}
-                            src={imgUrl}
-                            {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
-                            alt={`${project.title || project.name} photo ${iIdx + 1}`}
-                            className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
-                                ? "new-launch-project-card__img--active"
-                                : ""
-                                }`}
-                            loading="lazy"
-                            decoding="async"
-                        />
-                    ))}
+                    {safeImages.map((imgUrl, iIdx) => {
+                        const adj = Array.isArray(project.imageAdjustments) ? project.imageAdjustments[iIdx] : null;
+                        const zoom = Number(adj?.zoom) || 100;
+                        const posX = adj?.posX ?? 50;
+                        const posY = adj?.posY ?? 50;
+                        return (
+                            <img
+                                key={iIdx}
+                                src={imgUrl}
+                                {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
+                                alt={`${project.title || project.name} photo ${iIdx + 1}`}
+                                className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
+                                    ? "new-launch-project-card__img--active"
+                                    : ""
+                                    }`}
+                                style={{
+                                    objectPosition: `${posX}% ${posY}%`,
+                                    transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
+                                    transformOrigin: `${posX}% ${posY}%`,
+                                }}
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        );
+                    })}
                     <div className="new-launch-project-card__scrim" />
                 </div>
 

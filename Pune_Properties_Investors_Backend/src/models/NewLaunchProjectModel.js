@@ -49,6 +49,7 @@ function mapRowToNewLaunch(row) {
         imageUrl: row.image_url || row.image || "",
         images: images,
         gallery: gallery,
+        imageAdjustments: parseJsonField(row.image_adjustments),
         highlights: parseJsonField(row.highlights),
         description: row.description || "",
         isFeatured: Boolean(row.is_active),
@@ -107,8 +108,8 @@ export const NewLaunchProjectModel = {
                 slug, name, developer, developer_logo, developer_logo_size, location, area_locality,
                 property_type, configuration, area, price, numeric_price, emi,
                 offer, status, badge, possession, rera_number, towers, total_units,
-                image_url, gallery, highlights, description, display_order, is_active
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                image_url, gallery, image_adjustments, highlights, description, display_order, is_active
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 slug,
                 payload.name || "",
@@ -132,6 +133,7 @@ export const NewLaunchProjectModel = {
                 payload.totalUnits || "",
                 payload.image || payload.imageUrl || "",
                 JSON.stringify(Array.isArray(payload.gallery) ? payload.gallery : []),
+                JSON.stringify(Array.isArray(payload.imageAdjustments) ? payload.imageAdjustments : []),
                 JSON.stringify(Array.isArray(payload.highlights) ? payload.highlights : []),
                 payload.description || "",
                 Number(payload.displayOrder) || 0,
@@ -171,6 +173,7 @@ export const NewLaunchProjectModel = {
                 total_units = COALESCE(?, total_units),
                 image_url = COALESCE(?, image_url),
                 gallery = COALESCE(?, gallery),
+                image_adjustments = COALESCE(?, image_adjustments),
                 highlights = COALESCE(?, highlights),
                 description = COALESCE(?, description),
                 display_order = COALESCE(?, display_order),
@@ -199,6 +202,7 @@ export const NewLaunchProjectModel = {
                 payload.totalUnits ?? null,
                 (payload.image || payload.imageUrl) ?? null,
                 payload.gallery ? JSON.stringify(payload.gallery) : null,
+                payload.imageAdjustments ? JSON.stringify(payload.imageAdjustments) : null,
                 payload.highlights ? JSON.stringify(payload.highlights) : null,
                 payload.description ?? null,
                 payload.displayOrder !== undefined ? Number(payload.displayOrder) : null,
