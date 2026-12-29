@@ -1,15 +1,17 @@
 import nodemailer from "nodemailer";
+import validator from "validator";
 
 const DEFAULT_HR_EMAIL = "hr@punepropertyinvestor.com";
+const DEFAULT_SMTP_HOST = "smtp.titan.email";
 
 function getMailConfig() {
-    const host = (process.env.SMTP_HOST || "").trim();
-    const port = Number(process.env.SMTP_PORT) || 465;
+    const host = (process.env.SMTP_HOST || process.env.HR_SMTP_HOST || DEFAULT_SMTP_HOST).trim();
+    const port = Number(process.env.SMTP_PORT || process.env.HR_SMTP_PORT) || 465;
     const secure = process.env.SMTP_SECURE !== undefined
         ? process.env.SMTP_SECURE === "true" || process.env.SMTP_SECURE === "1"
         : port === 465;
-    const user = (process.env.SMTP_USER || "").trim();
-    const pass = (process.env.SMTP_PASS || "").trim();
+    const user = (process.env.SMTP_USER || process.env.HR_SMTP_USER || DEFAULT_HR_EMAIL).trim();
+    const pass = (process.env.SMTP_PASS || process.env.HR_SMTP_PASS || "").trim();
     const from = (process.env.SMTP_FROM || user || DEFAULT_HR_EMAIL).trim();
     const hrEmail = (process.env.CAREERS_HR_EMAIL || DEFAULT_HR_EMAIL).trim();
 
@@ -35,6 +37,7 @@ function buildRows(application = {}) {
         ["Experience", application.experience],
         ["Gender", application.gender],
         ["Preferred Branch", application.preferredBranch],
+        ["Resume Link", application.resumeUrl || (typeof application.resume === "string" ? application.resume : "")],
         ["Resume File", application.resumeName || "Not attached"],
         ["Cover Note / Message", application.note],
         ["Source", application.source || "Website Careers"],
@@ -119,7 +122,9 @@ export async function sendCareerApplicationEmail(application, resumeFile = null)
     const info = await transporter.sendMail({
         from: `"PPI Careers" <${config.from}>`,
         to: config.hrEmail,
-        replyTo: application?.email || undefined,
+        replyTo: application?.email && validator.isEmail(String(application.email).trim())
+            ? String(application.email).trim()
+            : undefined,
         subject: `New Career Application: ${subjectRole} - ${applicantName}`,
         text: textBody,
         html: htmlBody,
@@ -127,5 +132,39 @@ export async function sendCareerApplicationEmail(application, resumeFile = null)
     });
 
     console.log(`[mailService] Career application #${application?.id} emailed to ${config.hrEmail} (messageId: ${info.messageId})`);
+
+    // Send auto-generated acknowledgement email to the applicant
+    const applicantEmail = String(application?.email || "").trim();
+    if (applicantEmail && validator.isEmail(applicantEmail)) {
+        const autoReplyHtml = `
+        <div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">
+            <div style="background:#0f172a;color:#ffffff;padding:22px 24px;">
+                <p style="margin:0 0 4px;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#d4af37;font-weight:700;">Pune Property Investors</p>
+                <h2 style="margin:0;font-size:20px;">Application Received</h2>
+            </div>
+            <div style="padding:24px;color:#1e293b;font-size:14.5px;line-height:1.65;">
+                <p style="margin-top:0;">Dear <strong>${escapeHtml(applicantName)}</strong>,</p>
+                <p>Thank you for applying for the <strong>${escapeHtml(subjectRole)}</strong> position at <strong>Pune Property Investors</strong>.</p>
+                <p>We have received your application and our HR team will review your profile and contact you shortly.</p>
+                <div style="margin:18px 0;padding:14px 16px;background:#f8fafc;border-left:4px solid #0ea5e9;border-radius:6px;font-size:13.5px;">
+                    <div><strong>Position Applied:</strong> ${escapeHtml(subjectRole)}</div>
+                    ${application?.preferredBranch ? `<div><strong>Preferred Branch:</strong> ${escapeHtml(application.preferredBranch)}</div>` : ""}
+                </div>
+                <p style="margin-bottom:0;">Warm regards,<br/><strong>HR Team</strong><br/>Pune Property Investors<br/><a href="mailto:${escapeHtml(config.hrEmail)}" style="color:#0284c7;">${escapeHtml(config.hrEmail)}</a></p>
+            </div>
+        </div>`;
+
+        await transporter.sendMail({
+            from: `"Pune Property Investors HR" <${config.from}>`,
+            to: applicantEmail,
+            replyTo: config.hrEmail,
+            subject: `Application Received — ${subjectRole} | Pune Property Investors`,
+            text: `Dear ${applicantName},\n\nThank you for applying for the ${subjectRole} position at Pune Property Investors.\n\nWe have received your application and our HR team will review your profile and contact you shortly.\n\nWarm regards,\nHR Team\nPune Property Investors\n${config.hrEmail}`,
+            html: autoReplyHtml,
+        }).catch((err) => {
+            console.error("[mailService] Failed to send applicant auto-reply:", err?.message || err);
+        });
+    }
+
     return { sent: true, messageId: info.messageId };
 }
