@@ -3,6 +3,7 @@ import app from "./app.js";
 import { connectDB, closeDB, isDBConnected } from "./config/db.js";
 import { PartnerWebhookService } from "./services/partnerWebhookService.js";
 import { TrashService } from "./services/trashService.js";
+import { GoogleSheetsSyncService } from "./services/googleSheetsSyncService.js";
 
 const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
@@ -70,6 +71,29 @@ const startServer = () => {
         }, 60000).unref();
     };
     scheduleWebhookSweep();
+
+    // Non-overlapping Google Sheets retry sweep (60s cadence, MySQL GET_LOCK protected)
+    const scheduleGoogleSheetsSweep = (delayMs = 30000) => {
+        setTimeout(async () => {
+            if (!isShuttingDown && isDBConnected()) {
+                await GoogleSheetsSyncService.processDueSyncJobs({
+                    batchSize: 15,
+                    actor: "server_sweep",
+                }).catch((err) => {
+                    console.error(JSON.stringify({
+                        level: "error",
+                        event: "google_sheets_sweep_error",
+                        error: err?.message || "Unknown error",
+                        timestamp: new Date().toISOString(),
+                    }));
+                });
+            }
+            if (!isShuttingDown) {
+                scheduleGoogleSheetsSweep(60000);
+            }
+        }, delayMs).unref();
+    };
+    scheduleGoogleSheetsSweep(30000);
 
     // Non-overlapping 15-day Trash Bin expiration sweep (runs 15s after boot, then hourly)
     const scheduleTrashPurge = (delayMs = 3600000) => {

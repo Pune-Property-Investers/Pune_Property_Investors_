@@ -31,6 +31,7 @@ import seoRoutes from "./seoRoutes.js";
 import seoTeamRoutes from "./seoTeamRoutes.js";
 import enrichmentRoutes from "./enrichmentRoutes.js";
 import trashRoutes from "./trashRoutes.js";
+import googleSheetsRoutes from "./googleSheetsRoutes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
@@ -90,6 +91,7 @@ apiRouter.use("/seo", seoRoutes);
 apiRouter.use("/admin/seo-team", seoTeamRoutes);
 apiRouter.use("/admin/enrichment", enrichmentRoutes);
 apiRouter.use("/admin/trash", trashRoutes);
+apiRouter.use("/admin/integrations/google-sheets", googleSheetsRoutes);
 
 apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
     try {

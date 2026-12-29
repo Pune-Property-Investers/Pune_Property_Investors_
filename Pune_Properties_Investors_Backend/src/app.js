@@ -59,6 +59,7 @@ const PRIVATE_CACHE_PREFIXES = [
     "/api/uploads",
     "/api/floor-plans/enquiries",
     "/api/careers/applications",
+    "/api/admin/integrations/google-sheets",
     "/api/crm",
     "/api/v1/partner"
 ];

@@ -7,7 +7,8 @@ import {
     updateJob,
     deleteJob,
     listApplications,
-    createApplication
+    createApplication,
+    downloadApplicationResume
 } from "../controllers/careerController.js";
 import { CareerModel } from "../models/CareerModel.js";
 import { TrashService } from "../services/trashService.js";
@@ -50,6 +51,7 @@ router.patch("/jobs/:id", verifyToken, requireAdmin, updateJob);
 router.delete("/jobs/:id", verifyToken, requireAdmin, deleteJob);
 
 router.get("/applications", verifyToken, requireAdmin, listApplications);
+router.get("/applications/:id/resume", verifyToken, requireAdmin, downloadApplicationResume);
 router.post("/applications", maybeUploadResume, createApplication);
 router.patch("/applications/:id", verifyToken, requireAdmin, async (req, res, next) => {
     try {
