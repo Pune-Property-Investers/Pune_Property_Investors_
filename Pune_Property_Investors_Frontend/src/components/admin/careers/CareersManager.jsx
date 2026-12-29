@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, Briefcase, FileText, ExternalLink, Eye, EyeOff, ArrowUp, ArrowDown, MapPin, Clock, Sparkles, DollarSign, ArrowRight, Download } from "lucide-react";
+import { Plus, Pencil, Trash2, Briefcase, FileText, ExternalLink, Eye, EyeOff, ArrowUp, ArrowDown, MapPin, Clock, Sparkles, DollarSign, ArrowRight, Download, FileSpreadsheet, RefreshCw, Info } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import { careerService } from "../../../services/career.service";
+import { googleSheetsService } from "../../../services/googleSheets.service";
+import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
@@ -32,10 +34,18 @@ const EMPTY_JOB = {
 const APP_STATUSES = ["New", "Shortlisted", "Interview", "Hired", "Rejected"];
 
 export default function CareersManager() {
+    const { user } = useAdminAuth();
+    const isSuperAdmin = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const { showToast } = useToast();
     const [activeTab, setActiveTab] = useState("jobs");
     const [jobs, setJobs] = useState([]);
     const [applications, setApplications] = useState([]);
+    const [syncStatusMap, setSyncStatusMap] = useState({});
+    const [syncSheetUrl, setSyncSheetUrl] = useState("");
+    const [selectedAppIds, setSelectedAppIds] = useState([]);
+    const [syncingAppId, setSyncingAppId] = useState(null);
+    const [bulkSyncing, setBulkSyncing] = useState(false);
+    const [syncDetailsTarget, setSyncDetailsTarget] = useState(null);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
 
@@ -52,12 +62,15 @@ export default function CareersManager() {
     async function load() {
         setLoading(true);
         try {
-            const [jobList, appList] = await Promise.all([
+            const [jobList, appList, syncRes] = await Promise.all([
                 careerService.listJobs({ includeHidden: "true" }),
                 careerService.listApplications(),
+                googleSheetsService.getStatusMap().catch(() => null),
             ]);
             setJobs(Array.isArray(jobList) ? jobList : []);
             setApplications(Array.isArray(appList) ? appList : []);
+            setSyncStatusMap(syncRes?.statusMap || {});
+            setSyncSheetUrl(syncRes?.spreadsheetUrl || "");
         } catch (err) {
             showToast(err.message || "Failed to load careers data", "error");
         } finally {
@@ -431,7 +444,105 @@ export default function CareersManager() {
         },
     ];
 
+    const refreshSyncStatus = async () => {
+        try {
+            const syncRes = await googleSheetsService.getStatusMap();
+            setSyncStatusMap(syncRes?.statusMap || {});
+            setSyncSheetUrl(syncRes?.spreadsheetUrl || "");
+        } catch {
+            // Keep existing status map silently
+        }
+    };
+
+    const handleSyncSingleApp = async (appId) => {
+        setSyncingAppId(String(appId));
+        try {
+            const res = await googleSheetsService.syncSingle(appId);
+            await refreshSyncStatus();
+            if (res?.status === "synced") {
+                showToast(
+                    res.skippedDuplicate
+                        ? `Already synced at Google Sheet row ${res.rowNumber}`
+                        : `Synced to Google Sheet${res.rowNumber ? ` (row ${res.rowNumber})` : ""}`,
+                    "success"
+                );
+            } else {
+                showToast(res?.error || `Sync status: ${res?.status}`, "warning");
+            }
+        } catch (err) {
+            showToast(err.message || "Failed to sync application", "error");
+        } finally {
+            setSyncingAppId(null);
+        }
+    };
+
+    const handleBulkSyncSelected = async () => {
+        if (!selectedAppIds.length) {
+            showToast("Select at least one application first", "warning");
+            return;
+        }
+        setBulkSyncing(true);
+        try {
+            const res = await googleSheetsService.syncBulk(selectedAppIds);
+            await refreshSyncStatus();
+            setSelectedAppIds([]);
+            showToast(
+                `Bulk sync done: ${res.synced} added, ${res.skipped} skipped, ${res.failed} failed`,
+                res.failed > 0 ? "warning" : "success"
+            );
+        } catch (err) {
+            showToast(err.message || "Bulk sync failed", "error");
+        } finally {
+            setBulkSyncing(false);
+        }
+    };
+
+    const toggleSelectApp = (appId) => {
+        const key = String(appId);
+        setSelectedAppIds((prev) => (prev.includes(key) ? prev.filter((id) => id !== key) : [...prev, key]));
+    };
+
+    const toggleSelectAllApps = () => {
+        if (selectedAppIds.length === filteredApps.length && filteredApps.length > 0) {
+            setSelectedAppIds([]);
+        } else {
+            setSelectedAppIds(filteredApps.map((a) => String(a.id)));
+        }
+    };
+
+    const renderSyncBadge = (status) => {
+        const s = String(status || "not_synced").toLowerCase();
+        if (s === "synced") return <span className="admin-badge admin-badge--green">Synced</span>;
+        if (s === "pending") return <span className="admin-badge admin-badge--amber">Pending</span>;
+        if (s === "failed") return <span className="admin-badge admin-badge--red">Failed</span>;
+        if (s === "processing") return <span className="admin-badge admin-badge--blue">Processing</span>;
+        return <span className="admin-badge admin-badge--slate">Not Synced</span>;
+    };
+
     const applicationColumns = [
+        ...(isSuperAdmin
+            ? [
+                  {
+                      key: "select",
+                      label: (
+                          <input
+                              type="checkbox"
+                              checked={filteredApps.length > 0 && selectedAppIds.length === filteredApps.length}
+                              onChange={toggleSelectAllApps}
+                              aria-label="Select all applications"
+                          />
+                      ),
+                      render: (row) => (
+                          <input
+                              type="checkbox"
+                              checked={selectedAppIds.includes(String(row.id))}
+                              onChange={() => toggleSelectApp(row.id)}
+                              aria-label={`Select ${row.name || "application"}`}
+                          />
+                      ),
+                  },
+              ]
+            : []),
         {
             key: "name",
             label: "Candidate",
@@ -468,6 +579,58 @@ export default function CareersManager() {
                     <FileText size={13} /> {row.resumeName || "View Resume"}
                 </button>
             ),
+        },
+        {
+            key: "googleSheets",
+            label: "Google Sheets",
+            render: (row) => {
+                const info = syncStatusMap[String(row.id)] || {};
+                const st = info.syncStatus || "not_synced";
+                const isBusy = syncingAppId === String(row.id);
+                return (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            {renderSyncBadge(st)}
+                            {info.sheetRowNumber && (
+                                <span style={{ fontSize: 11, color: "#64748b" }}>Row {info.sheetRowNumber}</span>
+                            )}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                style={{ padding: "2px 6px", fontSize: 11 }}
+                                onClick={() => handleSyncSingleApp(row.id)}
+                                disabled={isBusy}
+                                title={st === "failed" ? "Retry Sync" : "Sync Now"}
+                            >
+                                <RefreshCw size={11} /> {isBusy ? "..." : st === "failed" ? "Retry" : "Sync"}
+                            </button>
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                style={{ padding: "2px 6px", fontSize: 11 }}
+                                onClick={() => setSyncDetailsTarget({ app: row, info })}
+                                title="View Sync Details"
+                            >
+                                <Info size={11} />
+                            </button>
+                            {(info.sheetUrl || syncSheetUrl) && (
+                                <a
+                                    href={info.sheetUrl || syncSheetUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    style={{ padding: "2px 6px", fontSize: 11 }}
+                                    title="Open in Google Sheet"
+                                >
+                                    <ExternalLink size={11} />
+                                </a>
+                            )}
+                        </div>
+                    </div>
+                );
+            },
         },
         {
             key: "status",
@@ -519,14 +682,26 @@ export default function CareersManager() {
                 <div className="admin-page-actions">
                     <SectionSyncBar sectionKey="careers" label="Careers" onRetrieved={load} />
                     {activeTab === "applications" && (
-                        <button
-                            type="button"
-                            className="admin-btn admin-btn--outline"
-                            onClick={handleDownloadApplicationsCsv}
-                            disabled={filteredApps.length === 0}
-                        >
-                            <Download size={15} /> Download CSV
-                        </button>
+                        <>
+                            {isSuperAdmin && selectedAppIds.length > 0 && (
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--primary"
+                                    onClick={handleBulkSyncSelected}
+                                    disabled={bulkSyncing}
+                                >
+                                    <FileSpreadsheet size={15} /> {bulkSyncing ? "Syncing..." : `Sync Selected (${selectedAppIds.length})`}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline"
+                                onClick={handleDownloadApplicationsCsv}
+                                disabled={filteredApps.length === 0}
+                            >
+                                <Download size={15} /> Download CSV
+                            </button>
+                        </>
                     )}
                     <button type="button" className="admin-btn admin-btn--gold" onClick={openNewJob}>
                         <Plus size={16} /> Post Job Opening
@@ -1076,6 +1251,65 @@ export default function CareersManager() {
                 confirmText="Delete Lead"
                 confirmTone="danger"
             />
+
+            <AdminModal
+                open={Boolean(syncDetailsTarget)}
+                onClose={() => setSyncDetailsTarget(null)}
+                title={syncDetailsTarget ? `Google Sheets Sync Details — ${syncDetailsTarget.app?.name || ""}` : "Sync Details"}
+                footer={
+                    <>
+                        {(syncDetailsTarget?.info?.sheetUrl || syncSheetUrl) && (
+                            <a
+                                href={syncDetailsTarget?.info?.sheetUrl || syncSheetUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="admin-btn admin-btn--outline"
+                            >
+                                <ExternalLink size={14} /> Open Google Sheet
+                            </a>
+                        )}
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--gold"
+                            onClick={async () => {
+                                const id = syncDetailsTarget?.app?.id;
+                                if (id !== undefined) {
+                                    await handleSyncSingleApp(id);
+                                    setSyncDetailsTarget(null);
+                                }
+                            }}
+                        >
+                            <RefreshCw size={14} /> Sync / Retry Now
+                        </button>
+                        <button type="button" className="admin-btn admin-btn--primary" onClick={() => setSyncDetailsTarget(null)}>
+                            Close
+                        </button>
+                    </>
+                }
+            >
+                {syncDetailsTarget && (
+                    <div style={{ display: "grid", gap: 10, fontSize: 13.5 }}>
+                        <div style={{ padding: 14, background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0", display: "grid", gap: 6 }}>
+                            <div><strong>Application ID:</strong> PPI-APP-{String(syncDetailsTarget.app.id).padStart(5, "0")}</div>
+                            <div><strong>Status:</strong> {renderSyncBadge(syncDetailsTarget.info?.syncStatus)}</div>
+                            <div><strong>Attempts:</strong> {syncDetailsTarget.info?.syncAttempts || 0} / 6</div>
+                            <div><strong>Google Sheet Row:</strong> {syncDetailsTarget.info?.sheetRowNumber || "Not assigned yet"}</div>
+                            <div><strong>Last Synced:</strong> {syncDetailsTarget.info?.lastSyncAt ? new Date(syncDetailsTarget.info.lastSyncAt).toLocaleString("en-IN") : "Never"}</div>
+                            {syncDetailsTarget.info?.nextRetryAt && (
+                                <div><strong>Next Auto Retry:</strong> {new Date(syncDetailsTarget.info.nextRetryAt).toLocaleString("en-IN")}</div>
+                            )}
+                            {syncDetailsTarget.info?.lastError && (
+                                <div style={{ color: "#b91c1c", background: "#fef2f2", padding: "8px 10px", borderRadius: 6, marginTop: 4 }}>
+                                    <strong>Last Error ({syncDetailsTarget.info.lastErrorCode || "ERROR"}):</strong> {syncDetailsTarget.info.lastError}
+                                    {syncDetailsTarget.info.isPermanentError && (
+                                        <div style={{ marginTop: 4, fontSize: 12 }}>Permanent configuration error — fix settings before retrying.</div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </AdminModal>
         </div>
     );
 }

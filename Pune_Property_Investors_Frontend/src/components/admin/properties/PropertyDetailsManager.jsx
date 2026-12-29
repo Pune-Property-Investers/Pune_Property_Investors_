@@ -14,12 +14,15 @@ import {
     Plus,
     Info,
     Maximize2,
+    ClipboardPaste,
+    ArrowUpDown,
 } from "lucide-react";
 import { propertyService } from "../../../services/property.service";
 import { developerService } from "../../../services/developer.service";
 import { useToast } from "../../../context/ToastContext";
 import { resolveDeveloperLogoUrl } from "../../../lib/developerLogos";
 import { mergeAmenities } from "../../../lib/amenities";
+import { parseFloorPlanTable, sortFloorPlansBhkWise } from "../../../lib/floorPlanTableParser";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
 import AdminModal from "../common/AdminModal";
@@ -130,6 +133,8 @@ export default function PropertyDetailsManager() {
     });
     const [galleryInput, setGalleryInput] = useState("");
     const [amenityInput, setAmenityInput] = useState("");
+    const [showTablePaste, setShowTablePaste] = useState(false);
+    const [tablePasteText, setTablePasteText] = useState("");
     const [saving, setSaving] = useState(false);
     const [fullPreviewOpen, setFullPreviewOpen] = useState(false);
     const previewScrollRef = useRef(null);
@@ -327,6 +332,82 @@ export default function PropertyDetailsManager() {
             "floorPlans",
             form.floorPlans.filter((fp) => fp.id !== planId)
         );
+    };
+
+    const previewParsedPlans = useMemo(
+        () => (tablePasteText.trim() ? parseFloorPlanTable(tablePasteText) : []),
+        [tablePasteText]
+    );
+
+    const handleSortFloorPlans = () => {
+        const sorted = sortFloorPlansBhkWise(form.floorPlans);
+        handleField("floorPlans", sorted);
+        showToast(`Sorted ${sorted.length} floor plan(s) BHK-wise`, "success");
+    };
+
+    const handleImportFloorPlanTable = () => {
+        if (previewParsedPlans.length === 0) {
+            showToast("No valid floor plan rows found. Paste rows with BHK, carpet area, and/or price.", "warning");
+            return;
+        }
+        const existingKeys = new Set(
+            form.floorPlans.map((fp) =>
+                `${String(fp.bhkCategory || fp.bhk || "").trim().toLowerCase()}::${String(fp.carpetArea || fp.area || "").trim().toLowerCase()}::${String(fp.price || "").trim().toLowerCase()}`
+            )
+        );
+        const now = Date.now();
+        const added = [];
+        previewParsedPlans.forEach((p, idx) => {
+            const key = `${String(p.bhkCategory || p.bhk || "").trim().toLowerCase()}::${String(p.carpetArea || "").trim().toLowerCase()}::${String(p.price || "").trim().toLowerCase()}`;
+            if (existingKeys.has(key)) return;
+            existingKeys.add(key);
+            added.push(
+                normalizePlan(
+                    {
+                        id: `plan-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                        ...p,
+                    },
+                    form.floorPlans.length + added.length
+                )
+            );
+        });
+
+        const merged = sortFloorPlansBhkWise([...form.floorPlans, ...added]);
+        handleField("floorPlans", merged);
+        setActiveBhkFilter("All");
+        setTablePasteText("");
+        setShowTablePaste(false);
+        const skipped = previewParsedPlans.length - added.length;
+        showToast(
+            `Added ${added.length} floor plan(s) sorted BHK-wise${skipped > 0 ? ` (${skipped} duplicate skipped)` : ""}`,
+            "success"
+        );
+    };
+
+    const handleFloorPlanPasteEvent = (e) => {
+        const html = e.clipboardData?.getData("text/html");
+        if (html && html.includes("<table")) {
+            try {
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                const rows = Array.from(doc.querySelectorAll("tr"));
+                if (rows.length > 0) {
+                    const tsv = rows
+                        .map((tr) =>
+                            Array.from(tr.querySelectorAll("th, td"))
+                                .map((cell) => (cell.textContent || "").replace(/\s+/g, " ").trim())
+                                .join("\t")
+                        )
+                        .filter(Boolean)
+                        .join("\n");
+                    if (tsv) {
+                        e.preventDefault();
+                        setTablePasteText(tsv);
+                    }
+                }
+            } catch {
+                // Fall back to default plain-text paste
+            }
+        }
     };
 
     const visibleFloorPlans = useMemo(() => {
@@ -944,7 +1025,29 @@ export default function PropertyDetailsManager() {
                                     })}
                                 </div>
 
-                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                                    <button
+                                        type="button"
+                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                        onClick={() => setShowTablePaste((v) => !v)}
+                                        style={{
+                                            borderColor: showTablePaste ? "#d4af37" : undefined,
+                                            background: showTablePaste ? "#fef3c7" : undefined,
+                                            color: showTablePaste ? "#92400e" : undefined,
+                                        }}
+                                    >
+                                        <ClipboardPaste size={12} /> Paste Table
+                                    </button>
+                                    {form.floorPlans.length > 1 && (
+                                        <button
+                                            type="button"
+                                            className="admin-btn admin-btn--outline admin-btn--sm"
+                                            onClick={handleSortFloorPlans}
+                                            title="Sort all floor plans BHK-wise and by carpet area"
+                                        >
+                                            <ArrowUpDown size={12} /> Sort BHK-wise
+                                        </button>
+                                    )}
                                     {RESIDENTIAL_BHK_OPTIONS.map((bhk) => (
                                         <button
                                             key={bhk}
@@ -957,6 +1060,90 @@ export default function PropertyDetailsManager() {
                                     ))}
                                 </div>
                             </div>
+
+                            {/* Bulk Paste Floor Plan Table Box */}
+                            {showTablePaste && (
+                                <div
+                                    style={{
+                                        marginBottom: 14,
+                                        padding: 14,
+                                        borderRadius: 10,
+                                        background: "#fffbeb",
+                                        border: "1.5px solid #fcd34d",
+                                    }}
+                                >
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+                                        <div>
+                                            <div style={{ fontSize: "0.84rem", fontWeight: 700, color: "#78350f" }}>
+                                                Paste Floor Plan Table (Auto-Sort &amp; Add BHK-wise)
+                                            </div>
+                                            <div style={{ fontSize: "0.74rem", color: "#92400e" }}>
+                                                Copy-paste directly from Excel, Google Sheets, CSV, or Markdown table (with or without headers).
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="admin-btn admin-btn--outline admin-btn--sm"
+                                            onClick={() => { setShowTablePaste(false); setTablePasteText(""); }}
+                                        >
+                                            <X size={12} /> Close
+                                        </button>
+                                    </div>
+                                    <textarea
+                                        rows={5}
+                                        value={tablePasteText}
+                                        onChange={(e) => setTablePasteText(e.target.value)}
+                                        onPaste={handleFloorPlanPasteEvent}
+                                        placeholder={"BHK\tCarpet Area\tPrice\n2 BHK\t750 sq. ft.\t₹85 L\n3 BHK\t1,050 sq. ft.\t₹1.25 Cr\n2 BHK\t825 sq. ft.\t₹92 L"}
+                                        style={{
+                                            width: "100%",
+                                            padding: "10px 12px",
+                                            borderRadius: 8,
+                                            border: "1px solid #cbd5e1",
+                                            fontSize: "0.8rem",
+                                            fontFamily: "monospace",
+                                            background: "#ffffff",
+                                            color: "#0f172a",
+                                            resize: "vertical",
+                                            boxSizing: "border-box",
+                                        }}
+                                    />
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                                        <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "#78350f" }}>
+                                            {previewParsedPlans.length > 0 ? (() => {
+                                                const counts = {};
+                                                previewParsedPlans.forEach((p) => {
+                                                    const k = p.bhkCategory || p.bhk;
+                                                    counts[k] = (counts[k] || 0) + 1;
+                                                });
+                                                const summary = Object.entries(counts)
+                                                    .map(([k, n]) => `${n}× ${k}`)
+                                                    .join(", ");
+                                                return `Detected ${previewParsedPlans.length} floor plan(s): ${summary}`;
+                                            })() : "Paste table rows above to preview detected BHK configurations."}
+                                        </div>
+                                        <div style={{ display: "flex", gap: 8 }}>
+                                            {tablePasteText && (
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                                    onClick={() => setTablePasteText("")}
+                                                >
+                                                    Clear
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn--gold admin-btn--sm"
+                                                onClick={handleImportFloorPlanTable}
+                                                disabled={previewParsedPlans.length === 0}
+                                            >
+                                                <Plus size={13} /> Parse &amp; Add BHK-wise ({previewParsedPlans.length})
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
                             {visibleFloorPlans.length === 0 ? (
                                 <div

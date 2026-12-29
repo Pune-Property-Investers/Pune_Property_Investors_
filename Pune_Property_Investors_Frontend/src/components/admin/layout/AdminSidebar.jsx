@@ -21,14 +21,12 @@ import {
     Briefcase,
     Palette,
     Settings,
-    Trash2,
+    FileSpreadsheet,
     ChevronLeft,
     ChevronRight,
     ChevronDown,
     X,
 } from "lucide-react";
-
-import { useAdminAuth } from "../../../context/AdminAuthContext";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -67,6 +65,12 @@ export const SIDEBAR_GROUPS = [
         ],
     },
     {
+        title: "Project Management",
+        items: [
+            { label: "All Projects", href: "/admin/projects", icon: FolderKanban },
+        ],
+    },
+    {
         title: "Developer Management",
         items: [
             { label: "Developers", href: "/admin/developers", icon: BriefcaseBusiness },
@@ -88,15 +92,11 @@ export const SIDEBAR_GROUPS = [
         title: "Website Content",
         items: [
             { label: "Insights Edits", href: "/admin/insights", icon: FileText },
-            { label: "Main Background Image", href: "/admin/main-background", icon: ImageIcon },
-            { label: "Pre Lunched Project", href: "/admin/pre-launched-projects", icon: Sparkles },
             { label: "PPI Reels", href: "/admin/property-reels", icon: Film },
             { label: "PPI Shorts", href: "/admin/shorts", icon: Film },
             { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
             { label: "Advertisements", href: "/admin/advertisements", icon: Megaphone },
-            { label: "Popup Ad", href: "/admin/popup-ad", icon: Megaphone },
             { label: "Festival Popup", href: "/admin/festival-popup", icon: Sparkles },
-            { label: "Festival & Celebration", href: "/admin/festival", icon: Sparkles },
         ],
     },
     {
@@ -120,9 +120,8 @@ export const SIDEBAR_GROUPS = [
     {
         title: "Settings",
         items: [
-            { label: "SEO Team Management", href: "/admin/seo-team", icon: Users, superAdminOnly: true },
+            { label: "Google Sheets (Jobs)", href: "/admin/settings/integrations/google-sheets", icon: FileSpreadsheet, superAdminOnly: true },
             { label: "Website & SEO Settings", href: "/admin/settings", icon: Settings },
-            { label: "Trash Bin", href: "/admin/trash", icon: Trash2, superAdminOnly: true },
         ],
     },
 ];
@@ -134,8 +133,6 @@ export default function AdminSidebar({
     onCloseMobile,
     badges = {},
 }) {
-    const { user } = useAdminAuth();
-    const isSuperAdmin = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const pathname = usePathname() || "";
     const normalizedPath = pathname.replace(/\/+$/, "") || "/admin";
     const isHomepageRoute =
@@ -163,9 +160,8 @@ export default function AdminSidebar({
             )}
 
             <aside
-                className={`admin-sidebar ${collapsed ? "admin-sidebar--collapsed" : ""} ${
-                    mobileOpen ? "admin-sidebar--mobile-open" : ""
-                }`}
+                className={`admin-sidebar ${collapsed ? "admin-sidebar--collapsed" : ""} ${mobileOpen ? "admin-sidebar--mobile-open" : ""
+                    }`}
                 aria-label="Admin Navigation"
             >
                 <div className="admin-sidebar__brand">
@@ -206,9 +202,7 @@ export default function AdminSidebar({
                             {!collapsed && (
                                 <div className="admin-sidebar__group-title">{group.title}</div>
                             )}
-                            {group.items
-                                .filter((item) => !item.superAdminOnly || isSuperAdmin)
-                                .map((item) => {
+                            {group.items.map((item) => {
                                 const Icon = item.icon;
                                 const active = isActive(item);
                                 const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
@@ -220,9 +214,8 @@ export default function AdminSidebar({
                                                 <Link
                                                     href={item.href}
                                                     onClick={onCloseMobile}
-                                                    className={`admin-sidebar__link ${
-                                                        active ? "admin-sidebar__link--active" : ""
-                                                    }`}
+                                                    className={`admin-sidebar__link ${active ? "admin-sidebar__link--active" : ""
+                                                        }`}
                                                     style={{ flex: 1, minWidth: 0 }}
                                                     title={collapsed ? item.label : undefined}
                                                 >
@@ -310,9 +303,8 @@ export default function AdminSidebar({
                                         key={item.href}
                                         href={item.href}
                                         onClick={onCloseMobile}
-                                        className={`admin-sidebar__link ${
-                                            active ? "admin-sidebar__link--active" : ""
-                                        }`}
+                                        className={`admin-sidebar__link ${active ? "admin-sidebar__link--active" : ""
+                                            }`}
                                         title={collapsed ? item.label : undefined}
                                     >
                                         <Icon size={17} className="admin-sidebar__icon" />

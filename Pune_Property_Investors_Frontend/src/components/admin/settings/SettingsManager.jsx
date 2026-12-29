@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Save, RotateCcw, Shield, Globe, User, Building, Search, FileText, CheckCircle2, Tag, Layers } from "lucide-react";
+import { Save, RotateCcw, Shield, Globe, User, Building, Search, FileText, CheckCircle2, Tag, Layers, FileSpreadsheet } from "lucide-react";
 import { settingsService } from "../../../services/settings.service";
 import { authService } from "../../../services/auth.service";
 import { useAdminAuth } from "../../../context/AdminAuthContext";
@@ -163,6 +164,14 @@ export default function SettingsManager() {
                 </div>
                 <div className="admin-page-actions">
                     <SectionSyncBar sectionKey="settings" label="Settings" onRetrieved={load} />
+                    {String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN" && (
+                        <Link
+                            href="/admin/settings/integrations/google-sheets"
+                            className="admin-btn admin-btn--outline"
+                        >
+                            <FileSpreadsheet size={14} /> Google Sheets Integration
+                        </Link>
+                    )}
                     <button
                         type="button"
                         className="admin-btn admin-btn--outline"

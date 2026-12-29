@@ -1,6 +1,13 @@
+import path from "path";
 import { CareerModel } from "../models/CareerModel.js";
 import { TrashService } from "../services/trashService.js";
 import { sendCareerApplicationEmail } from "../services/mailService.js";
+import { GoogleSheetsSyncService } from "../services/googleSheetsSyncService.js";
+import {
+    savePrivateResume,
+    resolvePrivateResumePath,
+    getSafeDownloadFilename,
+} from "../services/privateResumeStorage.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 export const listJobs = async (req, res, next) => {
@@ -57,6 +64,19 @@ export const listApplications = async (req, res, next) => {
 export const createApplication = async (req, res, next) => {
     try {
         const resumeFile = req.file || null;
+        let resumeStorageKey = "";
+        if (resumeFile && resumeFile.buffer) {
+            try {
+                resumeStorageKey = savePrivateResume(
+                    resumeFile.buffer,
+                    resumeFile.originalname || "resume.pdf",
+                    `job-${req.body?.jobId || "gen"}`
+                ) || "";
+            } catch (storageErr) {
+                console.error("[careerController] Failed to save private resume:", storageErr?.message || storageErr);
+            }
+        }
+
         const payload = {
             ...req.body,
             ...(resumeFile
@@ -64,6 +84,7 @@ export const createApplication = async (req, res, next) => {
                     resumeName: resumeFile.originalname || "",
                     resumeSize: resumeFile.size || 0,
                     resumeMimeType: resumeFile.mimetype || "",
+                    ...(resumeStorageKey ? { resumeStorageKey } : {}),
                 }
                 : {}),
         };
@@ -71,13 +92,54 @@ export const createApplication = async (req, res, next) => {
 
         const created = await CareerModel.createApplication(payload);
 
+        // Durable, non-blocking Google Sheets synchronization (never blocks or fails submission)
+        GoogleSheetsSyncService.enqueueApplicationSync(created).catch((syncErr) => {
+            console.error("[careerController] Google Sheets enqueue error:", syncErr?.message || syncErr);
+        });
+
         // Send all filled fields + resume attachment to hr@punepropertyinvestor.com
         // without blocking or failing the Admin panel save if SMTP is unavailable.
         sendCareerApplicationEmail(created, resumeFile).catch((mailErr) => {
             console.error("[careerController] Failed to send career application email:", mailErr?.message || mailErr);
         });
 
-        return renderSuccess(res, created, "Application submitted successfully", 201);
+        // Never expose internal storage key in public API response
+        const safeResponse = { ...created };
+        delete safeResponse.resumeStorageKey;
+
+        return renderSuccess(res, safeResponse, "Application submitted successfully", 201);
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const downloadApplicationResume = async (req, res, next) => {
+    try {
+        const apps = await CareerModel.listApplications();
+        const found = apps.find((a) => String(a.id) === String(req.params.id));
+        if (!found) {
+            return renderError(res, "Application not found", 404);
+        }
+
+        if (found.resumeStorageKey) {
+            const fullPath = resolvePrivateResumePath(found.resumeStorageKey);
+            if (!fullPath) {
+                return renderError(res, "Resume file is no longer available", 404);
+            }
+            const safeName = getSafeDownloadFilename(found.resumeName || `resume-${found.id}${path.extname(fullPath)}`);
+            res.setHeader("Content-Type", found.resumeMimeType || "application/octet-stream");
+            res.setHeader("Content-Disposition", `inline; filename="${safeName}"`);
+            res.setHeader("X-Content-Type-Options", "nosniff");
+            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+            return res.sendFile(fullPath);
+        }
+
+        const externalUrl = String(found.resumeUrl || (typeof found.resume === "string" ? found.resume : "") || "").trim();
+        if (/^https:\/\//i.test(externalUrl)) {
+            return res.redirect(302, externalUrl);
+        }
+
+        return renderError(res, "No resume attached to this application", 404);
     } catch (err) {
         next(err);
     }
