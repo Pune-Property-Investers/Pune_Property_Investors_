@@ -27,6 +27,8 @@ const EMPTY_NEW_LAUNCH = {
     displayOrder: 0,
     gallery: [""],
     imageAdjustments: [{ zoom: 100, posX: 50, posY: 50 }],
+    mobileGallery: [],
+    mobileImageAdjustments: [],
 };
 
 export default function NewLaunchManager() {
@@ -40,6 +42,7 @@ export default function NewLaunchManager() {
     const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(EMPTY_NEW_LAUNCH);
     const [previewImgIdx, setPreviewImgIdx] = useState(0);
+    const [previewViewportMode, setPreviewViewportMode] = useState("desktop");
     const [saving, setSaving] = useState(false);
 
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -101,6 +104,15 @@ export default function NewLaunchManager() {
             posX: savedAdjs[i]?.posX ?? 50,
             posY: savedAdjs[i]?.posY ?? 50,
         }));
+        const mobileImgs = Array.isArray(item.mobileImages) && item.mobileImages.length > 0
+            ? [...item.mobileImages]
+            : (Array.isArray(item.mobileGallery) ? [...item.mobileGallery] : []);
+        const savedMobileAdjs = Array.isArray(item.mobileImageAdjustments) ? item.mobileImageAdjustments : [];
+        const normalizedMobileAdjs = mobileImgs.map((_, i) => ({
+            zoom: Number(savedMobileAdjs[i]?.zoom) || 100,
+            posX: savedMobileAdjs[i]?.posX ?? 50,
+            posY: savedMobileAdjs[i]?.posY ?? 50,
+        }));
         setEditingId(item.id);
         setForm({
             ...EMPTY_NEW_LAUNCH,
@@ -112,6 +124,8 @@ export default function NewLaunchManager() {
             isFeatured: item.isFeatured !== undefined ? Boolean(item.isFeatured) : true,
             gallery: imgs,
             imageAdjustments: normalizedAdjs,
+            mobileGallery: mobileImgs,
+            mobileImageAdjustments: normalizedMobileAdjs,
         });
         setPreviewImgIdx(0);
         setModalOpen(true);
@@ -173,6 +187,67 @@ export default function NewLaunchManager() {
         });
     };
 
+    const updateMobileGalleryUrl = (idx, url) => {
+        setForm((p) => {
+            const next = [...(p.mobileGallery || [])];
+            next[idx] = url;
+            return { ...p, mobileGallery: next };
+        });
+    };
+
+    const addMobileGallerySlot = () => {
+        setForm((p) => ({
+            ...p,
+            mobileGallery: [...(p.mobileGallery || []), ""],
+            mobileImageAdjustments: [...(p.mobileImageAdjustments || []), { zoom: 100, posX: 50, posY: 50 }],
+        }));
+    };
+
+    const removeMobileGallerySlot = (idx) => {
+        setForm((p) => ({
+            ...p,
+            mobileGallery: (p.mobileGallery || []).filter((_, i) => i !== idx),
+            mobileImageAdjustments: (p.mobileImageAdjustments || []).filter((_, i) => i !== idx),
+        }));
+    };
+
+    const moveMobileGallerySlot = (idx, dir) => {
+        setForm((p) => {
+            const list = p.mobileGallery || [];
+            const target = idx + dir;
+            if (target < 0 || target >= list.length) return p;
+            const next = [...list];
+            [next[idx], next[target]] = [next[target], next[idx]];
+            const nextAdj = [...(p.mobileImageAdjustments || list.map(() => ({ zoom: 100, posX: 50, posY: 50 })))];
+            [nextAdj[idx], nextAdj[target]] = [nextAdj[target], nextAdj[idx]];
+            return { ...p, mobileGallery: next, mobileImageAdjustments: nextAdj };
+        });
+    };
+
+    const updateMobileImageAdjustment = (idx, field, value) => {
+        setForm((p) => {
+            const list = p.mobileGallery || [];
+            const base = [...(p.mobileImageAdjustments || list.map(() => ({ zoom: 100, posX: 50, posY: 50 })))];
+            const current = base[idx] || { zoom: 100, posX: 50, posY: 50 };
+            base[idx] = { ...current, [field]: Number(value) };
+            return { ...p, mobileImageAdjustments: base };
+        });
+    };
+
+    const resetMobileImageAdjustment = (idx) => {
+        setForm((p) => {
+            const list = p.mobileGallery || [];
+            const base = [...(p.mobileImageAdjustments || list.map(() => ({ zoom: 100, posX: 50, posY: 50 })))];
+            base[idx] = { zoom: 100, posX: 50, posY: 50 };
+            return { ...p, mobileImageAdjustments: base };
+        });
+    };
+
+    const validMobileImages = useMemo(
+        () => (form.mobileGallery || []).map((u) => (u || "").trim()).filter(Boolean),
+        [form.mobileGallery]
+    );
+
     const validImages = useMemo(
         () => (form.gallery || []).map((u) => (u || "").trim()).filter(Boolean),
         [form.gallery]
@@ -206,6 +281,11 @@ export default function NewLaunchManager() {
             gallery: validImages,
             imageAdjustments: (form.gallery || [])
                 .map((u, idx) => ((u || "").trim() ? (form.imageAdjustments?.[idx] || { zoom: 100, posX: 50, posY: 50 }) : null))
+                .filter(Boolean),
+            mobileImages: validMobileImages,
+            mobileGallery: validMobileImages,
+            mobileImageAdjustments: (form.mobileGallery || [])
+                .map((u, idx) => ((u || "").trim() ? (form.mobileImageAdjustments?.[idx] || { zoom: 100, posX: 50, posY: 50 }) : null))
                 .filter(Boolean),
             image: validImages[0] || "",
         }),
@@ -250,6 +330,10 @@ export default function NewLaunchManager() {
                 gallery: validImages,
                 imageAdjustments: (form.gallery || [])
                     .map((u, idx) => ((u || "").trim() ? (form.imageAdjustments?.[idx] || { zoom: 100, posX: 50, posY: 50 }) : null))
+                    .filter(Boolean),
+                mobileGallery: validMobileImages,
+                mobileImageAdjustments: (form.mobileGallery || [])
+                    .map((u, idx) => ((u || "").trim() ? (form.mobileImageAdjustments?.[idx] || { zoom: 100, posX: 50, posY: 50 }) : null))
                     .filter(Boolean),
                 displayOrder: Number(form.displayOrder) || 0,
                 isActive: form.isActive ?? true,
@@ -691,6 +775,148 @@ export default function NewLaunchManager() {
                                 ))}
                             </div>
                         </div>
+
+                        {/* Mobile Portrait Slideshow Photos */}
+                        <div
+                            style={{
+                                marginTop: 14,
+                                padding: 14,
+                                borderRadius: 10,
+                                background: "#f8fafc",
+                                border: "1px solid #e2e8f0",
+                            }}
+                        >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                                <span className="admin-label" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
+                                    <Images size={14} /> Mobile Slideshow Photos — Portrait ({validMobileImages.length})
+                                </span>
+                                <button
+                                    type="button"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    onClick={addMobileGallerySlot}
+                                >
+                                    <Plus size={12} /> Add Mobile Photo
+                                </button>
+                            </div>
+                            <p style={{ margin: "0 0 10px", fontSize: "0.74rem", color: "#64748b" }}>
+                                Optional portrait images shown on mobile screens. If left empty, desktop images are used automatically.
+                            </p>
+
+                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                {(form.mobileGallery || []).map((url, idx) => (
+                                    <div
+                                        key={idx}
+                                        style={{
+                                            padding: 10,
+                                            borderRadius: 8,
+                                            background: "#ffffff",
+                                            border: "1px solid #e2e8f0",
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                            <span style={{ fontSize: "0.76rem", fontWeight: 700, color: "#334155" }}>
+                                                Mobile Photo #{idx + 1}
+                                            </span>
+                                            <div style={{ display: "flex", gap: 4 }}>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                                    onClick={() => moveMobileGallerySlot(idx, -1)}
+                                                    disabled={idx === 0}
+                                                >
+                                                    <ArrowUp size={12} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                                    onClick={() => moveMobileGallerySlot(idx, 1)}
+                                                    disabled={idx === (form.mobileGallery || []).length - 1}
+                                                >
+                                                    <ArrowDown size={12} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn admin-btn--danger admin-btn--sm"
+                                                    onClick={() => removeMobileGallerySlot(idx)}
+                                                >
+                                                    <Trash2 size={12} />
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <ImageUploader
+                                            label=""
+                                            value={url}
+                                            developerSlug={form.developer}
+                                            projectSlug={form.slug || form.name}
+                                            onChange={(val) => updateMobileGalleryUrl(idx, val)}
+                                        />
+                                        {Boolean((url || "").trim()) && (
+                                            <div
+                                                style={{
+                                                    marginTop: 8,
+                                                    padding: "8px 10px",
+                                                    borderRadius: 6,
+                                                    background: "#f8fafc",
+                                                    border: "1px solid #e2e8f0",
+                                                    display: "grid",
+                                                    gap: 6,
+                                                }}
+                                            >
+                                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569" }}>
+                                                        Mobile Image Adjuster
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn admin-btn--outline admin-btn--sm"
+                                                        style={{ padding: "2px 8px", fontSize: "0.7rem" }}
+                                                        onClick={() => resetMobileImageAdjustment(idx)}
+                                                    >
+                                                        Reset
+                                                    </button>
+                                                </div>
+                                                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#475569" }}>
+                                                    <span style={{ minWidth: 72 }}>Zoom ({form.mobileImageAdjustments?.[idx]?.zoom ?? 100}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min={50}
+                                                        max={200}
+                                                        step={5}
+                                                        value={form.mobileImageAdjustments?.[idx]?.zoom ?? 100}
+                                                        onChange={(e) => updateMobileImageAdjustment(idx, "zoom", e.target.value)}
+                                                        style={{ flex: 1, cursor: "pointer" }}
+                                                    />
+                                                </label>
+                                                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#475569" }}>
+                                                    <span style={{ minWidth: 72 }}>Pos X ({form.mobileImageAdjustments?.[idx]?.posX ?? 50}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min={0}
+                                                        max={100}
+                                                        step={1}
+                                                        value={form.mobileImageAdjustments?.[idx]?.posX ?? 50}
+                                                        onChange={(e) => updateMobileImageAdjustment(idx, "posX", e.target.value)}
+                                                        style={{ flex: 1, cursor: "pointer" }}
+                                                    />
+                                                </label>
+                                                <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.72rem", color: "#475569" }}>
+                                                    <span style={{ minWidth: 72 }}>Pos Y ({form.mobileImageAdjustments?.[idx]?.posY ?? 50}%)</span>
+                                                    <input
+                                                        type="range"
+                                                        min={0}
+                                                        max={100}
+                                                        step={1}
+                                                        value={form.mobileImageAdjustments?.[idx]?.posY ?? 50}
+                                                        onChange={(e) => updateMobileImageAdjustment(idx, "posY", e.target.value)}
+                                                        style={{ flex: 1, cursor: "pointer" }}
+                                                    />
+                                                </label>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     </form>
 
                     {/* Right: Actual NewLaunchProjectCard Live Preview */}
@@ -702,23 +928,42 @@ export default function NewLaunchManager() {
                                 textTransform: "uppercase",
                                 letterSpacing: 1.2,
                                 color: "#b45309",
-                                marginBottom: 10,
+                                marginBottom: 8,
                                 textAlign: "center",
                             }}
                         >
                             Actual Card Live Preview
                         </div>
-                        <div style={{ maxWidth: 350, margin: "0 auto" }}>
+                        <div style={{ display: "flex", justifyContent: "center", gap: 6, marginBottom: 10 }}>
+                            <button
+                                type="button"
+                                className={`admin-btn admin-btn--sm ${previewViewportMode === "desktop" ? "admin-btn--primary" : "admin-btn--outline"}`}
+                                onClick={() => { setPreviewViewportMode("desktop"); setPreviewImgIdx(0); }}
+                            >
+                                Desktop (Landscape)
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-btn admin-btn--sm ${previewViewportMode === "mobile" ? "admin-btn--primary" : "admin-btn--outline"}`}
+                                onClick={() => { setPreviewViewportMode("mobile"); setPreviewImgIdx(0); }}
+                            >
+                                Mobile (Portrait)
+                            </button>
+                        </div>
+                        <div style={{ maxWidth: previewViewportMode === "mobile" ? 280 : 380, margin: "0 auto" }}>
                             <NewLaunchProjectCard
                                 project={previewProject}
                                 imgIdx={previewImgIdx}
                                 isFav={true}
-                                onPrev={() =>
-                                    setPreviewImgIdx((p) => (p - 1 + Math.max(1, validImages.length)) % Math.max(1, validImages.length))
-                                }
-                                onNext={() =>
-                                    setPreviewImgIdx((p) => (p + 1) % Math.max(1, validImages.length))
-                                }
+                                forceViewportMode={previewViewportMode}
+                                onPrev={() => {
+                                    const count = Math.max(1, previewViewportMode === "mobile" && validMobileImages.length > 0 ? validMobileImages.length : validImages.length);
+                                    setPreviewImgIdx((p) => (p - 1 + count) % count);
+                                }}
+                                onNext={() => {
+                                    const count = Math.max(1, previewViewportMode === "mobile" && validMobileImages.length > 0 ? validMobileImages.length : validImages.length);
+                                    setPreviewImgIdx((p) => (p + 1) % count);
+                                }}
                                 disableLink={true}
                             />
                         </div>

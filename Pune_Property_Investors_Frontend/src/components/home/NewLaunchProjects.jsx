@@ -57,14 +57,40 @@ export function NewLaunchProjectCard({
     onNext,
     disableLink = false,
     detailsHref,
+    forceViewportMode = null,
 }) {
+    const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+    useEffect(() => {
+        if (forceViewportMode) return;
+        if (typeof window === "undefined") return;
+        const mq = window.matchMedia("(max-width: 767px)");
+        const update = () => setIsMobileViewport(Boolean(mq.matches));
+        update();
+        mq.addEventListener?.("change", update);
+        return () => mq.removeEventListener?.("change", update);
+    }, [forceViewportMode]);
+
     if (!project) return null;
+    const useMobileMedia = forceViewportMode ? forceViewportMode === "mobile" : isMobileViewport;
+    const mobileRawList =
+        Array.isArray(project.mobileImages) && project.mobileImages.length > 0
+            ? project.mobileImages
+            : (Array.isArray(project.mobileGallery) ? project.mobileGallery : []);
+    const hasMobileImages = mobileRawList.map((u) => normalizeNewLaunchUrl(u)).filter(Boolean).length > 0;
+
     const rawList =
-        Array.isArray(project.images) && project.images.length > 0
-            ? project.images
-            : (Array.isArray(project.gallery) && project.gallery.length > 0
-                ? project.gallery
-                : [project.image]);
+        useMobileMedia && hasMobileImages
+            ? mobileRawList
+            : (Array.isArray(project.images) && project.images.length > 0
+                ? project.images
+                : (Array.isArray(project.gallery) && project.gallery.length > 0
+                    ? project.gallery
+                    : [project.image]));
+    const activeAdjustments =
+        useMobileMedia && hasMobileImages
+            ? project.mobileImageAdjustments
+            : project.imageAdjustments;
     const projectImages = rawList
         .map((u) => normalizeNewLaunchUrl(u))
         .filter(Boolean);
@@ -91,7 +117,7 @@ export function NewLaunchProjectCard({
                 {/* Full-Bleed Background Image with Crossfade */}
                 <div className="new-launch-project-card__bg">
                     {safeImages.map((imgUrl, iIdx) => {
-                        const adj = Array.isArray(project.imageAdjustments) ? project.imageAdjustments[iIdx] : null;
+                        const adj = Array.isArray(activeAdjustments) ? activeAdjustments[iIdx] : null;
                         const zoom = Number(adj?.zoom) || 100;
                         const posX = adj?.posX ?? 50;
                         const posY = adj?.posY ?? 50;

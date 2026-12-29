@@ -642,10 +642,17 @@ async function initializeSchema() {
                 INDEX idx_nlp_order (display_order)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
-        try {
-            await pool.execute("ALTER TABLE new_launch_projects ADD COLUMN image_adjustments JSON NULL");
-        } catch (_) {
-            // Column already exists
+        const newLaunchMigrations = [
+            "ALTER TABLE new_launch_projects ADD COLUMN image_adjustments JSON NULL",
+            "ALTER TABLE new_launch_projects ADD COLUMN mobile_gallery JSON NULL",
+            "ALTER TABLE new_launch_projects ADD COLUMN mobile_image_adjustments JSON NULL",
+        ];
+        for (const stmt of newLaunchMigrations) {
+            try {
+                await pool.execute(stmt);
+            } catch (_) {
+                // Column already exists
+            }
         }
 
         // 14. Featured Properties Table (Container 4: Featured Pune Developments with Walkthrough Videos)
