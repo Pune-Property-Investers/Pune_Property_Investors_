@@ -407,8 +407,9 @@ async function ensureWorksheetHeaders(client, config) {
     );
 
     if (!targetSheet) {
+        const availableTabs = sheets.map((s) => s?.properties?.title).filter(Boolean);
         const err = new Error(
-            `Worksheet "${config.worksheetName}" was not found in this Google Sheet. Create the tab or update the Worksheet Name setting.`
+            `Worksheet "${config.worksheetName}" was not found in this Google Sheet. Available tabs: ${availableTabs.join(", ") || "none"}. Rename the tab or update Worksheet Name.`
         );
         err.code = "WORKSHEET_NOT_FOUND";
         err.statusCode = 404;
@@ -511,13 +512,15 @@ export async function syncRecordWithClient({
     if (!config?.spreadsheetId) {
         const err = new Error("Google Spreadsheet ID is not configured.");
         err.code = "MISSING_CONFIG";
+        err.statusCode = 400;
         throw err;
     }
 
     const creds = client.getServiceAccountCredentials();
     if (!creds.configured) {
-        const err = new Error(creds.error || "Google service account credentials are not configured.");
+        const err = new Error(creds.error || "Google service account credentials are not configured on the server. Add GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY to the server environment variables.");
         err.code = "MISSING_CREDENTIALS";
+        err.statusCode = 400;
         throw err;
     }
 
@@ -531,6 +534,7 @@ export async function syncRecordWithClient({
     if (!normalized.applicationId) {
         const err = new Error("Cannot sync application without a unique Application ID.");
         err.code = "MISSING_APPLICATION_ID";
+        err.statusCode = 400;
         throw err;
     }
 
@@ -762,6 +766,7 @@ export const GoogleSheetsSyncService = {
 
     async sendTestApplication(actor = "super_admin") {
         const config = await this.getConfig();
+        const startedAt = Date.now();
         if (!config.spreadsheetId) {
             throw Object.assign(new Error("Please save a Google Spreadsheet URL or ID first."), { statusCode: 400 });
         }
@@ -775,6 +780,7 @@ export const GoogleSheetsSyncService = {
             jobTitle: "Test Position — Integration Check",
             department: "Testing",
             experience: "2 Years",
+            gender: "Not Specified",
             preferredBranch: "Kharadi, Pune",
             note: "Dummy test application sent manually from Admin Panel to verify Google Sheets integration.",
             source: "Admin Test",
@@ -782,30 +788,46 @@ export const GoogleSheetsSyncService = {
             createdAt: new Date().toISOString(),
         };
 
-        const result = await syncRecordWithClient({
-            config,
-            application: dummyApp,
-            department: "Testing",
-            forceReconcile: false,
-        });
+        try {
+            const result = await syncRecordWithClient({
+                config,
+                application: dummyApp,
+                department: "Testing",
+                forceReconcile: false,
+            });
 
-        await logEvent({
-            integrationId: config.id,
-            applicationId: testId,
-            eventType: "test_application",
-            status: "success",
-            message: `Sent dummy test row to row ${result.rowNumber || "unknown"}`,
-            sheetRowNumber: result.rowNumber,
-            durationMs: result.durationMs,
-            actor,
-        });
+            await logEvent({
+                integrationId: config.id,
+                applicationId: testId,
+                eventType: "test_application",
+                status: "success",
+                message: `Sent dummy test row to row ${result.rowNumber || "unknown"}`,
+                sheetRowNumber: result.rowNumber,
+                durationMs: result.durationMs,
+                actor,
+            });
 
-        return {
-            testApplicationId: testId,
-            rowNumber: result.rowNumber,
-            worksheetName: result.sheetTitle,
-            sheetUrl: googleSheetsClient.buildSpreadsheetUrl(config.spreadsheetId, result.sheetId, result.rowNumber),
-        };
+            return {
+                testApplicationId: testId,
+                rowNumber: result.rowNumber,
+                worksheetName: result.sheetTitle,
+                sheetUrl: googleSheetsClient.buildSpreadsheetUrl(config.spreadsheetId, result.sheetId, result.rowNumber),
+            };
+        } catch (err) {
+            const classified = googleSheetsClient.classifyGoogleSheetsError(err);
+            const safeMsg = googleSheetsClient.sanitizeErrorMessage(err);
+            await logEvent({
+                integrationId: config.id,
+                applicationId: testId,
+                eventType: "test_application",
+                status: "failed",
+                message: safeMsg,
+                errorCode: classified.code,
+                durationMs: Date.now() - startedAt,
+                actor,
+            });
+            throw Object.assign(new Error(safeMsg), { statusCode: err?.statusCode || 400, code: classified.code });
+        }
     },
 
     /**
