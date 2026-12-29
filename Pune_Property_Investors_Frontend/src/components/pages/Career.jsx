@@ -360,7 +360,11 @@ export default function Career() {
         if (!applicantName || !applicantPhone) return;
 
         const trimmedResume = String(applicantResume || "").trim();
-        if (trimmedResume && !/^https:\/\/(drive|docs)\.google\.com\//i.test(trimmedResume)) {
+        if (!trimmedResume) {
+            setSubmitError("Please provide your Google Drive resume link.");
+            return;
+        }
+        if (!/^https:\/\/(drive|docs)\.google\.com\//i.test(trimmedResume)) {
             setSubmitError("Please enter a valid Google Drive link (starting with https://drive.google.com/ or https://docs.google.com/).");
             return;
         }
@@ -1178,10 +1182,11 @@ export default function Career() {
                                 </div>
 
                                 <div className="modal-form-group">
-                                    <label htmlFor="applicant-resume">Resume Link (Google Drive URL)</label>
+                                    <label htmlFor="applicant-resume">Resume Link (Google Drive URL) *</label>
                                     <input
                                         id="applicant-resume"
                                         type="url"
+                                        required
                                         placeholder="https://drive.google.com/file/d/..."
                                         value={applicantResume}
                                         onChange={(e) => setApplicantResume(e.target.value)}

@@ -22,6 +22,7 @@ import {
     Palette,
     Settings,
     Trash2,
+    FileSpreadsheet,
     ChevronLeft,
     ChevronRight,
     ChevronDown,
@@ -121,6 +122,7 @@ export const SIDEBAR_GROUPS = [
         title: "Settings",
         items: [
             { label: "SEO Team Management", href: "/admin/seo-team", icon: Users, superAdminOnly: true },
+            { label: "Google Sheets (Jobs)", href: "/admin/settings/integrations/google-sheets", icon: FileSpreadsheet, superAdminOnly: true },
             { label: "Website & SEO Settings", href: "/admin/settings", icon: Settings },
             { label: "Trash Bin", href: "/admin/trash", icon: Trash2, superAdminOnly: true },
         ],
