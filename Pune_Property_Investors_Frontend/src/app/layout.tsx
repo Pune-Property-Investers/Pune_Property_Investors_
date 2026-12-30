@@ -6,7 +6,7 @@ import CacheAndServiceWorkerBootstrap from "../components/common/CacheAndService
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://puneproperty.ppiinfra.com").replace(/\/+$/, "");
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://punepropertyinvestor.com").replace(/\/+$/, "");
 
 export const viewport: Viewport = {
     width: "device-width",
@@ -17,14 +17,17 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
     metadataBase: new URL(siteUrl),
     title: {
-        default: "Pune Property Investors | Verified Properties & Real Estate in Pune",
+        default: "Properties in Pune | Pune Properties — Pune Property Investors",
         template: "%s | Pune Property Investors",
     },
     description:
-        "Discover residential properties, new launches, luxury apartments, and investment opportunities in Kharadi, Baner, Wakad, Hinjewadi, and across Pune.",
+        "Explore verified properties in Pune, Pune properties, new launches, luxury apartments, and investment opportunities in Kharadi, Baner, Wakad, Dhanori, and across Pune.",
     keywords: [
-        "Pune Real Estate",
         "Properties in Pune",
+        "Pune properties",
+        "properties",
+        "properties Pune",
+        "Pune Real Estate",
         "Buy Flat in Pune",
         "Kharadi Properties",
         "Baner Apartments",

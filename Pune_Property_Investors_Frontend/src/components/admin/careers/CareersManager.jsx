@@ -146,10 +146,31 @@ export default function CareersManager() {
         }
     };
 
+    const formatAppliedDateTime = (raw) => {
+        if (!raw) return "—";
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) return String(raw);
+        return d.toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+        });
+    };
+
     const filteredApps = useMemo(() => {
-        if (!search.trim()) return applications;
+        const sorted = [...applications].sort((a, b) => {
+            const ta = new Date(a.appliedAt || a.createdAt || a.created_at || 0).getTime() || 0;
+            const tb = new Date(b.appliedAt || b.createdAt || b.created_at || 0).getTime() || 0;
+            if (tb !== ta) return tb - ta;
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+        });
+        if (!search.trim()) return sorted;
         const q = search.toLowerCase();
-        return applications.filter((a) =>
+        return sorted.filter((a) =>
             [a.name, a.email, a.jobTitle, a.status].filter(Boolean).join(" ").toLowerCase().includes(q)
         );
     }, [applications, search]);
@@ -562,7 +583,7 @@ export default function CareersManager() {
                 <div>
                     <div style={{ fontWeight: 500 }}>{row.jobTitle}</div>
                     <div style={{ fontSize: 12, color: "#64748b" }}>
-                        Exp: {row.experience || "—"} • Applied {row.appliedAt || "—"}
+                        Exp: {row.experience || "—"} • Applied: {formatAppliedDateTime(row.appliedAt || row.createdAt || row.created_at)}
                     </div>
                 </div>
             ),
