@@ -94,6 +94,7 @@ export const connectDB = async () => {
             } = process.env;
 
             const poolOptions = {
+                charset: "utf8mb4",
                 waitForConnections: true,
                 connectionLimit: Math.max(5, Math.min(50, Number(MYSQL_POOL_LIMIT) || 20)),
                 maxIdle: 10,
@@ -1199,6 +1200,23 @@ async function initializeSchema() {
                 INDEX idx_audit_action_created (action, created_at),
                 INDEX idx_audit_module_created (module_key, created_at),
                 INDEX idx_audit_trash_id (trash_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `);
+
+        await pool.execute(`
+            CREATE TABLE IF NOT EXISTS admin_activity_logs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                actor_id INT NULL,
+                actor_name VARCHAR(160) NOT NULL,
+                actor_email VARCHAR(190) NULL,
+                actor_role VARCHAR(60) NULL,
+                method VARCHAR(12) NOT NULL,
+                path VARCHAR(255) NOT NULL,
+                resource VARCHAR(80) NOT NULL,
+                action VARCHAR(255) NOT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_admin_act_created (created_at),
+                INDEX idx_admin_act_actor (actor_id, created_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 

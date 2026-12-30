@@ -6,9 +6,9 @@
 // - AbortController propagation & exponential backoff retry for transient errors
 
 const MAX_CACHE_ENTRIES = 160;
-const DEFAULT_FRESH_MS = 30_000;       // 30s fresh window (0ms hit, zero refetch)
-const DEFAULT_STALE_MS = 180_000;      // 3m SWR window (instant display + silent refresh)
-const DEFAULT_CONCURRENCY = 3;         // Tunable cap for non-critical public requests
+const DEFAULT_FRESH_MS = 5 * 60_000;   // 5m fresh window (0ms hit, zero refetch)
+const DEFAULT_STALE_MS = 30 * 60_000;  // 30m SWR window (instant display + silent refresh)
+const DEFAULT_CONCURRENCY = 6;         // Parallel public requests without partition bottleneck
 
 const PRIORITY_WEIGHT = {
     critical: 0,
