@@ -66,10 +66,23 @@ import {
 
 const router = Router();
 
+// Flip SEO_PANEL_ENABLED=true in environment (or change default below) to re-enable SEO Panel APIs
+const SEO_PANEL_ENABLED = process.env.SEO_PANEL_ENABLED === "true";
+
+const requireSeoPanelEnabled = (req, res, next) => {
+    if (!SEO_PANEL_ENABLED) {
+        return res.status(503).json({
+            success: false,
+            message: "SEO Panel is currently disabled",
+        });
+    }
+    next();
+};
+
 // Public SEO endpoints (Auth + Published SEO resolution + Sitemap + Robots + Redirects)
-router.post("/auth/login", seoLogin);
-router.post("/auth/forgot-password", seoForgotPassword);
-router.post("/auth/reset-password", seoResetPassword);
+router.post("/auth/login", requireSeoPanelEnabled, seoLogin);
+router.post("/auth/forgot-password", requireSeoPanelEnabled, seoForgotPassword);
+router.post("/auth/reset-password", requireSeoPanelEnabled, seoResetPassword);
 
 router.get("/public/resolve", resolvePublicSeo);
 router.get("/redirects/resolve", resolveRedirectPublic);
@@ -78,7 +91,7 @@ router.get("/sitemaps/:type", getSitemap);
 router.get("/robots.txt", getRobotsTxt);
 
 // Authenticated SEO Workspace routes
-router.use(verifyToken, requireSeoWorkspace);
+router.use(requireSeoPanelEnabled, verifyToken, requireSeoWorkspace);
 
 router.get("/auth/me", seoGetMe);
 router.post("/auth/logout", seoLogout);
