@@ -35,7 +35,7 @@ import googleSheetsRoutes from "./googleSheetsRoutes.js";
 import v2Routes from "./v2Routes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
-import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
+import { verifyToken, requireAdmin, requireSuperAdmin } from "../middlewares/authMiddleware.js";
 import { adminActivityLogger } from "../middlewares/adminActivityLogger.js";
 
 const apiRouter = Router();
@@ -99,7 +99,7 @@ apiRouter.use("/admin/trash", trashRoutes);
 apiRouter.use("/admin/integrations/google-sheets", googleSheetsRoutes);
 apiRouter.use("/v2", v2Routes);
 
-apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res, next) => {
+apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req, res, next) => {
     try {
         if (!isDBConnected()) {
             return renderSuccess(res, {

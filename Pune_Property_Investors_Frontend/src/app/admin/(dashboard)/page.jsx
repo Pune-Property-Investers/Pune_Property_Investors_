@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     Building2,
     FolderKanban,
@@ -16,12 +17,25 @@ import StatCard from "../../../components/admin/common/StatCard";
 import StatusBadge from "../../../components/admin/common/StatusBadge";
 import { resolveAssetUrl } from "../../../components/admin/content/ImageUploader";
 import { contentService } from "../../../services/content.service";
+import { useAdminAuth } from "../../../context/AdminAuthContext";
 
 export default function AdminDashboardPage() {
+    const router = useRouter();
+    const { user, loading: authLoading } = useAdminAuth();
+    const isSuperAdmin =
+        String(user?.role || "")
+            .trim()
+            .toUpperCase()
+            .replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const [overview, setOverview] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (authLoading) return;
+        if (!isSuperAdmin) {
+            router.replace("/admin/properties");
+            return;
+        }
         let mounted = true;
         contentService
             .getDashboardOverview()
@@ -34,7 +48,11 @@ export default function AdminDashboardPage() {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [authLoading, isSuperAdmin, router]);
+
+    if (authLoading || !isSuperAdmin) {
+        return null;
+    }
 
     const stats = overview?.stats || {};
 
