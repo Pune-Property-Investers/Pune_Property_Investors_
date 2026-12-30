@@ -28,7 +28,7 @@ export const FESTIVAL_PRESETS = [
 ];
 
 export const DEFAULT_FESTIVAL_CONFIG = {
-    enabled: true,
+    enabled: false,
     forceActive: false,
     festivalType: "christmas",
     festivalName: "Christmas Celebration",
@@ -59,18 +59,18 @@ export const DEFAULT_FESTIVAL_CONFIG = {
         sparkleIntensity: 1,
     },
     snowfall: {
-        enabled: true,
+        enabled: false,
         intensity: "medium", // "low" | "medium" | "high"
         flakeSize: 1,
         fallingSpeed: 1,
         windIntensity: 1,
-        footerAccumulation: true,
-        containerAccumulation: true,
+        footerAccumulation: false,
+        containerAccumulation: false,
         maxAccumulationHeight: 28,
         meltingSpeed: 1,
     },
     cursorSnowball: {
-        enabled: true,
+        enabled: false,
         size: 14,
         particleCount: 11,
         durationMs: 600,
