@@ -37,11 +37,12 @@ export const metadata: Metadata = {
     publisher: "Pune Property Investors",
     icons: {
         icon: [
+            { url: `${basePath}/favicon.ico`, sizes: "any" },
             { url: `${basePath}/favicon-48x48.png`, sizes: "48x48", type: "image/png" },
             { url: `${basePath}/favicon-96x96.png`, sizes: "96x96", type: "image/png" },
             { url: `${basePath}/icon-192x192.png`, sizes: "192x192", type: "image/png" },
         ],
-        shortcut: `${basePath}/favicon-48x48.png`,
+        shortcut: `${basePath}/favicon.ico`,
         apple: `${basePath}/apple-touch-icon.png`,
     },
     openGraph: {
@@ -114,9 +115,6 @@ export default function RootLayout({
                     type="font/woff2"
                     crossOrigin="anonymous"
                 />
-                <link rel="icon" type="image/png" href={`${basePath}/logo/logo.png`} />
-                <link rel="shortcut icon" href={`${basePath}/logo/logo.png`} />
-                <link rel="apple-touch-icon" href={`${basePath}/logo/logo.png`} />
             </head>
             <body suppressHydrationWarning>
                 <script
