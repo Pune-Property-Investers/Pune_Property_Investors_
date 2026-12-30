@@ -41,11 +41,21 @@ function ReelPreview({ children, title, location }) {
             setPlaying(true);
             return;
         }
+        let debounceTimer = null;
         const observer = new IntersectionObserver(([entry]) => {
-            setPlaying(entry.isIntersecting);
+            if (debounceTimer) clearTimeout(debounceTimer);
+            if (entry.isIntersecting) {
+                // Avoid spawning heavy video iframes while user scrolls rapidly past reels
+                debounceTimer = setTimeout(() => setPlaying(true), 180);
+            } else {
+                setPlaying(false);
+            }
         }, { rootMargin: "120px" });
-        observer.observe(container.current);
-        return () => observer.disconnect();
+        if (container.current) observer.observe(container.current);
+        return () => {
+            if (debounceTimer) clearTimeout(debounceTimer);
+            observer.disconnect();
+        };
     }, []);
     useEffect(() => {
         if (!playing) {

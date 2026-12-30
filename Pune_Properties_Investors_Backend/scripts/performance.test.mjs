@@ -14,7 +14,15 @@ test("scoped CMS, private API caching and responsive media", async (context) => 
     process.env.MEDIA_STORAGE_DIR = path.join(fixture, "public");
     process.env.MEDIA_ORIGINALS_DIR = path.join(fixture, "originals");
     context.mock.module(new URL("../src/config/db.js", import.meta.url), {
-        namedExports: { query: async () => [], isDBConnected: () => false, pingDB: async () => ({ connected: false }) },
+        namedExports: {
+            query: async () => [],
+            isDBConnected: () => false,
+            pingDB: async () => ({ connected: false }),
+            withTransaction: async (fn) => fn({ execute: async () => [[]] }),
+            connectDB: async () => null,
+            closeDB: async () => {},
+            getPool: () => null,
+        },
     });
 
     const { default: app } = await import("../src/app.js");

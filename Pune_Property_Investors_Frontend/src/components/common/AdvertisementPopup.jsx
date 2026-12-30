@@ -110,7 +110,7 @@ function AdvertisementPopup({ customAds }) {
                 setHasScrolledBelowHero(true);
                 return;
             }
-            const heroEl = document.querySelector(".hero-section, .hero-oyo");
+            const heroEl = document.querySelector(".hero-section, .hero-oyo, .hero-oyo-section");
             if (heroEl) {
                 setHasScrolledBelowHero(heroEl.getBoundingClientRect().bottom <= 80);
             } else {

@@ -97,7 +97,7 @@ export default function RootLayout({
                 <link rel="preconnect" href="https://video.gumlet.io" crossOrigin="anonymous" />
                 <link rel="dns-prefetch" href="https://video.gumlet.io" />
                 {process.env.NEXT_PUBLIC_API_URL && (
-                    <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL} crossOrigin="anonymous" />
+                    <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, "")} crossOrigin="anonymous" />
                 )}
                 <link
                     rel="preload"
