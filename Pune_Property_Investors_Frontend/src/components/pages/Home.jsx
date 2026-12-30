@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Header from "../layouts/Header";
 import HeroSection from "../home/HeroSection";
@@ -172,6 +172,28 @@ function NearbySection({ type, children, showcasesReady, setShowcasesReady }) {
     );
 }
 
+// Memoized per-section boundary so a single API response or tab change never cascades across the entire homepage.
+const MemoizedHomeSection = memo(function MemoizedHomeSection({
+    section,
+    activeTab,
+    onTabChange,
+    published,
+    showcasesReady,
+    setShowcasesReady,
+}) {
+    return (
+        <ErrorBoundary>
+            <NearbySection
+                type={section.type}
+                showcasesReady={showcasesReady}
+                setShowcasesReady={setShowcasesReady}
+            >
+                {renderPublishedSection(section, activeTab, onTabChange, published)}
+            </NearbySection>
+        </ErrorBoundary>
+    );
+});
+
 // Always fallback immediately to default homepage layout so Phase 1 (Header + Hero + TrustHighlights)
 // renders on first paint with ZERO blocking API wait!
 const DEFAULT_SECTIONS = homeSections(null);
@@ -180,6 +202,7 @@ function Home() {
     const [activeTab, setActiveTab] = useState("");
     const [showcasesReady, setShowcasesReady] = useState(false);
     const { data: published } = useCmsState("layout");
+    const handleTabChange = useCallback((tab) => setActiveTab(tab), []);
 
     // Once CMS layout arrives, smoothly adopt its enabled flags and ordering without unmounting Hero.
     const sections = useMemo(() => {
@@ -190,15 +213,15 @@ function Home() {
     }, [published]);
 
     const render = (section) => (
-        <ErrorBoundary key={section.type === "hero" ? "hero-stable" : section.id}>
-            <NearbySection
-                type={section.type}
-                showcasesReady={showcasesReady}
-                setShowcasesReady={setShowcasesReady}
-            >
-                {renderPublishedSection(section, activeTab, setActiveTab, published)}
-            </NearbySection>
-        </ErrorBoundary>
+        <MemoizedHomeSection
+            key={section.type === "hero" ? "hero-stable" : section.id}
+            section={section}
+            activeTab={section.type === "hero" || section.type === "featured-properties" ? activeTab : ""}
+            onTabChange={handleTabChange}
+            published={published}
+            showcasesReady={showcasesReady}
+            setShowcasesReady={setShowcasesReady}
+        />
     );
 
     const sidebar = sections.find((section) => section.type === "advertisements");

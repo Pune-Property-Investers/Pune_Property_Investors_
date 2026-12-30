@@ -1,10 +1,29 @@
 /**
- * In-memory TTL cache with in-flight request coalescing (stampede protection).
- * Prevents concurrent identical requests from exhausting the MySQL connection pool.
+ * In-memory TTL cache with in-flight request coalescing (stampede protection)
+ * and monotonic data-version tracking so returning browsers know exactly which
+ * public resources changed after any admin mutation.
  */
 
 const store = new Map();
 const inFlight = new Map();
+
+let dataVersion = 1;
+let lastUpdatedAt = new Date().toISOString();
+const recentResources = []; // Bounded ring buffer of recently mutated resource names
+const MAX_RECENT_RESOURCES = 25;
+
+function recordMutation(resource) {
+    dataVersion += 1;
+    lastUpdatedAt = new Date().toISOString();
+    const clean = String(resource || "").trim().toLowerCase().replace(/^\/+|\/+$/g, "");
+    if (!clean) return;
+    const existingIdx = recentResources.indexOf(clean);
+    if (existingIdx >= 0) recentResources.splice(existingIdx, 1);
+    recentResources.push(clean);
+    if (recentResources.length > MAX_RECENT_RESOURCES) {
+        recentResources.splice(0, recentResources.length - MAX_RECENT_RESOURCES);
+    }
+}
 
 export const cache = {
     get(key) {
@@ -51,25 +70,41 @@ export const cache = {
     },
 
     invalidate(keyOrPrefix) {
+        recordMutation(keyOrPrefix);
         if (!keyOrPrefix) {
             store.clear();
             inFlight.clear();
             return;
         }
         for (const key of store.keys()) {
-            if (key === keyOrPrefix || key.startsWith(keyOrPrefix)) {
+            if (key === keyOrPrefix || key.startsWith(keyOrPrefix) || key.startsWith("v2:homepage:") || key.startsWith("content:public:")) {
                 store.delete(key);
             }
         }
         for (const key of inFlight.keys()) {
-            if (key.startsWith(keyOrPrefix)) inFlight.delete(key);
+            if (key.startsWith(keyOrPrefix) || key.startsWith("v2:homepage:") || key.startsWith("content:public:")) {
+                inFlight.delete(key);
+            }
         }
+    },
+
+    getVersionInfo() {
+        return {
+            version: dataVersion,
+            updatedAt: lastUpdatedAt,
+            recentResources: [...recentResources],
+        };
+    },
+
+    getVersion() {
+        return dataVersion;
     },
 
     stats() {
         return {
             entries: store.size,
             inFlight: inFlight.size,
+            version: dataVersion,
         };
     },
 };

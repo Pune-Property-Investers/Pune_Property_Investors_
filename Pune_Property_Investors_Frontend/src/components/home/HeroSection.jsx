@@ -544,7 +544,9 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                                 </button>
                             </div>
 
-                            <span className="hero-search-card__badge">{dbLocalities.length} Localities</span>
+                            {dbLocalities.length > 0 && (
+                                <span className="hero-search-card__badge">{dbLocalities.length} Localities</span>
+                            )}
 
                             <ChevronDown
                                 className={`hero-search-card__chevron ${openMobileDropdown === "location" ? "hero-search-card__chevron--open" : ""}`}

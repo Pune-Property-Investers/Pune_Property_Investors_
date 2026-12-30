@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { RouteSeo } from "../components/seo/PublishedSeoRenderer";
 import FestivalProvider from "../components/festival/FestivalProvider";
+import CacheAndServiceWorkerBootstrap from "../components/common/CacheAndServiceWorkerBootstrap";
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -106,6 +107,13 @@ export default function RootLayout({
                     type="font/woff2"
                     crossOrigin="anonymous"
                 />
+                <link
+                    rel="preload"
+                    href={`${basePath}/fonts/inter-latin.woff2`}
+                    as="font"
+                    type="font/woff2"
+                    crossOrigin="anonymous"
+                />
                 <link rel="icon" type="image/png" href={`${basePath}/logo/logo.png`} />
                 <link rel="shortcut icon" href={`${basePath}/logo/logo.png`} />
                 <link rel="apple-touch-icon" href={`${basePath}/logo/logo.png`} />
@@ -127,6 +135,7 @@ export default function RootLayout({
                     }}
                 />
                 <FestivalProvider>{children}</FestivalProvider>
+                <CacheAndServiceWorkerBootstrap />
                 <Suspense fallback={null}><RouteSeo /></Suspense>
             </body>
         </html>

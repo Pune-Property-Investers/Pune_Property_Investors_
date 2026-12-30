@@ -6,6 +6,12 @@ import {
     scheduleRequest,
     setCachedEntry,
 } from "./requestManager";
+import {
+    idbDeleteByResource,
+    idbGet,
+    idbSet,
+    isDataEqual,
+} from "./persistentCache";
 
 // Coalesce pending reads & SWR-cache public unauthenticated GETs only.
 // Never cache authenticated, admin, CRM, or private endpoints.
@@ -32,9 +38,15 @@ export function clearApiCache(resource = "") {
     if (!resource) {
         inFlightGets.clear();
         invalidatePublicCache();
+        if (typeof window !== "undefined") {
+            idbDeleteByResource("").catch(() => {});
+        }
         return;
     }
     invalidatePublicCache(resource);
+    if (typeof window !== "undefined") {
+        idbDeleteByResource(resource).catch(() => {});
+    }
     const clean = `/${String(resource).trim().toLowerCase()}`;
     for (const key of inFlightGets.keys()) {
         if (key.toLowerCase().includes(clean)) inFlightGets.delete(key);
@@ -237,38 +249,65 @@ export async function apiRequest(endpoint, options = {}, session) {
     const resource = getResourceFromEndpoint(endpoint);
     const cacheKey = isPublicGet ? `${method}:${url}` : null;
 
-    if (cacheKey && !options.forceRefresh) {
-        const cached = getCachedEntry(cacheKey);
-        if (cached) {
-            if (cached.isFresh) {
-                return cached.data;
-            }
-            // Stale-while-revalidate: serve immediately and refresh silently in background
-            if (!inFlightGets.has(cacheKey)) {
-                const bgGen = beginRequestGeneration(resource);
-                const bgPromise = scheduleRequest("low", () =>
-                    request(url, { ...options, method, headers, signal: undefined }, isRead, expireSession)
-                )
-                    .then((freshData) => {
-                        setCachedEntry(cacheKey, freshData, { resource, generation: bgGen });
-                        if (typeof window !== "undefined") {
-                            window.dispatchEvent(new CustomEvent("ppi:cache-refreshed", { detail: { endpoint, resource } }));
-                        }
-                        return freshData;
-                    })
-                    .catch(() => {})
-                    .finally(() => {
-                        if (inFlightGets.get(cacheKey) === bgPromise) inFlightGets.delete(cacheKey);
-                    });
-                inFlightGets.set(cacheKey, bgPromise);
-            }
-            return cached.data;
-        }
-    }
-
     const share = isRead && !options.signal && !options.skipCache;
     const key = cacheKey || (share && JSON.stringify([url, method, [...headers], options.timeoutMs, options.credentials, session?.scope]));
     if (share && inFlightGets.has(key)) return inFlightGets.get(key);
+
+    if (cacheKey && !options.forceRefresh) {
+        const triggerBgRefresh = (previousData) => {
+            if (inFlightGets.has(cacheKey)) return;
+            const bgGen = beginRequestGeneration(resource);
+            const bgPromise = scheduleRequest("low", () =>
+                request(url, { ...options, method, headers, signal: undefined }, isRead, expireSession)
+            )
+                .then((freshData) => {
+                    setCachedEntry(cacheKey, freshData, { resource, generation: bgGen });
+                    idbSet(cacheKey, freshData, { resource }).catch(() => {});
+                    if (!isDataEqual(previousData, freshData) && typeof window !== "undefined") {
+                        window.dispatchEvent(new CustomEvent("ppi:cache-refreshed", { detail: { endpoint, resource } }));
+                    }
+                    return freshData;
+                })
+                .catch(() => {})
+                .finally(() => {
+                    if (inFlightGets.get(cacheKey) === bgPromise) inFlightGets.delete(cacheKey);
+                });
+            inFlightGets.set(cacheKey, bgPromise);
+        };
+
+        const cached = getCachedEntry(cacheKey);
+        if (cached) {
+            if (cached.isFresh) return cached.data;
+            triggerBgRefresh(cached.data);
+            return cached.data;
+        }
+
+        // Hydrate from IndexedDB inside a shared in-flight promise so simultaneous callers NEVER duplicate fetches!
+        const reqGen = beginRequestGeneration(resource);
+        const runner = () => request(url, { ...options, method, headers }, isRead, expireSession);
+        const idbCoalesced = (async () => {
+            const persisted = await idbGet(cacheKey);
+            if (persisted?.data !== undefined && persisted?.data !== null) {
+                setCachedEntry(cacheKey, persisted.data, { resource, generation: beginRequestGeneration(resource) });
+                if (inFlightGets.get(cacheKey) === idbCoalesced) inFlightGets.delete(cacheKey);
+                triggerBgRefresh(persisted.data);
+                return persisted.data;
+            }
+            const fresh = await scheduleRequest(priority, runner, options.signal);
+            setCachedEntry(cacheKey, fresh, { resource, generation: reqGen });
+            idbSet(cacheKey, fresh, { resource }).catch(() => {});
+            return fresh;
+        })()
+            .catch(error => {
+                if (!options.signal?.aborted) console.error("API request failed", method, endpoint.split("?")[0], error.status);
+                throw error;
+            })
+            .finally(() => {
+                if (inFlightGets.get(cacheKey) === idbCoalesced) inFlightGets.delete(cacheKey);
+            });
+        if (share) inFlightGets.set(cacheKey, idbCoalesced);
+        return idbCoalesced;
+    }
 
     const reqGen = isPublicGet ? beginRequestGeneration(resource) : undefined;
     const runner = () => request(url, { ...options, method, headers }, isRead, expireSession);
@@ -276,6 +315,7 @@ export async function apiRequest(endpoint, options = {}, session) {
         .then(result => {
             if (isPublicGet && cacheKey) {
                 setCachedEntry(cacheKey, result, { resource, generation: reqGen });
+                idbSet(cacheKey, result, { resource }).catch(() => {});
             }
             if (!isRead) publishChange(endpoint);
             return result;

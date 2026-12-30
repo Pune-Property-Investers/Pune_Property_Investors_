@@ -78,12 +78,18 @@ app.use("/api", (req, res, next) => {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         } else {
             res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+            res.setHeader("X-PPI-Data-Version", String(cache.getVersion()));
         }
     } else if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
         res.setHeader("Cache-Control", "no-store");
         res.on("finish", () => {
             if (res.statusCode < 400) {
-                cache.invalidate();
+                const seg = `${req.path || ""}`.split("/").filter(Boolean)[0] || "";
+                // Skip version bumps on private lead/auth/enquiry writes so public caches stay warm
+                const privateWrite = ["auth", "enquiries", "leads", "crm", "v1"].includes(seg.toLowerCase());
+                if (!privateWrite) {
+                    cache.invalidate(seg || undefined);
+                }
             }
         });
     }

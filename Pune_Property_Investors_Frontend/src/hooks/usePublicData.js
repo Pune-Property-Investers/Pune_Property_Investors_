@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { onContentChange } from "../services/api";
+import { isDataEqual } from "../services/persistentCache";
 
 // Use stable service functions.
 // Preserves previously rendered data during background refreshes to avoid layout flashes.
@@ -35,7 +36,14 @@ export function usePublicData(load, key, resources) {
             .then(() => load(key))
             .then(data => {
                 if (active && reqId === reqIdRef.current) {
-                    setState({ key, version, data, error: null });
+                    setState(prev => {
+                        // Skip state replacement if refreshed payload is structurally identical
+                        // (prevents flickering, unnecessary re-renders, and carousel resets)
+                        if (prev?.key === key && !prev.error && isDataEqual(prev.data, data)) {
+                            return prev.version === version ? prev : { ...prev, version };
+                        }
+                        return { key, version, data, error: null };
+                    });
                 }
             })
             .catch(error => {
