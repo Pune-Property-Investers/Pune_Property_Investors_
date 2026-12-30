@@ -26,6 +26,37 @@
     font-size: 14px;
 }
 
+.home-section-skeleton {
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #f8fafc;
+    contain: layout paint style;
+    border: 1px solid #f1f5f9;
+}
+
+.home-section-skeleton__shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(248, 250, 252, 0) 0%, rgba(226, 232, 240, 0.32) 50%, rgba(248, 250, 252, 0) 100%);
+    transform: translateX(-100%);
+    animation: ppiSectionShimmer 2.1s ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes ppiSectionShimmer {
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-section-skeleton__shimmer {
+        animation: none;
+    }
+}
+
 
        /* ========================================
           HOMEPAGE CONTENT + ADVERTISEMENT SIDEBAR

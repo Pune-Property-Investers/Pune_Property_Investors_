@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { RouteSeo } from "../components/seo/PublishedSeoRenderer";
 import FestivalProvider from "../components/festival/FestivalProvider";
+import CacheAndServiceWorkerBootstrap from "../components/common/CacheAndServiceWorkerBootstrap";
 import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -97,11 +98,18 @@ export default function RootLayout({
                 <link rel="preconnect" href="https://video.gumlet.io" crossOrigin="anonymous" />
                 <link rel="dns-prefetch" href="https://video.gumlet.io" />
                 {process.env.NEXT_PUBLIC_API_URL && (
-                    <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL} crossOrigin="anonymous" />
+                    <link rel="preconnect" href={process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, "")} crossOrigin="anonymous" />
                 )}
                 <link
                     rel="preload"
                     href={`${basePath}/fonts/playfair-display-latin.woff2`}
+                    as="font"
+                    type="font/woff2"
+                    crossOrigin="anonymous"
+                />
+                <link
+                    rel="preload"
+                    href={`${basePath}/fonts/inter-latin.woff2`}
                     as="font"
                     type="font/woff2"
                     crossOrigin="anonymous"
@@ -127,6 +135,7 @@ export default function RootLayout({
                     }}
                 />
                 <FestivalProvider>{children}</FestivalProvider>
+                <CacheAndServiceWorkerBootstrap />
                 <Suspense fallback={null}><RouteSeo /></Suspense>
             </body>
         </html>

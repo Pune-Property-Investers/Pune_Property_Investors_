@@ -2,6 +2,7 @@ import express from "express";
 import apiRoutes from "./routes/index.js";
 import { applySecurity } from "./config/security.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
+import { compressionMiddleware } from "./middlewares/compression.js";
 import { renderError } from "./views/responseView.js";
 import { pingDB } from "./config/db.js";
 import { cache } from "./utils/cache.js";
@@ -11,6 +12,9 @@ const app = express();
 
 // 1. Security Headers (Helmet + CSP), CORS, and Global API Rate Limiter
 applySecurity(app);
+
+// 1b. Zero-dependency Brotli/Gzip response compression for JSON/text payloads (>1 KB)
+app.use(compressionMiddleware({ threshold: 1024 }));
 
 // 2. Body Parsers before routes (bounded payload size)
 app.use(express.json({ limit: "2mb" }));
@@ -74,12 +78,18 @@ app.use("/api", (req, res, next) => {
             res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         } else {
             res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+            res.setHeader("X-PPI-Data-Version", String(cache.getVersion()));
         }
     } else if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
         res.setHeader("Cache-Control", "no-store");
         res.on("finish", () => {
             if (res.statusCode < 400) {
-                cache.invalidate();
+                const seg = `${req.path || ""}`.split("/").filter(Boolean)[0] || "";
+                // Skip version bumps on private lead/auth/enquiry writes so public caches stay warm
+                const privateWrite = ["auth", "enquiries", "leads", "crm", "v1"].includes(seg.toLowerCase());
+                if (!privateWrite) {
+                    cache.invalidate(seg || undefined);
+                }
             }
         });
     }

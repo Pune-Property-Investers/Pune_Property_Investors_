@@ -94,6 +94,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
     const dbHero = usePublicData(loadHero, "", "hero-settings,hero-trust-badges").data;
     const dbLocalities = usePublicData(locationService.list, "", "locations").data ?? [];
     const [isMobileViewport, setIsMobileViewport] = useState(null);
+    const [shouldMountVideo, setShouldMountVideo] = useState(false);
     const [isMobileVideoPlaying, setIsMobileVideoPlaying] = useState(false);
     const [isDesktopVideoPlaying, setIsDesktopVideoPlaying] = useState(false);
     const tabsRef = useRef(null);
@@ -177,7 +178,17 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
         const update = () => setIsMobileViewport(mq.matches);
         update();
         mq.addEventListener("change", update);
-        return () => mq.removeEventListener("change", update);
+        // Defer background video iframe mount until after initial poster paint so LCP stays fast
+        let rafId = 0;
+        let timerId = null;
+        rafId = window.requestAnimationFrame(() => {
+            timerId = setTimeout(() => setShouldMountVideo(true), 120);
+        });
+        return () => {
+            mq.removeEventListener("change", update);
+            if (rafId) window.cancelAnimationFrame(rafId);
+            if (timerId) clearTimeout(timerId);
+        };
     }, []);
 
     // Subscribe to Gumlet Player.js postMessage events so the fallback poster stays
@@ -353,7 +364,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                     />
                 </picture>}
 
-                {heroVideoUrl && isMobileViewport === true && (
+                {heroVideoUrl && shouldMountVideo && isMobileViewport === true && (
                     <iframe
                         ref={mobileIframeRef}
                         src={heroVideoUrl}
@@ -385,7 +396,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                     />
                 )}
 
-                {heroVideoUrl && isMobileViewport === false && (
+                {heroVideoUrl && shouldMountVideo && isMobileViewport === false && (
                     <iframe
                         ref={desktopIframeRef}
                         src={heroVideoUrl}
@@ -533,7 +544,9 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                                 </button>
                             </div>
 
-                            <span className="hero-search-card__badge">{dbLocalities.length} Localities</span>
+                            {dbLocalities.length > 0 && (
+                                <span className="hero-search-card__badge">{dbLocalities.length} Localities</span>
+                            )}
 
                             <ChevronDown
                                 className={`hero-search-card__chevron ${openMobileDropdown === "location" ? "hero-search-card__chevron--open" : ""}`}

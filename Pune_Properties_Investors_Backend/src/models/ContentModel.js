@@ -330,7 +330,8 @@ export const ContentModel = {
             ? scope
             : "all";
 
-        return cache.getOrSet(`content:public:${normalizedScope}`, 0, async () => {
+        // 30s short-TTL memory cache with instant invalidation on every write/publish
+        return cache.getOrSet(`content:public:${normalizedScope}`, 30_000, async () => {
             if (normalizedScope === "homepage") {
                 const [homepage, shorts, testimonials, advertisements, locations, projects, developers] = await Promise.all([
                     readSetting(KEYS.homepagePublished, null),

@@ -153,7 +153,8 @@ async function expandGoogleMapShortUrl(rawUrl) {
 
 export const PropertyModel = {
     async findAll() {
-        return cache.getOrSet("properties:all", 0, async () => {
+        // 30s short-TTL memory cache with instant invalidation on create/update/delete/restore
+        return cache.getOrSet("properties:all", 30_000, async () => {
             const rows = await query("SELECT * FROM properties ORDER BY created_at DESC");
             return rows.map(formatRow);
         });

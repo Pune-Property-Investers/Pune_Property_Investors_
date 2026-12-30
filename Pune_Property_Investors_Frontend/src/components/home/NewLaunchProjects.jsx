@@ -87,22 +87,29 @@ export function NewLaunchProjectCard({
                 className="new-launch-project-card"
                 aria-label={`${project.title || project.name} (${project.propertyType || project.type || ""})`}
             >
-                {/* Full-Bleed Background Image with Crossfade */}
+                {/* Full-Bleed Background Image with Crossfade (mount active + adjacent slides only) */}
                 <div className="new-launch-project-card__bg">
-                    {safeImages.map((imgUrl, iIdx) => (
-                        <img
-                            key={iIdx}
-                            src={imgUrl}
-                            {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
-                            alt={`${project.title || project.name} photo ${iIdx + 1}`}
-                            className={`new-launch-project-card__img ${iIdx === (imgIdx % safeImages.length)
-                                ? "new-launch-project-card__img--active"
-                                : ""
-                                }`}
-                            loading="lazy"
-                            decoding="async"
-                        />
-                    ))}
+                    {safeImages.map((imgUrl, iIdx) => {
+                        const activePos = imgIdx % Math.max(1, safeImages.length);
+                        const prevPos = (activePos - 1 + safeImages.length) % Math.max(1, safeImages.length);
+                        const nextPos = (activePos + 1) % Math.max(1, safeImages.length);
+                        const shouldRender = safeImages.length <= 3 || iIdx === activePos || iIdx === prevPos || iIdx === nextPos;
+                        if (!shouldRender) return null;
+                        return (
+                            <img
+                                key={iIdx}
+                                src={imgUrl}
+                                {...responsiveMedia(imgUrl, "auto, (max-width: 800px) 100vw, 65vw")}
+                                alt={`${project.title || project.name} photo ${iIdx + 1}`}
+                                className={`new-launch-project-card__img ${iIdx === activePos
+                                    ? "new-launch-project-card__img--active"
+                                    : ""
+                                    }`}
+                                loading="lazy"
+                                decoding="async"
+                            />
+                        );
+                    })}
                     <div className="new-launch-project-card__scrim" />
                 </div>
 
@@ -269,6 +276,8 @@ export default function NewLaunchProjects({ previewData }) {
 
         const currentProject = activeProjects[activeIndex];
         if (!currentProject) return;
+
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
 
         const imgs =
             Array.isArray(currentProject.images) && currentProject.images.length > 0
