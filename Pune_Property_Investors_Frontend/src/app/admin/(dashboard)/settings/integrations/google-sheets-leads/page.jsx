@@ -1,9 +1,9 @@
-import PropertyLeadsSheetsManager from "../../../../../../components/admin/settings/PropertyLeadsSheetsManager";
+import GoogleSheetsHub from "../../../../../../components/admin/settings/GoogleSheetsHub";
 
 export const metadata = {
-    title: "Google Sheets Integration | Property Leads | PPI Admin",
+    title: "Google Sheets | Property Leads | PPI Admin",
 };
 
 export default function PropertyLeadsSheetsPage() {
-    return <PropertyLeadsSheetsManager />;
+    return <GoogleSheetsHub initialTab="property" />;
 }

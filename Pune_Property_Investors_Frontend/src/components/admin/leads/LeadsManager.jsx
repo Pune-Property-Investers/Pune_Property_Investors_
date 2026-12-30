@@ -628,7 +628,7 @@ ${cards}
                 <div className="admin-page-actions" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                     {isSuperAdmin && (
                         <Link
-                            href="/admin/settings/integrations/google-sheets-leads"
+                            href="/admin/settings/integrations/google-sheets?tab=property"
                             className="admin-btn admin-btn--outline admin-btn--sm"
                         >
                             <FileSpreadsheet size={14} /> Google Sheets Settings
