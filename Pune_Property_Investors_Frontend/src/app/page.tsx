@@ -3,12 +3,21 @@ import Home from "../components/pages/Home";
 import { resolvePublishedMetadata } from "../lib/seoResolver";
 
 const BASE_HOME_METADATA: Metadata = {
-    title: "Pune Property Investors | Verified Luxury Properties & New Launches in Pune",
+    title: "Properties in Pune | Pune Properties & Verified New Launches — Pune Property Investors",
     description:
-        "Explore verified residential apartments, luxury penthouses, commercial IT spaces, and investment plots across prime locations in Pune including Kharadi, Baner, Wakad, and Hinjewadi with 0% brokerage.",
+        "Explore verified properties in Pune and top Pune properties including luxury apartments, commercial IT spaces, and investment plots across Kharadi, Baner, Wakad, Dhanori, and Hinjewadi with 0% brokerage.",
     keywords: [
-        "Pune Real Estate",
         "Properties in Pune",
+        "Pune properties",
+        "properties",
+        "properties Pune",
+        "flat for sale",
+        "flat sale",
+        "flat sale in pune",
+        "flats in pune",
+        "flat",
+        "flats",
+        "Pune Real Estate",
         "Buy Flat in Pune",
         "Kharadi Properties",
         "Baner Luxury Apartments",
@@ -22,9 +31,9 @@ const BASE_HOME_METADATA: Metadata = {
         canonical: "/",
     },
     openGraph: {
-        title: "Pune Property Investors | Verified Luxury Properties in Pune",
-        description: "Zero brokerage property consultancy for premium flats, villas, and commercial real estate in Pune.",
-        url: "https://puneproperty.ppiinfra.com",
+        title: "Properties in Pune | Pune Properties — Pune Property Investors",
+        description: "Zero brokerage property consultancy for verified Pune properties, flats, villas, and commercial real estate in Pune.",
+        url: "https://punepropertyinvestor.com/",
         siteName: "Pune Property Investors",
         locale: "en_IN",
         type: "website",

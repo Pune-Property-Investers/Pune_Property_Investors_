@@ -3,11 +3,14 @@ import { Suspense } from "react";
 import BuyProperties from "../../components/pages/BuyProperties";
 
 export const metadata: Metadata = {
-    title: "Complete Property Catalogue in Pune | Verified Real Estate Listings",
+    title: "Properties in Pune | Pune Properties Catalogue — Verified Listings",
     description:
-        "Explore premium homes, flats, apartments, and plots across Pune with verified titles, floor plans, and expert advisory.",
+        "Explore verified properties in Pune and Pune properties across flats, apartments, villas, commercial spaces, and plots with verified titles, floor plans, and 0% brokerage.",
     keywords: [
-        "properties in Pune",
+        "Properties in Pune",
+        "Pune properties",
+        "properties",
+        "properties Pune",
         "Pune real estate listings",
         "verified flats Pune",
         "buy residential property Pune",
