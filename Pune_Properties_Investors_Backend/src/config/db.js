@@ -1299,6 +1299,17 @@ async function initializeSchema() {
             ON DUPLICATE KEY UPDATE integration_key = VALUES(integration_key)
         `);
 
+        await pool.execute(`
+            INSERT INTO google_sheets_integrations (
+                integration_key, display_name, is_enabled, auto_sync, retry_failed,
+                spreadsheet_url, spreadsheet_id, worksheet_name, header_row, data_start_row, timezone, connection_status
+            ) VALUES (
+                'property_leads', 'Property Leads', 0, 1, 1,
+                NULL, NULL, 'Property Leads', 1, 2, 'Asia/Kolkata', 'not_configured'
+            )
+            ON DUPLICATE KEY UPDATE integration_key = VALUES(integration_key)
+        `);
+
         console.log("🛡️ MySQL schema verified (all required tables ready, no auto-seeding).");
     } catch (err) {
         console.error("❌ Schema initialization error:", err.message);

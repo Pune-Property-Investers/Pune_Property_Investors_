@@ -8,18 +8,21 @@
 import "../config/env.js";
 import { connectDB, closeDB } from "../config/db.js";
 import { GoogleSheetsSyncService } from "../services/googleSheetsSyncService.js";
+import { PropertyLeadsSheetsService } from "../services/propertyLeadsSheetsService.js";
 
 async function main() {
     try {
         await connectDB();
-        const result = await GoogleSheetsSyncService.processDueSyncJobs({
-            batchSize: Number(process.env.GOOGLE_SHEETS_CRON_BATCH_SIZE || 25),
-            actor: "hostinger_cron",
-        });
+        const batchSize = Number(process.env.GOOGLE_SHEETS_CRON_BATCH_SIZE || 25);
+        const [jobsResult, leadsResult] = await Promise.all([
+            GoogleSheetsSyncService.processDueSyncJobs({ batchSize, actor: "hostinger_cron" }),
+            PropertyLeadsSheetsService.processDueSyncJobs({ batchSize, actor: "hostinger_cron" }),
+        ]);
         console.log(JSON.stringify({
             level: "info",
             event: "google_sheets_cron_finished",
-            ...result,
+            jobApplications: jobsResult,
+            propertyLeads: leadsResult,
             timestamp: new Date().toISOString(),
         }));
     } catch (err) {

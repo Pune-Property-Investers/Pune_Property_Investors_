@@ -124,6 +124,7 @@ export const SIDEBAR_GROUPS = [
         items: [
             { label: "SEO Team Management", href: "/admin/seo-team", icon: Users, superAdminOnly: true },
             { label: "Google Sheets (Jobs)", href: "/admin/settings/integrations/google-sheets", icon: FileSpreadsheet, superAdminOnly: true },
+            { label: "Google Sheets (Leads)", href: "/admin/settings/integrations/google-sheets-leads", icon: FileSpreadsheet, superAdminOnly: true },
             { label: "Website & SEO Settings", href: "/admin/settings", icon: Settings },
             { label: "Trash Bin", href: "/admin/trash", icon: Trash2, superAdminOnly: true },
         ],
