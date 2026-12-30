@@ -208,121 +208,123 @@ export default function AdminSidebar({
                             {!collapsed && (
                                 <div className="admin-sidebar__group-title">{group.title}</div>
                             )}
-                            {group.items
-                                .filter((item) => !item.superAdminOnly || isSuperAdmin)
-                                .map((item) => {
-                                const Icon = item.icon;
-                                const active = isActive(item);
-                                const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
+                                {
+                                    group.items
+                                    .filter((item) => !item.superAdminOnly || isSuperAdmin)
+                                    .map((item) => {
+                                        const Icon = item.icon;
+                                        const active = isActive(item);
+                                        const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
 
-                                if (item.href === "/admin/homepage") {
-                                    return (
-                                        <div key={item.href}>
-                                            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                                                <Link
-                                                    href={item.href}
-                                                    onClick={onCloseMobile}
-                                                    className={`admin-sidebar__link ${active ? "admin-sidebar__link--active" : ""
-                                                        }`}
-                                                    style={{ flex: 1, minWidth: 0 }}
-                                                    title={collapsed ? item.label : undefined}
-                                                >
-                                                    <Icon size={17} className="admin-sidebar__icon" />
-                                                    {!collapsed && <span>{item.label}</span>}
-                                                </Link>
-                                                {!collapsed && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setHomeMenuOpen((o) => !o)}
-                                                        aria-label="Toggle Home Page Components"
-                                                        title="Scroll Home Page Components"
-                                                        style={{
-                                                            background: homeMenuOpen ? "#f1f5f9" : "transparent",
-                                                            border: "1px solid #e2e8f0",
-                                                            borderRadius: 8,
-                                                            color: "#475569",
-                                                            cursor: "pointer",
-                                                            width: 30,
-                                                            height: 30,
-                                                            flexShrink: 0,
-                                                            display: "inline-flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center",
-                                                        }}
-                                                    >
-                                                        {homeMenuOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                                    </button>
-                                                )}
-                                            </div>
-                                            {!collapsed && homeMenuOpen && (
-                                                <div
-                                                    style={{
-                                                        marginLeft: 14,
-                                                        marginTop: 6,
-                                                        marginBottom: 8,
-                                                        paddingLeft: 10,
-                                                        paddingRight: 4,
-                                                        borderLeft: "2px solid #e2e8f0",
-                                                        maxHeight: 320,
-                                                        overflowY: "auto",
-                                                        display: "flex",
-                                                        flexDirection: "column",
-                                                        gap: 3,
-                                                    }}
-                                                >
-                                                    {HOME_COMPONENT_ITEMS.map((sub) => {
-                                                        const subHref = `/admin/homepage/${sub.id}`;
-                                                        const isSubActive = normalizedPath === subHref;
-                                                        return (
-                                                            <Link
-                                                                key={sub.id}
-                                                                href={subHref}
-                                                                onClick={onCloseMobile}
+                                        if (item.href === "/admin/homepage") {
+                                            return (
+                                                <div key={item.href}>
+                                                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                                        <Link
+                                                            href={item.href}
+                                                            onClick={onCloseMobile}
+                                                            className={`admin-sidebar__link ${active ? "admin-sidebar__link--active" : ""
+                                                                }`}
+                                                            style={{ flex: 1, minWidth: 0 }}
+                                                            title={collapsed ? item.label : undefined}
+                                                        >
+                                                            <Icon size={17} className="admin-sidebar__icon" />
+                                                            {!collapsed && <span>{item.label}</span>}
+                                                        </Link>
+                                                        {!collapsed && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setHomeMenuOpen((o) => !o)}
+                                                                aria-label="Toggle Home Page Components"
+                                                                title="Scroll Home Page Components"
                                                                 style={{
-                                                                    display: "block",
+                                                                    background: homeMenuOpen ? "#f1f5f9" : "transparent",
+                                                                    border: "1px solid #e2e8f0",
+                                                                    borderRadius: 8,
+                                                                    color: "#475569",
+                                                                    cursor: "pointer",
+                                                                    width: 30,
+                                                                    height: 30,
                                                                     flexShrink: 0,
-                                                                    fontFamily: "inherit",
-                                                                    fontSize: 12.5,
-                                                                    lineHeight: 1.45,
-                                                                    padding: "6px 10px",
-                                                                    borderRadius: 7,
-                                                                    textDecoration: "none",
-                                                                    color: isSubActive ? "#1d4ed8" : "#475569",
-                                                                    background: isSubActive ? "#eff6ff" : "transparent",
-                                                                    border: isSubActive ? "1px solid #bfdbfe" : "1px solid transparent",
-                                                                    fontWeight: isSubActive ? 600 : 500,
-                                                                    whiteSpace: "nowrap",
-                                                                    overflow: "hidden",
-                                                                    textOverflow: "ellipsis",
+                                                                    display: "inline-flex",
+                                                                    alignItems: "center",
+                                                                    justifyContent: "center",
                                                                 }}
                                                             >
-                                                                {sub.label}
-                                                            </Link>
-                                                        );
-                                                    })}
+                                                                {homeMenuOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                    {!collapsed && homeMenuOpen && (
+                                                        <div
+                                                            style={{
+                                                                marginLeft: 14,
+                                                                marginTop: 6,
+                                                                marginBottom: 8,
+                                                                paddingLeft: 10,
+                                                                paddingRight: 4,
+                                                                borderLeft: "2px solid #e2e8f0",
+                                                                maxHeight: 320,
+                                                                overflowY: "auto",
+                                                                display: "flex",
+                                                                flexDirection: "column",
+                                                                gap: 3,
+                                                            }}
+                                                        >
+                                                            {HOME_COMPONENT_ITEMS.map((sub) => {
+                                                                const subHref = `/admin/homepage/${sub.id}`;
+                                                                const isSubActive = normalizedPath === subHref;
+                                                                return (
+                                                                    <Link
+                                                                        key={sub.id}
+                                                                        href={subHref}
+                                                                        onClick={onCloseMobile}
+                                                                        style={{
+                                                                            display: "block",
+                                                                            flexShrink: 0,
+                                                                            fontFamily: "inherit",
+                                                                            fontSize: 12.5,
+                                                                            lineHeight: 1.45,
+                                                                            padding: "6px 10px",
+                                                                            borderRadius: 7,
+                                                                            textDecoration: "none",
+                                                                            color: isSubActive ? "#1d4ed8" : "#475569",
+                                                                            background: isSubActive ? "#eff6ff" : "transparent",
+                                                                            border: isSubActive ? "1px solid #bfdbfe" : "1px solid transparent",
+                                                                            fontWeight: isSubActive ? 600 : 500,
+                                                                            whiteSpace: "nowrap",
+                                                                            overflow: "hidden",
+                                                                            textOverflow: "ellipsis",
+                                                                        }}
+                                                                    >
+                                                                        {sub.label}
+                                                                    </Link>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            )}
-                                        </div>
-                                    );
-                                }
+                                            );
+                                        }
 
-                                return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        onClick={onCloseMobile}
-                                        className={`admin-sidebar__link ${active ? "admin-sidebar__link--active" : ""
-                                            }`}
-                                        title={collapsed ? item.label : undefined}
-                                    >
-                                        <Icon size={17} className="admin-sidebar__icon" />
-                                        {!collapsed && <span>{item.label}</span>}
-                                        {!collapsed && badgeCount > 0 && (
-                                            <span className="admin-sidebar__badge">{badgeCount}</span>
-                                        )}
-                                    </Link>
-                                );
-                            })}
+                                        return (
+                                            <Link
+                                                key={item.href}
+                                                href={item.href}
+                                                onClick={onCloseMobile}
+                                                className={`admin-sidebar__link ${active ? "admin-sidebar__link--active" : ""
+                                                    }`}
+                                                title={collapsed ? item.label : undefined}
+                                            >
+                                                <Icon size={17} className="admin-sidebar__icon" />
+                                                {!collapsed && <span>{item.label}</span>}
+                                                {!collapsed && badgeCount > 0 && (
+                                                    <span className="admin-sidebar__badge">{badgeCount}</span>
+                                                )}
+                                            </Link>
+                                        );
+                                    })
+                                }
                         </div>
                     ))}
                 </nav>

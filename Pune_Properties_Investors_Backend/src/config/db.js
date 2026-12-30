@@ -94,6 +94,7 @@ export const connectDB = async () => {
             } = process.env;
 
             const poolOptions = {
+                charset: "utf8mb4",
                 waitForConnections: true,
                 connectionLimit: Math.max(5, Math.min(50, Number(MYSQL_POOL_LIMIT) || 20)),
                 maxIdle: 10,
