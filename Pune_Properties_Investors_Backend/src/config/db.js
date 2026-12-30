@@ -1203,6 +1203,23 @@ async function initializeSchema() {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         `);
 
+        await pool.execute(`
+            CREATE TABLE IF NOT EXISTS admin_activity_logs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                actor_id INT NULL,
+                actor_name VARCHAR(160) NOT NULL,
+                actor_email VARCHAR(190) NULL,
+                actor_role VARCHAR(60) NULL,
+                method VARCHAR(12) NOT NULL,
+                path VARCHAR(255) NOT NULL,
+                resource VARCHAR(80) NOT NULL,
+                action VARCHAR(255) NOT NULL,
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_admin_act_created (created_at),
+                INDEX idx_admin_act_actor (actor_id, created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        `);
+
         await initializeSeoSchema(pool);
 
         // Google Sheets Job Applications Sync tables (matches migration 010)

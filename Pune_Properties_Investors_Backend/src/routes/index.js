@@ -36,6 +36,7 @@ import v2Routes from "./v2Routes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
 import { verifyToken, requireAdmin } from "../middlewares/authMiddleware.js";
+import { adminActivityLogger } from "../middlewares/adminActivityLogger.js";
 
 const apiRouter = Router();
 
@@ -56,6 +57,9 @@ apiRouter.get("/health", async (req, res) => {
         "API is healthy and secure"
     );
 });
+
+// Log authenticated admin write operations for Recent Activities
+apiRouter.use(adminActivityLogger);
 
 // Resource routes
 apiRouter.use("/auth", authRoutes);
@@ -136,6 +140,7 @@ apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res,
             recentLeadsRows,
             recentPropsRows,
             recentArtsRows,
+            adminActivityRows,
         ] = await Promise.all([
             query("SELECT COUNT(*) as c FROM properties").catch(() => [{ c: 0 }]),
             query("SELECT COUNT(*) as c FROM projects").catch(() => [{ c: 0 }]),
@@ -164,6 +169,12 @@ apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res,
                  FROM articles
                  ORDER BY id DESC
                  LIMIT 5`
+            ).catch(() => []),
+            query(
+                `SELECT id, actor_name, actor_email, actor_role, action, created_at
+                 FROM admin_activity_logs
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT 10`
             ).catch(() => []),
         ]);
 
@@ -210,7 +221,47 @@ apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res,
             createdAt: p.created_at,
         }));
 
+        const formatRole = (role) => {
+            if (!role) return "";
+            return String(role)
+                .toLowerCase()
+                .replace(/_/g, " ")
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+        };
+
+        const loggedAdminActivities = (adminActivityRows || []).map((row) => {
+            const roleLabel = formatRole(row.actor_role);
+            return {
+                id: `adm-${row.id}`,
+                action: row.action,
+                actor: roleLabel ? `${row.actor_name} (${roleLabel})` : row.actor_name,
+                time: formatDate(row.created_at),
+                sortTs: new Date(row.created_at || 0).getTime(),
+            };
+        });
+
+        const legacyFallbackActivities =
+            loggedAdminActivities.length > 0
+                ? []
+                : [
+                    ...(recentArtsRows || []).slice(0, 3).map((a) => ({
+                        id: `art-${a.id}`,
+                        action: `${a.status === "Draft" ? "Drafted" : "Published"} insight: ${a.title}`,
+                        actor: a.author || "PPI Editorial",
+                        time: formatDate(a.created_at),
+                        sortTs: new Date(a.created_at || 0).getTime(),
+                    })),
+                    ...(recentPropsRows || []).slice(0, 3).map((p) => ({
+                        id: `prop-${p.id}`,
+                        action: `Updated property: ${p.title}`,
+                        actor: p.developer || "Inventory",
+                        time: formatDate(p.updated_at || p.created_at),
+                        sortTs: new Date(p.updated_at || p.created_at || 0).getTime(),
+                    })),
+                ];
+
         const activityItems = [
+            ...loggedAdminActivities,
             ...(recentLeadsRows || []).slice(0, 3).map((l) => ({
                 id: `lead-${l.id}`,
                 action: `New enquiry from ${l.name || "Visitor"}${l.property_title ? ` for ${l.property_title}` : ""}`,
@@ -218,23 +269,10 @@ apiRouter.get("/dashboard/overview", verifyToken, requireAdmin, async (req, res,
                 time: formatDate(l.created_at),
                 sortTs: new Date(l.created_at || 0).getTime(),
             })),
-            ...(recentArtsRows || []).slice(0, 3).map((a) => ({
-                id: `art-${a.id}`,
-                action: `${a.status === "Draft" ? "Drafted" : "Published"} insight: ${a.title}`,
-                actor: a.author || "PPI Editorial",
-                time: formatDate(a.created_at),
-                sortTs: new Date(a.created_at || 0).getTime(),
-            })),
-            ...(recentPropsRows || []).slice(0, 3).map((p) => ({
-                id: `prop-${p.id}`,
-                action: `Updated property: ${p.title}`,
-                actor: p.developer || "Inventory",
-                time: formatDate(p.updated_at || p.created_at),
-                sortTs: new Date(p.updated_at || p.created_at || 0).getTime(),
-            })),
+            ...legacyFallbackActivities,
         ]
             .sort((a, b) => b.sortTs - a.sortTs)
-            .slice(0, 6)
+            .slice(0, 8)
             .map(({ sortTs, ...rest }) => rest);
 
         return renderSuccess(res, {
