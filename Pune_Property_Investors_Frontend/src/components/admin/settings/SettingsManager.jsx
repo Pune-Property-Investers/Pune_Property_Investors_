@@ -169,7 +169,7 @@ export default function SettingsManager() {
                             href="/admin/settings/integrations/google-sheets"
                             className="admin-btn admin-btn--outline"
                         >
-                            <FileSpreadsheet size={14} /> Google Sheets Integration
+                            <FileSpreadsheet size={14} /> Google Sheets
                         </Link>
                     )}
                     <button

@@ -4,6 +4,7 @@ import { connectDB, closeDB, isDBConnected } from "./config/db.js";
 import { PartnerWebhookService } from "./services/partnerWebhookService.js";
 import { TrashService } from "./services/trashService.js";
 import { GoogleSheetsSyncService } from "./services/googleSheetsSyncService.js";
+import { PropertyLeadsSheetsService } from "./services/propertyLeadsSheetsService.js";
 
 const rawPort = process.env.PORT || 5000;
 const isNamedPipeOrSocket = isNaN(Number(rawPort));
@@ -83,6 +84,17 @@ const startServer = () => {
                     console.error(JSON.stringify({
                         level: "error",
                         event: "google_sheets_sweep_error",
+                        error: err?.message || "Unknown error",
+                        timestamp: new Date().toISOString(),
+                    }));
+                });
+                await PropertyLeadsSheetsService.processDueSyncJobs({
+                    batchSize: 15,
+                    actor: "server_sweep",
+                }).catch((err) => {
+                    console.error(JSON.stringify({
+                        level: "error",
+                        event: "google_sheets_leads_sweep_error",
                         error: err?.message || "Unknown error",
                         timestamp: new Date().toISOString(),
                     }));

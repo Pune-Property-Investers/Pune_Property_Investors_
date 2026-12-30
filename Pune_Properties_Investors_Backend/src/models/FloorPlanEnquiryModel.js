@@ -1,6 +1,7 @@
 import { query } from "../config/db.js";
 import { EnquiryModel } from "./EnquiryModel.js";
 import { CrmSyncService } from "../services/crmSyncService.js";
+import { PropertyLeadsSheetsService } from "../services/propertyLeadsSheetsService.js";
 
 export const FloorPlanEnquiryModel = {
     async create(data) {
@@ -66,18 +67,23 @@ export const FloorPlanEnquiryModel = {
         });
 
         if (mirroredLead) {
+            const floorPlanExtra = {
+                planId: record.plan_id,
+                planName: record.plan_name,
+                bhk: record.bhk,
+                carpetArea: record.carpet_area,
+                price: record.price,
+                channel: record.channel
+            };
             CrmSyncService.pushLeadAsync(mirroredLead, {
                 source: "Website Floor Plan",
                 sourceForm: "floor_plan_modal",
-                floorPlan: {
-                    planId: record.plan_id,
-                    planName: record.plan_name,
-                    bhk: record.bhk,
-                    carpetArea: record.carpet_area,
-                    price: record.price,
-                    channel: record.channel
-                }
+                floorPlan: floorPlanExtra
             });
+            PropertyLeadsSheetsService.enqueueLeadSync(mirroredLead, {
+                sourceForm: "floor_plan_modal",
+                floorPlan: floorPlanExtra
+            }).catch(() => {});
         }
 
         const rows = await query("SELECT * FROM floor_plan_enquiries WHERE id = ? LIMIT 1", [id]);

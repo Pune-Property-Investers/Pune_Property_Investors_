@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { verifyToken, requireAdmin, requireSuperAdmin } from "../middlewares/authMiddleware.js";
 import { GoogleSheetsSyncService } from "../services/googleSheetsSyncService.js";
+import { PropertyLeadsSheetsService } from "../services/propertyLeadsSheetsService.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
 
 const router = Router();
@@ -164,6 +165,127 @@ router.get("/job-applications/logs", verifyToken, requireSuperAdmin, async (req,
             applicationId: req.query?.applicationId,
         });
         return renderSuccess(res, logs, "Sync logs retrieved");
+    } catch (err) {
+        next(err);
+    }
+});
+
+// ============================================================================
+// Property / Sales Leads Google Sheets Integration (Completely separate sheet!)
+// Reuses the shared Service Account encrypted credentials automatically.
+// ============================================================================
+router.get("/property-leads/status-map", verifyToken, requireAdmin, async (_req, res, next) => {
+    try {
+        const [statusMap, config] = await Promise.all([
+            PropertyLeadsSheetsService.getSyncStatusMap(),
+            PropertyLeadsSheetsService.getConfig(),
+        ]);
+        return renderSuccess(res, {
+            statusMap,
+            enabled: config.isEnabled,
+            spreadsheetUrl: config.spreadsheetUrl,
+        }, "Property leads sync status map retrieved");
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get("/property-leads/settings", verifyToken, requireSuperAdmin, async (_req, res, next) => {
+    try {
+        const data = await PropertyLeadsSheetsService.getPublicSettings();
+        return renderSuccess(res, data, "Property leads Google Sheets settings retrieved");
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.put("/property-leads/settings", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.saveSettings(req.body || {}, actor);
+        return renderSuccess(res, data, "Property leads Google Sheets settings saved");
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/test-connection", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.testConnection(actor);
+        return renderSuccess(res, data, `Connected to "${data.spreadsheetTitle}" → "${data.worksheetName}"`);
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/validate-mapping", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.validateColumnMapping(actor);
+        return renderSuccess(res, data, data.valid ? "Column mapping validated" : "Column mapping has warnings");
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/send-test", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.sendTestLead(actor);
+        return renderSuccess(res, data, `Test lead (${data.testLeadId}) added to Sales Google Sheet`);
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/sync-pending", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.processDueSyncJobs({ batchSize: 50, actor });
+        return renderSuccess(res, data, "Pending leads sync completed");
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/retry-failed", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.retryFailedLeads(actor);
+        return renderSuccess(res, data, `Retried ${data.total} failed lead(s): ${data.synced} synced, ${data.failed} failed`);
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/sync-existing", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "super_admin";
+        const data = await PropertyLeadsSheetsService.syncRecentExisting(req.body || {}, actor);
+        return renderSuccess(res, data, `Processed ${data.totalEligible}: ${data.synced} synced, ${data.skipped} skipped, ${data.failed} failed`);
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.post("/property-leads/:id/sync", verifyToken, requireAdmin, async (req, res, next) => {
+    try {
+        const actor = req.user?.email || req.user?.name || "admin";
+        const data = await PropertyLeadsSheetsService.syncLeadById(req.params.id, { actor, forceRetry: true });
+        return renderSuccess(res, data, data.status === "synced" ? "Lead synced to Sales Google Sheet" : `Sync status: ${data.status}`);
+    } catch (err) {
+        next(err);
+    }
+});
+
+router.get("/property-leads/logs", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        const logs = await PropertyLeadsSheetsService.listSyncLogs({
+            limit: req.query?.limit,
+            status: req.query?.status,
+        });
+        return renderSuccess(res, logs, "Property leads sync logs retrieved");
     } catch (err) {
         next(err);
     }

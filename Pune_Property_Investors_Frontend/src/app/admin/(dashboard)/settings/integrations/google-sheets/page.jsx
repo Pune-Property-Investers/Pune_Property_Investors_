@@ -1,9 +1,9 @@
-import GoogleSheetsIntegrationManager from "../../../../../../components/admin/settings/GoogleSheetsIntegrationManager";
+import GoogleSheetsHub from "../../../../../../components/admin/settings/GoogleSheetsHub";
 
 export const metadata = {
-    title: "Google Sheets Integration | Job Applications | PPI Admin",
+    title: "Google Sheets | Jobs & Property Leads | PPI Admin",
 };
 
 export default function GoogleSheetsIntegrationPage() {
-    return <GoogleSheetsIntegrationManager />;
+    return <GoogleSheetsHub initialTab="jobs" />;
 }
