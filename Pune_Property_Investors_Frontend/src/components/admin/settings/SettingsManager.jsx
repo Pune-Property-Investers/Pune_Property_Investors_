@@ -165,12 +165,20 @@ export default function SettingsManager() {
                 <div className="admin-page-actions">
                     <SectionSyncBar sectionKey="settings" label="Settings" onRetrieved={load} />
                     {String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN" && (
-                        <Link
-                            href="/admin/settings/integrations/google-sheets"
-                            className="admin-btn admin-btn--outline"
-                        >
-                            <FileSpreadsheet size={14} /> Google Sheets Integration
-                        </Link>
+                        <>
+                            <Link
+                                href="/admin/settings/integrations/google-sheets"
+                                className="admin-btn admin-btn--outline"
+                            >
+                                <FileSpreadsheet size={14} /> Google Sheets (Jobs)
+                            </Link>
+                            <Link
+                                href="/admin/settings/integrations/google-sheets-leads"
+                                className="admin-btn admin-btn--outline"
+                            >
+                                <FileSpreadsheet size={14} /> Google Sheets (Leads)
+                            </Link>
+                        </>
                     )}
                     <button
                         type="button"

@@ -11,8 +11,15 @@ import {
     Download,
     FileText,
     RotateCcw,
+    RefreshCw,
+    ExternalLink,
+    Info,
+    FileSpreadsheet,
 } from "lucide-react";
+import Link from "next/link";
 import { leadService } from "../../../services/lead.service";
+import { propertyLeadsSheetsService } from "../../../services/propertyLeadsSheets.service";
+import { useAdminAuth } from "../../../context/AdminAuthContext";
 import { useToast } from "../../../context/ToastContext";
 import DataTable from "../common/DataTable";
 import StatusBadge from "../common/StatusBadge";
@@ -110,8 +117,14 @@ function triggerFileDownload(blob, filename) {
 }
 
 export default function LeadsManager() {
+    const { user } = useAdminAuth();
+    const isSuperAdmin = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const { showToast } = useToast();
     const [leads, setLeads] = useState([]);
+    const [syncStatusMap, setSyncStatusMap] = useState({});
+    const [syncSheetUrl, setSyncSheetUrl] = useState("");
+    const [syncingLeadId, setSyncingLeadId] = useState(null);
+    const [syncDetailsTarget, setSyncDetailsTarget] = useState(null);
     const [loading, setLoading] = useState(true);
     const [activeTab, setActiveTab] = useState("all");
     const [categoryTab, setCategoryTab] = useState("all");
@@ -130,8 +143,13 @@ export default function LeadsManager() {
         async function load(silent = false) {
             if (!silent) setLoading(true);
             try {
-                const list = await leadService.list();
+                const [list, syncRes] = await Promise.all([
+                    leadService.list(),
+                    propertyLeadsSheetsService.getStatusMap().catch(() => null),
+                ]);
                 setLeads(Array.isArray(list) ? list : []);
+                setSyncStatusMap(syncRes?.statusMap || {});
+                setSyncSheetUrl(syncRes?.spreadsheetUrl || "");
             } catch (err) {
                 if (!silent) showToast(err.message || "Failed to load leads", "error");
             } finally {
@@ -409,6 +427,47 @@ ${cards}
         }
     };
 
+    const refreshSyncStatus = async () => {
+        try {
+            const syncRes = await propertyLeadsSheetsService.getStatusMap();
+            setSyncStatusMap(syncRes?.statusMap || {});
+            setSyncSheetUrl(syncRes?.spreadsheetUrl || "");
+        } catch {
+            // Keep existing status map silently
+        }
+    };
+
+    const handleSyncSingleLead = async (leadId) => {
+        setSyncingLeadId(String(leadId));
+        try {
+            const res = await propertyLeadsSheetsService.syncSingle(leadId);
+            await refreshSyncStatus();
+            if (res?.status === "synced") {
+                showToast(
+                    res.skippedDuplicate
+                        ? `Already synced at Sales Sheet row ${res.rowNumber}`
+                        : `Synced to Sales Sheet${res.rowNumber ? ` (row ${res.rowNumber})` : ""}`,
+                    "success"
+                );
+            } else {
+                showToast(res?.error || `Sync status: ${res?.status}`, "warning");
+            }
+        } catch (err) {
+            showToast(err.message || "Failed to sync lead", "error");
+        } finally {
+            setSyncingLeadId(null);
+        }
+    };
+
+    const renderSyncBadge = (status) => {
+        const s = String(status || "not_synced").toLowerCase();
+        if (s === "synced") return <span className="admin-badge admin-badge--green">Synced</span>;
+        if (s === "pending") return <span className="admin-badge admin-badge--amber">Pending</span>;
+        if (s === "failed") return <span className="admin-badge admin-badge--red">Failed</span>;
+        if (s === "processing") return <span className="admin-badge admin-badge--blue">Processing</span>;
+        return <span className="admin-badge admin-badge--slate">Not Synced</span>;
+    };
+
     const columns = [
         {
             key: "name",
@@ -481,6 +540,58 @@ ${cards}
             ),
         },
         {
+            key: "googleSheets",
+            label: "Google Sheets",
+            render: (row) => {
+                const info = syncStatusMap[String(row.id)] || {};
+                const st = info.syncStatus || "not_synced";
+                const isBusy = syncingLeadId === String(row.id);
+                return (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            {renderSyncBadge(st)}
+                            {info.sheetRowNumber && (
+                                <span style={{ fontSize: 11, color: "#64748b" }}>Row {info.sheetRowNumber}</span>
+                            )}
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                style={{ padding: "2px 6px", fontSize: 11 }}
+                                onClick={() => handleSyncSingleLead(row.id)}
+                                disabled={isBusy}
+                                title={st === "failed" ? "Retry Sync" : "Sync Now"}
+                            >
+                                <RefreshCw size={11} /> {isBusy ? "..." : st === "failed" ? "Retry" : "Sync"}
+                            </button>
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                style={{ padding: "2px 6px", fontSize: 11 }}
+                                onClick={() => setSyncDetailsTarget({ lead: row, info })}
+                                title="View Sync Details"
+                            >
+                                <Info size={11} />
+                            </button>
+                            {(info.sheetUrl || syncSheetUrl) && (
+                                <a
+                                    href={info.sheetUrl || syncSheetUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="admin-btn admin-btn--outline admin-btn--sm"
+                                    style={{ padding: "2px 6px", fontSize: 11 }}
+                                    title="Open in Sales Google Sheet"
+                                >
+                                    <ExternalLink size={11} />
+                                </a>
+                            )}
+                        </div>
+                    </div>
+                );
+            },
+        },
+        {
             key: "actions",
             label: "Actions",
             render: (row) => (
@@ -515,6 +626,24 @@ ${cards}
                     </p>
                 </div>
                 <div className="admin-page-actions" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {isSuperAdmin && (
+                        <Link
+                            href="/admin/settings/integrations/google-sheets-leads"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                        >
+                            <FileSpreadsheet size={14} /> Google Sheets Settings
+                        </Link>
+                    )}
+                    {syncSheetUrl && (
+                        <a
+                            href={syncSheetUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="admin-btn admin-btn--outline admin-btn--sm"
+                        >
+                            <ExternalLink size={14} /> Open Sales Sheet
+                        </a>
+                    )}
                     <button
                         type="button"
                         className="admin-btn admin-btn--gold admin-btn--sm"
@@ -752,6 +881,58 @@ ${cards}
                 confirmText="Delete Lead"
                 confirmTone="danger"
             />
+
+            <AdminModal
+                open={Boolean(syncDetailsTarget)}
+                onClose={() => setSyncDetailsTarget(null)}
+                title={syncDetailsTarget ? `Sales Sheet Sync Details — ${syncDetailsTarget.lead?.name || ""}` : "Sync Details"}
+                footer={
+                    <>
+                        {(syncDetailsTarget?.info?.sheetUrl || syncSheetUrl) && (
+                            <a
+                                href={syncDetailsTarget?.info?.sheetUrl || syncSheetUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="admin-btn admin-btn--outline"
+                            >
+                                <ExternalLink size={14} /> Open Sales Sheet
+                            </a>
+                        )}
+                        <button
+                            type="button"
+                            className="admin-btn admin-btn--gold"
+                            onClick={async () => {
+                                const id = syncDetailsTarget?.lead?.id;
+                                if (id !== undefined) {
+                                    await handleSyncSingleLead(id);
+                                    setSyncDetailsTarget(null);
+                                }
+                            }}
+                        >
+                            <RefreshCw size={14} /> Sync / Retry Now
+                        </button>
+                        <button type="button" className="admin-btn admin-btn--primary" onClick={() => setSyncDetailsTarget(null)}>
+                            Close
+                        </button>
+                    </>
+                }
+            >
+                {syncDetailsTarget && (
+                    <div style={{ display: "grid", gap: 10, fontSize: 13.5 }}>
+                        <div style={{ padding: 14, background: "#f8fafc", borderRadius: 10, border: "1px solid #e2e8f0", display: "grid", gap: 6 }}>
+                            <div><strong>Lead ID:</strong> PPI-LEAD-{syncDetailsTarget.lead.id}</div>
+                            <div><strong>Status:</strong> {renderSyncBadge(syncDetailsTarget.info?.syncStatus)}</div>
+                            <div><strong>Sales Sheet Row:</strong> {syncDetailsTarget.info?.sheetRowNumber || "Not assigned yet"}</div>
+                            <div><strong>Last Synced:</strong> {syncDetailsTarget.info?.lastSyncAt ? new Date(syncDetailsTarget.info.lastSyncAt).toLocaleString("en-IN") : "Never"}</div>
+                            {syncDetailsTarget.info?.lastError && (
+                                <div style={{ color: "#b91c1c", background: "#fef2f2", padding: "8px 10px", borderRadius: 6, marginTop: 4 }}>
+                                    <strong>Last Error:</strong> {syncDetailsTarget.info.lastError}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </AdminModal>
         </div>
     );
 }
