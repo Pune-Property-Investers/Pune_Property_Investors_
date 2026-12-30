@@ -1,5 +1,53 @@
 import type { Metadata } from "next";
 
+export const PRIMARY_KEYWORD_SEO_LINKS = [
+    { label: "Properties in Pune", href: "/properties-in-pune" },
+    { label: "Pune Properties", href: "/pune-properties" },
+    { label: "Properties Pune", href: "/properties-pune" },
+    { label: "Flats in Pune", href: "/flats-in-pune" },
+    { label: "Flat for Sale", href: "/flat-for-sale" },
+    { label: "Flat Sale in Pune", href: "/flat-sale-in-pune" },
+];
+
+export const PUNE_LOCALITY_SEO_LINKS = [
+    { name: "Kharadi", href: "/flats-in-kharadi" },
+    { name: "Dhanori", href: "/flats-in-dhanori" },
+    { name: "Wagholi", href: "/flats-in-wagholi" },
+    { name: "Keshav Nagar", href: "/flats-in-keshav-nagar" },
+    { name: "Mundhwa", href: "/flats-in-mundhwa" },
+    { name: "Baner", href: "/flats-in-baner" },
+    { name: "Wakad", href: "/flats-in-wakad" },
+    { name: "Hinjewadi", href: "/flats-in-hinjewadi" },
+    { name: "Hadapsar", href: "/flats-in-hadapsar" },
+    { name: "Viman Nagar", href: "/flats-in-viman-nagar" },
+    { name: "Kalyani Nagar", href: "/flats-in-kalyani-nagar" },
+    { name: "Magarpatta", href: "/flats-in-magarpatta" },
+    { name: "Wadgaon Sheri", href: "/flats-in-wadgaon-sheri" },
+    { name: "Charoli", href: "/flats-in-charoli" },
+    { name: "Kothrud", href: "/flats-in-kothrud" },
+    { name: "Bavdhan", href: "/flats-in-bavdhan" },
+    { name: "Balewadi", href: "/flats-in-balewadi" },
+    { name: "NIBM Road", href: "/flats-in-nibm-road" },
+    { name: "Mahalunge", href: "/flats-in-mahalunge" },
+    { name: "Manjari", href: "/flats-in-manjari" },
+    { name: "Gahunje", href: "/flats-in-gahunje" },
+    { name: "Pirangut", href: "/flats-in-pirangut" },
+];
+
+export function getLocationSeoHref(rawLocation: string): string {
+    const clean = String(rawLocation || "")
+        .toLowerCase()
+        .replace(/charholi/g, "charoli")
+        .replace(/hinjawadi/g, "hinjewadi")
+        .replace(/vadgaon/g, "wadgaon")
+        .trim();
+    const match = PUNE_LOCALITY_SEO_LINKS.find(
+        (loc) => loc.name.toLowerCase() === clean || clean.includes(loc.name.toLowerCase())
+    );
+    if (match) return match.href;
+    return `/buy?location=${encodeURIComponent(rawLocation || "")}`;
+}
+
 export function buildKeywordMetadata({
     path,
     title,

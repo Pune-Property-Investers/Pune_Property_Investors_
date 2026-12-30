@@ -7,6 +7,7 @@ import { ArrowRight, Sparkles, Search, X } from "lucide-react";
 import { locationService } from "../../services/location.service";
 import { propertyService } from "../../services/property.service";
 import { matchesLocationFilter } from "../../lib/propertyLocation";
+import { getLocationSeoHref } from "../../lib/keywordSeo";
 import HomeSectionHeader from "./HomeSectionHeader";
 import "./BrowseLocations.css";
 
@@ -149,7 +150,7 @@ export function LocalityCard({
         }
         return (
             <Link
-                href={`/buy?location=${encodeURIComponent(location.searchLocation || location.name || "")}`}
+                href={getLocationSeoHref(location.searchLocation || location.name || "")}
                 className={`locality-card ${location.isFeatured ? "locality-card--featured" : ""}`}
                 key={`${keyPrefix}${location.id}`}
                 aria-label={`Explore properties in ${location.name}, ${location.zone}`}
