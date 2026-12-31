@@ -2,6 +2,8 @@ import { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://punepropertyinvestor.com").replace(/\/+$/, "");
+
 export default function robots(): MetadataRoute.Robots {
     return {
         rules: {
@@ -9,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
             allow: "/",
             disallow: ["/api/", "/admin/"],
         },
-        sitemap: "https://puneproperty.ppiinfra.com/sitemap.xml",
+        sitemap: `${siteUrl}/sitemap.xml`,
     };
 }
 
