@@ -115,7 +115,20 @@ export default function UpcomingProjects({ previewData }) {
                     {/* YouTube Channel & Direct Link CTA + Multiple Projects Switcher */}
                     <div className="upcoming-header-actions">
                         {projectsList.length > 1 && (
-                            <div className="upcoming-project-pills" role="tablist" aria-label="Select Upcoming Project">
+                            <div
+                                className="upcoming-project-pills"
+                                role="tablist"
+                                aria-label="Select Upcoming Project"
+                                ref={(el) => {
+                                    if (!el) return;
+                                    const activeBtn = el.querySelector(".upcoming-project-pill--active");
+                                    if (activeBtn) {
+                                        const targetLeft =
+                                            activeBtn.offsetLeft - el.clientWidth / 2 + activeBtn.clientWidth / 2;
+                                        el.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+                                    }
+                                }}
+                            >
                                 {projectsList.map((proj, idx) => (
                                     <button
                                         key={proj.id || proj.slug}

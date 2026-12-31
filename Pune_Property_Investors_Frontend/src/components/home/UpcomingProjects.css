@@ -898,8 +898,15 @@
    UPCOMING PROJECT SWITCHER PILLS (Multi-Project Navigation)
    ========================================================================== */
 .upcoming-project-pills {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     background: #f1f5f9;
     padding: 3px;
     border-radius: 999px;
@@ -907,7 +914,12 @@
     gap: 3px;
 }
 
+.upcoming-project-pills::-webkit-scrollbar {
+    display: none;
+}
+
 .upcoming-project-pill {
+    flex-shrink: 0;
     padding: 6px 14px;
     border-radius: 999px;
     border: none;
@@ -925,10 +937,16 @@
     color: #0f172a;
 }
 
-.upcoming-project-pill--active {
+.upcoming-project-pill--active,
+.upcoming-project-pill--active:hover,
+.upcoming-project-pill--active:focus-visible {
     background: #0f172a;
-    color: #ffffff;
+    color: #ffffff !important;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+}
+
+.upcoming-project-pill--active span {
+    color: #ffffff !important;
 }
 
 
