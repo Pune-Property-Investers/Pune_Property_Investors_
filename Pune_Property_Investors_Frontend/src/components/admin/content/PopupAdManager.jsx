@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS = {
     pinnedLink: "/shorts",
 };
 
-export default function PopupAdManager() {
+export default function PopupAdManager({ embedded = false }) {
     const { showToast } = useToast();
     const [form, setForm] = useState({ ...DEFAULT_SETTINGS });
     const [loading, setLoading] = useState(true);
@@ -95,14 +95,47 @@ export default function PopupAdManager() {
 
     return (
         <div>
-            <div className="admin-page-header">
-                <div>
-                    <h1 className="admin-page-title">Popup Ad (Daily YouTube Video)</h1>
-                    <p className="admin-page-subtitle">
-                        Change the floating bottom-right YouTube Shorts / video popup ad daily without touching code.
-                    </p>
+            {!embedded ? (
+                <div className="admin-page-header">
+                    <div>
+                        <h1 className="admin-page-title">Popup Ad (Daily YouTube Video)</h1>
+                        <p className="admin-page-subtitle">
+                            Change the floating bottom-right YouTube Shorts / video popup ad daily without touching code.
+                        </p>
+                    </div>
+                    <div className="admin-page-actions">
+                        <button
+                            type="button"
+                            className={`admin-btn ${form.isEnabled ? "admin-btn--outline" : "admin-btn--primary"}`}
+                            onClick={toggleEnabled}
+                            disabled={saving}
+                        >
+                            {form.isEnabled ? <EyeOff size={15} /> : <Eye size={15} />}
+                            <span>{form.isEnabled ? "Hide Popup" : "Show Popup"}</span>
+                        </button>
+                    </div>
                 </div>
-                <div className="admin-page-actions">
+            ) : (
+                <div
+                    className="admin-card"
+                    style={{
+                        marginBottom: 16,
+                        padding: "14px 18px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 12,
+                        flexWrap: "wrap",
+                    }}
+                >
+                    <div>
+                        <div style={{ fontWeight: 600, fontSize: 14, color: "#0f172a" }}>
+                            Floating Video Popup Visibility
+                        </div>
+                        <div style={{ fontSize: 12.5, color: "#64748b" }}>
+                            Control whether the floating bottom-corner video reel appears on the website.
+                        </div>
+                    </div>
                     <button
                         type="button"
                         className={`admin-btn ${form.isEnabled ? "admin-btn--outline" : "admin-btn--primary"}`}
@@ -110,10 +143,10 @@ export default function PopupAdManager() {
                         disabled={saving}
                     >
                         {form.isEnabled ? <EyeOff size={15} /> : <Eye size={15} />}
-                        <span>{form.isEnabled ? "Turn OFF" : "Turn ON"}</span>
+                        <span>{form.isEnabled ? "Hide on Website" : "Show on Website"}</span>
                     </button>
                 </div>
-            </div>
+            )}
 
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.4fr) minmax(260px, 320px)", gap: 20, alignItems: "start" }}>
                 <form className="admin-card" onSubmit={handleSave}>
