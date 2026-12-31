@@ -972,9 +972,9 @@
         align-items: stretch;
         max-width: 100%;
         width: 100%;
-        padding: 6px 8px;
-        gap: 6px;
-        border-radius: 20px;
+        padding: 8px 10px;
+        gap: 8px;
+        border-radius: 22px;
         border: 1px solid rgba(201, 169, 97, 0.45);
         background: rgba(10, 15, 26, 0.32);
         backdrop-filter: blur(20px);
@@ -988,14 +988,14 @@
         overflow: visible;
         width: 100%;
         min-width: 0;
-        min-height: 38px;
-        padding: 3px 10px 3px 12px;
+        min-height: 44px;
+        padding: 5px 12px 5px 14px;
         background: rgba(255, 255, 255, 0.07);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border: 1px solid rgba(201, 169, 97, 0.35);
         border-radius: 9999px;
-        gap: 6px;
+        gap: 7px;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 8px rgba(0, 0, 0, 0.16);
     }
 
@@ -1009,7 +1009,7 @@
     }
 
     .hero-search-card__label {
-        font-size: 7.5px;
+        font-size: 8.5px;
         font-weight: 800;
         letter-spacing: 0.5px;
         color: #F0D078;
@@ -1017,12 +1017,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
         line-height: 1;
-        margin: 0 0 1px 0;
+        margin: 0 0 2px 0;
     }
 
     .hero-search-card__icon {
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
         color: #D4AF37;
         flex-shrink: 0;
     }
@@ -1034,9 +1034,9 @@
         background: rgba(201, 169, 97, 0.16);
         border: 1px solid rgba(201, 169, 97, 0.48);
         color: #F0D078;
-        font-size: 8.5px;
+        font-size: 9.5px;
         font-weight: 700;
-        padding: 2px 7px;
+        padding: 3px 8px;
         border-radius: 9999px;
         white-space: nowrap;
         margin-left: 2px;
@@ -1057,7 +1057,7 @@
     }
 
     .hero-search-card__select {
-        font-size: 11.5px;
+        font-size: 13px;
         font-weight: 600;
         color: #ffffff;
     }
@@ -1067,7 +1067,7 @@
     }
 
     .hero-search-card__mobile-trigger {
-        font-size: 11.5px;
+        font-size: 13px;
     }
 
     .hero-search-card__dropdown-menu {
@@ -1117,18 +1117,18 @@
     .hero-search-card__field--budget {
         flex: 1.15 1 0;
         min-width: 0;
-        min-height: 38px;
+        min-height: 44px;
         border-radius: 9999px;
-        padding: 3px 10px;
+        padding: 5px 12px;
         box-sizing: border-box;
     }
 
     .hero-search-card__field--bhk {
         flex: 0.95 1 0;
         min-width: 0;
-        min-height: 38px;
+        min-height: 44px;
         border-radius: 9999px;
-        padding: 3px 10px;
+        padding: 5px 12px;
         box-sizing: border-box;
     }
 
@@ -1136,11 +1136,11 @@
         width: auto !important;
         max-width: none !important;
         flex: 0 0 auto;
-        min-width: 86px;
-        min-height: 38px;
+        min-width: 96px;
+        min-height: 44px;
         height: auto;
         align-self: stretch;
-        padding: 0 14px;
+        padding: 0 16px;
         background: linear-gradient(135deg, #10a89d 0%, #0E948A 50%, #0b7870 100%);
         border: none;
         border-radius: 9999px;
@@ -1148,14 +1148,14 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
+        gap: 6px;
         cursor: pointer;
         box-sizing: border-box;
         transition: transform 0.15s ease, filter 0.15s ease;
     }
 
     .hero-search-card__submit-btn span {
-        font-size: 12.5px;
+        font-size: 13px;
         font-weight: 700;
     }
 
@@ -1170,15 +1170,15 @@
     .hero-search-card__submit-btn svg {
         color: #ffffff !important;
         stroke: #ffffff !important;
-        width: 13px !important;
-        height: 13px !important;
+        width: 15px !important;
+        height: 15px !important;
         flex-shrink: 0;
     }
 
     .hero-search-card__submit-btn span {
         color: #ffffff !important;
         font-family: var(--font-sans), Inter, sans-serif;
-        font-size: 11.5px;
+        font-size: 13px;
         font-weight: 700;
         letter-spacing: 0.2px;
         white-space: nowrap;
@@ -1271,24 +1271,24 @@
 
     .hero-search-card {
         max-width: 100%;
-        padding: 5px 6px;
-        gap: 5px;
-        border-radius: 18px;
+        padding: 7px 8px;
+        gap: 6px;
+        border-radius: 20px;
     }
 
     .hero-search-card__field {
-        padding: 3px 8px;
+        padding: 4px 10px;
         border-radius: 9999px;
-        min-height: 36px;
+        min-height: 42px;
     }
 
     .hero-search-card__label {
-        font-size: 6.5px;
+        font-size: 7.5px;
     }
 
     .hero-search-card__select,
     .hero-search-card__mobile-trigger {
-        font-size: 10.5px;
+        font-size: 12px;
     }
 
     .hero-search-card__bottom-row {
@@ -1296,39 +1296,39 @@
         flex-direction: row;
         align-items: stretch;
         width: 100%;
-        gap: 4px;
+        gap: 5px;
     }
 
     .hero-search-card__field--budget {
         flex: 1.15 1 0;
         min-width: 0;
-        min-height: 36px;
+        min-height: 42px;
         border-radius: 9999px;
-        padding: 2px 7px;
+        padding: 4px 9px;
     }
 
     .hero-search-card__field--bhk {
         flex: 0.95 1 0;
         min-width: 0;
-        min-height: 36px;
+        min-height: 42px;
         border-radius: 9999px;
-        padding: 2px 7px;
+        padding: 4px 9px;
     }
 
     .hero-search-card__submit-btn {
         width: auto !important;
-        min-width: 72px;
-        min-height: 36px;
+        min-width: 84px;
+        min-height: 42px;
         height: auto;
         align-self: stretch;
         border-radius: 9999px;
-        padding: 0 10px;
-        gap: 4px;
+        padding: 0 12px;
+        gap: 5px;
         box-sizing: border-box;
     }
 
     .hero-search-card__submit-btn span {
-        font-size: 11px;
+        font-size: 12px;
     }
 }
 

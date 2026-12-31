@@ -8,7 +8,6 @@ import FestivalOfferPopup from "../common/FestivalOfferPopup";
 import { settingsService } from "../../services/settings.service";
 import { isBackendConfigured } from "../../services/api";
 import { normalizeThemeColor } from "../../lib/colorUtils";
-import { PUNE_LOCALITY_SEO_LINKS } from "../../lib/keywordSeo";
 import "./Footer.css";
 import {
     FaFacebookF,
@@ -43,7 +42,7 @@ const propertyLinks = [
 
 const offices = [
     {
-        city: "Pune, Maharashtra",
+        city: "Kharadi, Pune",
         label: "Headquarters",
         addressLines: [
             "3rd Floor, Suite 904, Gera Imperium Alpha,",
@@ -301,34 +300,6 @@ function Footer() {
                         </div>
                     </div>
                 </div>
-            </div>
-
-            {/* Internal SEO Locality Links */}
-            <div
-                style={{
-                    borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-                    padding: "16px 24px",
-                    maxWidth: 1280,
-                    margin: "0 auto",
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    gap: "8px 14px",
-                    fontSize: 12.5,
-                    color: "rgba(255, 255, 255, 0.72)",
-                }}
-                aria-label="Flats Across Pune Localities"
-            >
-                <span style={{ fontWeight: 600, color: "#e2b866" }}>Flats in Pune:</span>
-                {PUNE_LOCALITY_SEO_LINKS.map((loc) => (
-                    <Link
-                        key={loc.href}
-                        href={loc.href}
-                        style={{ color: "rgba(255, 255, 255, 0.78)", textDecoration: "none" }}
-                    >
-                        Flats in {loc.name}
-                    </Link>
-                ))}
             </div>
 
             {/* Copyright */}
