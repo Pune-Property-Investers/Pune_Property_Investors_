@@ -169,7 +169,7 @@ export default function Shorts() {
             <header className="short-top-header">
                 <Link href="/" className="short-logo-brand" aria-label="Pune Property Investors Home">
                     <Image
-                        src={`${basePath}/images/logo.png`}
+                        src={`${basePath}/images/logo.webp`}
                         alt="Pune Property Investors"
                         width={36}
                         height={36}

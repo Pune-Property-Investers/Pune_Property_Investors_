@@ -48,13 +48,13 @@ export const metadata: Metadata = {
     publisher: "Pune Property Investors",
     icons: {
         icon: [
-            { url: `${basePath}/favicon.ico`, sizes: "any" },
-            { url: `${basePath}/favicon-48x48.png`, sizes: "48x48", type: "image/png" },
-            { url: `${basePath}/favicon-96x96.png`, sizes: "96x96", type: "image/png" },
-            { url: `${basePath}/icon-192x192.png`, sizes: "192x192", type: "image/png" },
+            { url: `${basePath}/favicon.ico?v=2`, sizes: "any" },
+            { url: `${basePath}/favicon-48x48.png?v=2`, sizes: "48x48", type: "image/png" },
+            { url: `${basePath}/favicon-96x96.png?v=2`, sizes: "96x96", type: "image/png" },
+            { url: `${basePath}/icon-192x192.png?v=2`, sizes: "192x192", type: "image/png" },
         ],
-        shortcut: `${basePath}/favicon.ico`,
-        apple: `${basePath}/apple-touch-icon.png`,
+        shortcut: `${basePath}/favicon.ico?v=2`,
+        apple: `${basePath}/apple-touch-icon.png?v=2`,
     },
     openGraph: {
         type: "website",
@@ -66,9 +66,9 @@ export const metadata: Metadata = {
             "Find verified residential properties, newly launched projects, and premium apartments across Pune.",
         images: [
             {
-                url: `${basePath}/images/logo.png`,
-                width: 800,
-                height: 800,
+                url: `${basePath}/images/logo.png?v=2`,
+                width: 512,
+                height: 512,
                 alt: "Pune Property Investors Logo",
             },
         ],
@@ -78,7 +78,7 @@ export const metadata: Metadata = {
         title: "Pune Property Investors",
         description:
             "Find verified residential properties, newly launched projects, and premium apartments across Pune.",
-        images: [`${basePath}/images/logo.png`],
+        images: [`${basePath}/images/logo.png?v=2`],
     },
     robots: {
         index: true,
@@ -136,7 +136,7 @@ export default function RootLayout({
                             "@type": "RealEstateAgent",
                             name: "Pune Property Investors",
                             url: siteUrl,
-                            logo: `${siteUrl}${basePath}/icon-192x192.png`,
+                            logo: `${siteUrl}${basePath}/icon-192x192.png?v=2`,
                             areaServed: "Pune, Maharashtra, India",
                             description:
                                 "Verified residential properties, new launches, luxury apartments, commercial spaces, and investment plots across Pune with zero brokerage."
