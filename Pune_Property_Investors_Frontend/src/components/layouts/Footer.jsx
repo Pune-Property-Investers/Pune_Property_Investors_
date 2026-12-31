@@ -31,6 +31,9 @@ const quickLinks = [
 ];
 
 const propertyLinks = [
+    { label: "Properties in Pune", path: "/properties-in-pune" },
+    { label: "Flats in Pune", path: "/flats-in-pune" },
+    { label: "Flat for Sale", path: "/flat-for-sale" },
     { label: "Residential Properties", path: "/buy" },
     { label: "New Residential Projects", path: "/projects" },
     { label: "Commercial Properties", path: "/commercial" },
@@ -39,7 +42,7 @@ const propertyLinks = [
 
 const offices = [
     {
-        city: "Pune, Maharashtra",
+        city: "Kharadi, Pune",
         label: "Headquarters",
         addressLines: [
             "3rd Floor, Suite 904, Gera Imperium Alpha,",

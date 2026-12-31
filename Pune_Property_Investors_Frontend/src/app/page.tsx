@@ -15,6 +15,8 @@ const BASE_HOME_METADATA: Metadata = {
         "flat sale",
         "flat sale in pune",
         "flats in pune",
+        "3 bhk in pune",
+        "3 bhk flats in pune",
         "flat",
         "flats",
         "Pune Real Estate",
