@@ -10,6 +10,7 @@ import SectionSyncBar from "../common/SectionSyncBar";
 import ImageUploader, { resolveAssetUrl } from "./ImageUploader";
 import VideoUploader from "./VideoUploader";
 import LivePagePreview from "../preview/LivePagePreview";
+import PopupAdManager from "./PopupAdManager";
 import { extractYouTubeVideoId } from "../../../lib/youtube";
 
 const EMPTY_AD = {
@@ -32,6 +33,7 @@ export default function AdsManager() {
     const [editing, setEditing] = useState(null);
     const [saving, setSaving] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
+    const [activeTab, setActiveTab] = useState("sidebar");
 
     async function load() {
         setLoading(true);
@@ -338,27 +340,52 @@ export default function AdsManager() {
                 </div>
                 <div className="admin-page-actions">
                     <SectionSyncBar sectionKey="advertisements" label="Advertisements" onRetrieved={load} />
-                    <button type="button" className="admin-btn admin-btn--gold" onClick={() => setEditing({ ...EMPTY_AD })}>
-                        <Plus size={16} /> Add Advertisement
-                    </button>
+                    {activeTab === "sidebar" && (
+                        <button type="button" className="admin-btn admin-btn--gold" onClick={() => setEditing({ ...EMPTY_AD })}>
+                            <Plus size={16} /> Add Advertisement
+                        </button>
+                    )}
                 </div>
             </div>
 
-            <DataTable
-                columns={columns}
-                rows={filtered}
-                loading={loading}
-                searchValue={search}
-                onSearchChange={setSearch}
-                searchPlaceholder="Search advertisements by title or placement..."
-                emptyTitle="No advertisements configured"
-                emptyDescription="Create a sidebar promo or developer launch banner."
-                emptyAction={
-                    <button type="button" className="admin-btn admin-btn--primary" onClick={() => setEditing({ ...EMPTY_AD })}>
-                        <Plus size={15} /> Create Ad
-                    </button>
-                }
-            />
+            <div style={{ display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
+                <button
+                    type="button"
+                    className={`admin-btn ${activeTab === "sidebar" ? "admin-btn--primary" : "admin-btn--outline"}`}
+                    onClick={() => setActiveTab("sidebar")}
+                >
+                    Sidebar Advertisements
+                </button>
+                <button
+                    type="button"
+                    className={`admin-btn ${activeTab === "popup" ? "admin-btn--primary" : "admin-btn--outline"}`}
+                    onClick={() => setActiveTab("popup")}
+                >
+                    Floating Video Popup (Edit / Show-Hide)
+                </button>
+            </div>
+
+            {activeTab === "popup" ? (
+                <PopupAdManager embedded />
+            ) : (
+                <>
+                    <DataTable
+                        columns={columns}
+                        rows={filtered}
+                        loading={loading}
+                        searchValue={search}
+                        onSearchChange={setSearch}
+                        searchPlaceholder="Search advertisements by title or placement..."
+                        emptyTitle="No advertisements configured"
+                        emptyDescription="Create a sidebar promo or developer launch banner."
+                        emptyAction={
+                            <button type="button" className="admin-btn admin-btn--primary" onClick={() => setEditing({ ...EMPTY_AD })}>
+                                <Plus size={15} /> Create Ad
+                            </button>
+                        }
+                    />
+                </>
+            )}
 
             <ConfirmModal
                 open={Boolean(deleteTarget)}
