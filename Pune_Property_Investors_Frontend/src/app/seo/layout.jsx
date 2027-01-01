@@ -4,8 +4,8 @@ import { ToastProvider } from "../../context/ToastContext";
 import ToastContainer from "../../components/admin/common/ToastContainer";
 import "../../styles/seo/seo.css";
 
-// Flip to true (or set NEXT_PUBLIC_SEO_PANEL_ENABLED=true) to re-enable the SEO Panel
-const SEO_PANEL_ENABLED = process.env.NEXT_PUBLIC_SEO_PANEL_ENABLED === "true";
+// SEO Panel is enabled (set NEXT_PUBLIC_SEO_PANEL_ENABLED=false to disable)
+const SEO_PANEL_ENABLED = process.env.NEXT_PUBLIC_SEO_PANEL_ENABLED !== "false";
 
 export const metadata = {
     title: "PPI SEO Workspace",

@@ -50,7 +50,7 @@ function mapMediaRow(row) {
     };
 }
 
-async function persistUploadedFile(req, fileObj, meta = {}) {
+export async function persistUploadedFile(req, fileObj, meta = {}) {
     const validation = validateMediaBuffer(fileObj.buffer, fileObj.originalname, fileObj.mimetype);
     let finalBuffer = fileObj.buffer;
     let finalExt = validation.ext;
