@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { ShieldCheck, CirclePercent, Sparkles } from "lucide-react";
 import { trustHighlightService } from "../../services/trustHighlight.service";
+import { usePublicData } from "../../hooks/usePublicData";
 import "./TrustHighlights.css";
 
 const ICON_MAP = {
@@ -11,192 +12,182 @@ const ICON_MAP = {
     Sparkles,
 };
 
-import { usePublicData } from "../../hooks/usePublicData";
+const SLIDE_INTERVAL_MS = 3200;
 
-function TypewriterHeader({ title, line1, line2, isStarted }) {
-    const isMultiLine = Boolean(line1 && line2);
-    const fullText = isMultiLine ? `${line1} ${line2}` : title;
-    const [charCount, setCharCount] = useState(0);
-    const [showCursor, setShowCursor] = useState(false);
-    const [isMounted, setIsMounted] = useState(false);
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    useEffect(() => {
-        if (!isStarted) return;
-
-        setShowCursor(true);
-        let count = 0;
-        let intervalId;
-
-        // Smooth initial breath before typing begins
-        const initialTimer = setTimeout(() => {
-            intervalId = setInterval(() => {
-                count++;
-                setCharCount(count);
-
-                if (count >= fullText.length) {
-                    clearInterval(intervalId);
-                    // Keep cursor pulsing gently then smoothly fade out
-                    setTimeout(() => {
-                        setShowCursor(false);
-                    }, 1400);
-                }
-            }, 70);
-        }, 180);
-
-        return () => {
-            clearTimeout(initialTimer);
-            if (intervalId) clearInterval(intervalId);
-        };
-    }, [isStarted, fullText]);
-
-    // SSR fallback: pre-render the full text for search engines and SEO
-    if (!isMounted) {
-        if (isMultiLine) {
-            return (
-                <span className="trust-highlights__typing-wrapper trust-highlights__typing-wrapper--multiline">
-                    <span className="trust-highlights__title-line1">{line1}</span>
-                    <span className="trust-highlights__break-mobile" />
-                    <span className="trust-highlights__title-line2">{line2}</span>
-                </span>
-            );
-        }
-        return <span className="trust-highlights__typing-text">{title}</span>;
-    }
-
-    if (isMultiLine) {
-        const line1Target = line1.length;
-        const line1Count = Math.min(charCount, line1Target);
-        const line2Count = Math.max(0, Math.min(charCount - (line1Target + 1), line2.length));
-
-        const displayedLine1 = line1.slice(0, line1Count);
-        const displayedLine2 = line2.slice(0, line2Count);
-        const isCursorOnLine1 = charCount <= line1Target;
-
-        return (
-            <span className="trust-highlights__typing-wrapper trust-highlights__typing-wrapper--multiline">
-                <span className="trust-highlights__title-line1">
-                    {displayedLine1}
-                    {showCursor && isCursorOnLine1 && (
-                        <span className="trust-highlights__cursor" aria-hidden="true">
-                            |
-                        </span>
-                    )}
-                </span>
-                <span className="trust-highlights__break-mobile" />
-                {(charCount > line1Target || displayedLine2.length > 0) && (
-                    <span className="trust-highlights__title-line2">
-                        {displayedLine2}
-                        {showCursor && !isCursorOnLine1 && (
-                            <span className="trust-highlights__cursor" aria-hidden="true">
-                                |
-                            </span>
-                        )}
-                    </span>
-                )}
-            </span>
-        );
-    }
-
-    return (
-        <span className="trust-highlights__typing-wrapper">
-            <span className="trust-highlights__typing-text">
-                {title.slice(0, charCount)}
-            </span>
-            {showCursor && (
-                <span className="trust-highlights__cursor" aria-hidden="true">
-                    |
-                </span>
-            )}
-        </span>
-    );
+function getAccentKey(id) {
+    if (id === "trust" || id === "brokerage" || id === "price") return id;
+    return "default";
 }
 
 export default function TrustHighlights({ previewData }) {
-    const sectionRef = useRef(null);
-    const [isStarted, setIsStarted] = useState(false);
-    const fetchedItems = usePublicData(trustHighlightService.list, Array.isArray(previewData?.items) ? null : "", "trust-highlights").data ?? [];
+    const fetchedItems =
+        usePublicData(
+            trustHighlightService.list,
+            Array.isArray(previewData?.items) ? null : "",
+            "trust-highlights"
+        ).data ?? [];
 
     const resolvedItems = useMemo(() => {
         const rawList = previewData?.items ?? fetchedItems;
+        if (!Array.isArray(rawList)) return [];
 
         return rawList.map((item, idx) => {
-            const iconName = item.iconName || item.icon_name || (typeof item.icon === "string" ? item.icon : null);
+            const iconName =
+                item.iconName ||
+                item.icon_name ||
+                (typeof item.icon === "string" ? item.icon : null);
             const IconComponent =
                 (iconName && ICON_MAP[iconName]) ||
                 (typeof item.icon === "function" ? item.icon : null) ||
                 ShieldCheck;
 
-            const baseKey = item.highlightKey || item.highlight_key || item.id || `highlight-${idx}`;
+            const baseKey =
+                item.highlightKey || item.highlight_key || item.id || `highlight-${idx}`;
+            const fullTitle =
+                item.title ||
+                [item.line1, item.line2].filter(Boolean).join(" ") ||
+                "";
 
             return {
                 ...item,
                 id: baseKey,
+                accent: getAccentKey(baseKey),
+                titleText: fullTitle,
                 icon: IconComponent,
                 desc: item.description || item.desc || "",
             };
         });
     }, [previewData?.items, fetchedItems]);
 
+    const count = resolvedItems.length;
+    const canLoop = count > 1;
+
+    // Clone the first slide at the bottom for a seamless infinite vertical loop: 1 -> 2 -> 3 -> 1 -> 2 -> 3...
+    const slides = useMemo(() => {
+        if (!canLoop) return resolvedItems;
+        return [...resolvedItems, { ...resolvedItems[0], __isClone: true, id: `${resolvedItems[0].id}-clone` }];
+    }, [resolvedItems, canLoop]);
+
+    const [activeIndex, setActiveIndex] = useState(0);
+    const [isTransitioning, setIsTransitioning] = useState(true);
+    const [isPaused, setIsPaused] = useState(false);
+    const prefersReducedMotionRef = useRef(false);
+
     useEffect(() => {
-        const el = sectionRef.current;
-        if (!el) {
-            setIsStarted(true);
-            return;
-        }
-
-        if (typeof window !== "undefined" && !window.IntersectionObserver) {
-            setIsStarted(true);
-            return;
-        }
-
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    setIsStarted(true);
-                    observer.disconnect();
-                }
-            },
-            { threshold: 0.15 }
-        );
-
-        observer.observe(el);
-        return () => observer.disconnect();
+        if (typeof window === "undefined" || !window.matchMedia) return;
+        const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        prefersReducedMotionRef.current = mq.matches;
+        const onChange = (e) => {
+            prefersReducedMotionRef.current = e.matches;
+        };
+        mq.addEventListener?.("change", onChange);
+        return () => mq.removeEventListener?.("change", onChange);
     }, []);
+
+    // Keep index in bounds when item count changes
+    useEffect(() => {
+        setIsTransitioning(false);
+        setActiveIndex(0);
+    }, [count]);
+
+    // Re-enable CSS transition right after an instant clone-to-zero reset
+    useEffect(() => {
+        if (isTransitioning) return undefined;
+        let raf1 = 0;
+        let raf2 = 0;
+        raf1 = requestAnimationFrame(() => {
+            raf2 = requestAnimationFrame(() => {
+                setIsTransitioning(true);
+            });
+        });
+        return () => {
+            cancelAnimationFrame(raf1);
+            cancelAnimationFrame(raf2);
+        };
+    }, [isTransitioning]);
+
+    // Auto-advance one item at a time in an infinite loop
+    useEffect(() => {
+        if (!canLoop || isPaused || prefersReducedMotionRef.current) return undefined;
+
+        const timer = setInterval(() => {
+            if (document.hidden) return;
+            setIsTransitioning(true);
+            setActiveIndex((prev) => (prev >= count ? 0 : prev + 1));
+        }, SLIDE_INTERVAL_MS);
+
+        return () => clearInterval(timer);
+    }, [canLoop, isPaused, count]);
+
+    const handleTransitionEnd = useCallback((e) => {
+        if (!canLoop || e.target !== e.currentTarget || e.propertyName !== "transform") return;
+        if (activeIndex >= count) {
+            setIsTransitioning(false);
+            setActiveIndex(0);
+        }
+    }, [canLoop, activeIndex, count]);
+
+    if (count === 0) return null;
+
+    const visualIndex = canLoop ? activeIndex % count : 0;
+    const currentAccent = resolvedItems[visualIndex]?.accent || "default";
 
     return (
         <section
-            ref={sectionRef}
-            className={`trust-highlights ${isStarted ? "trust-highlights--visible" : ""}`}
+            className="trust-highlights"
             aria-label="Trust and Benefits"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onTouchStart={() => setIsPaused(true)}
+            onTouchEnd={() => setIsPaused(false)}
         >
-            <div className="trust-highlights__card">
-                {resolvedItems.map((item) => {
-                    const IconComponent = item.icon;
-                    return (
-                        <div key={item.id} className="trust-highlights__item">
-                            <div className="trust-highlights__header">
-                                <span
-                                    className={`trust-highlights__icon-box trust-highlights__icon-box--${item.id}`}
+            <div className={`trust-highlights__card trust-highlights__card--${currentAccent}`}>
+                <div className="trust-highlights__viewport">
+                    <div
+                        className={`trust-highlights__track ${isTransitioning ? "is-animating" : ""}`}
+                        style={{ transform: `translate3d(0, -${activeIndex * 100}%, 0)` }}
+                        onTransitionEnd={handleTransitionEnd}
+                    >
+                        {slides.map((item, idx) => {
+                            const IconComponent = item.icon;
+                            const isHiddenClone = Boolean(item.__isClone);
+                            return (
+                                <div
+                                    key={`${item.id}-${idx}`}
+                                    className="trust-highlights__slide"
+                                    aria-hidden={isHiddenClone}
                                 >
-                                    <IconComponent size={16} strokeWidth={2.4} />
-                                </span>
-                                <h3 className="trust-highlights__title">
-                                    <TypewriterHeader
-                                        title={item.title}
-                                        line1={item.line1}
-                                        line2={item.line2}
-                                        isStarted={isStarted}
-                                    />
-                                </h3>
-                            </div>
-                            <p className="trust-highlights__desc">{item.desc}</p>
-                        </div>
-                    );
-                })}
+                                    <div className="trust-highlights__content">
+                                        <div className="trust-highlights__header">
+                                            <span
+                                                className={`trust-highlights__icon-box trust-highlights__icon-box--${item.accent}`}
+                                            >
+                                                <IconComponent size={20} strokeWidth={2.5} />
+                                            </span>
+                                            <h3
+                                                className={`trust-highlights__title trust-highlights__title--${item.accent}`}
+                                            >
+                                                {item.titleText}
+                                            </h3>
+                                        </div>
+
+                                        {item.desc && (
+                                            <>
+                                                <span
+                                                    className="trust-highlights__separator"
+                                                    aria-hidden="true"
+                                                >
+                                                    •
+                                                </span>
+                                                <p className="trust-highlights__desc">{item.desc}</p>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
         </section>
     );
