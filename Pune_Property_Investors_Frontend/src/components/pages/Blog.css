@@ -334,7 +334,7 @@
    ========================================================================== */
 .dream-left-column {
     display: grid;
-    grid-template-columns: 210px 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 36px;
     align-items: flex-start;
 }
