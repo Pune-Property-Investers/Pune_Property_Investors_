@@ -294,6 +294,8 @@ export default function Career() {
     const [applicantBranch, setApplicantBranch] = useState("Kharadi");
     const [applicantNote, setApplicantNote] = useState("");
     const [applicantResume, setApplicantResume] = useState("");
+    const [resumeMode, setResumeMode] = useState("pdf");
+    const [applicantResumeFile, setApplicantResumeFile] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [submittedSuccess, setSubmittedSuccess] = useState(false);
     const [submitError, setSubmitError] = useState("");
@@ -350,6 +352,8 @@ export default function Career() {
         );
         setApplicantNote("");
         setApplicantResume("");
+        setResumeMode("pdf");
+        setApplicantResumeFile(null);
         setSubmitError("");
         setSubmittedSuccess(false);
     };
@@ -360,13 +364,31 @@ export default function Career() {
         if (!applicantName || !applicantPhone) return;
 
         const trimmedResume = String(applicantResume || "").trim();
-        if (!trimmedResume) {
-            setSubmitError("Please provide your Google Drive resume link.");
-            return;
-        }
-        if (!/^https:\/\/(drive|docs)\.google\.com\//i.test(trimmedResume)) {
-            setSubmitError("Please enter a valid Google Drive link (starting with https://drive.google.com/ or https://docs.google.com/).");
-            return;
+        if (resumeMode === "pdf") {
+            if (!applicantResumeFile) {
+                setSubmitError("Please upload your resume as a PDF file.");
+                return;
+            }
+            const isPdf =
+                /\.pdf$/i.test(applicantResumeFile.name || "") ||
+                applicantResumeFile.type === "application/pdf";
+            if (!isPdf) {
+                setSubmitError("Only PDF (.pdf) resume files are allowed.");
+                return;
+            }
+            if (applicantResumeFile.size > 10 * 1024 * 1024) {
+                setSubmitError("Resume PDF must be smaller than 10 MB.");
+                return;
+            }
+        } else {
+            if (!trimmedResume) {
+                setSubmitError("Please provide your Google Drive resume link.");
+                return;
+            }
+            if (!/^https:\/\/(drive|docs)\.google\.com\//i.test(trimmedResume)) {
+                setSubmitError("Please enter a valid Google Drive link (starting with https://drive.google.com/ or https://docs.google.com/).");
+                return;
+            }
         }
 
         setSubmitting(true);
@@ -390,7 +412,11 @@ export default function Career() {
                 utm_medium: urlParams?.get("utm_medium") || "",
                 utm_campaign: urlParams?.get("utm_campaign") || "",
                 utm_content: urlParams?.get("utm_content") || "",
-                ...(trimmedResume ? { resume: trimmedResume, resumeUrl: trimmedResume, resumeName: "Google Drive Link" } : {}),
+                ...(resumeMode === "pdf" && applicantResumeFile
+                    ? { resume: applicantResumeFile, resumeName: applicantResumeFile.name }
+                    : trimmedResume
+                        ? { resume: trimmedResume, resumeUrl: trimmedResume, resumeName: "Google Drive Link" }
+                        : {}),
             });
 
             setSubmittedSuccess(true);
@@ -1182,19 +1208,84 @@ export default function Career() {
                                 </div>
 
                                 <div className="modal-form-group">
-                                    <label htmlFor="applicant-resume">Resume Link (Google Drive URL) *</label>
-                                    <input
-                                        id="applicant-resume"
-                                        type="url"
-                                        required
-                                        placeholder="https://drive.google.com/file/d/..."
-                                        value={applicantResume}
-                                        onChange={(e) => setApplicantResume(e.target.value)}
-                                        className="modal-input"
-                                    />
-                                    <small style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#64748b" }}>
-                                        Paste your shareable Google Drive link (set access to &ldquo;Anyone with the link&rdquo;).
-                                    </small>
+                                    <label htmlFor={resumeMode === "pdf" ? "applicant-resume-pdf" : "applicant-resume"}>
+                                        Resume (PDF Upload or Google Drive URL) *
+                                    </label>
+                                    <div style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setResumeMode("pdf");
+                                                setSubmitError("");
+                                            }}
+                                            style={{
+                                                flex: 1,
+                                                padding: "7px 12px",
+                                                borderRadius: "8px",
+                                                border: resumeMode === "pdf" ? "1.5px solid #0d9488" : "1px solid #cbd5e1",
+                                                background: resumeMode === "pdf" ? "#f0fdfa" : "#ffffff",
+                                                color: resumeMode === "pdf" ? "#0f766e" : "#475569",
+                                                fontWeight: 600,
+                                                fontSize: "13px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Upload PDF
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setResumeMode("drive");
+                                                setSubmitError("");
+                                            }}
+                                            style={{
+                                                flex: 1,
+                                                padding: "7px 12px",
+                                                borderRadius: "8px",
+                                                border: resumeMode === "drive" ? "1.5px solid #0d9488" : "1px solid #cbd5e1",
+                                                background: resumeMode === "drive" ? "#f0fdfa" : "#ffffff",
+                                                color: resumeMode === "drive" ? "#0f766e" : "#475569",
+                                                fontWeight: 600,
+                                                fontSize: "13px",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            Google Drive Link
+                                        </button>
+                                    </div>
+                                    {resumeMode === "pdf" ? (
+                                        <>
+                                            <input
+                                                id="applicant-resume-pdf"
+                                                type="file"
+                                                accept=".pdf,application/pdf"
+                                                required
+                                                onChange={(e) => setApplicantResumeFile(e.target.files?.[0] || null)}
+                                                className="modal-input"
+                                                style={{ padding: "8px 12px" }}
+                                            />
+                                            <small style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#64748b" }}>
+                                                {applicantResumeFile
+                                                    ? `Selected: ${applicantResumeFile.name}`
+                                                    : "Upload your resume in PDF format (max 10 MB)."}
+                                            </small>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <input
+                                                id="applicant-resume"
+                                                type="url"
+                                                required
+                                                placeholder="https://drive.google.com/file/d/..."
+                                                value={applicantResume}
+                                                onChange={(e) => setApplicantResume(e.target.value)}
+                                                className="modal-input"
+                                            />
+                                            <small style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#64748b" }}>
+                                                Paste your shareable Google Drive link (set access to &ldquo;Anyone with the link&rdquo;).
+                                            </small>
+                                        </>
+                                    )}
                                 </div>
 
                                 <div className="modal-form-group">

@@ -9,6 +9,7 @@ import {
     getSafeDownloadFilename,
 } from "../services/privateResumeStorage.js";
 import { renderSuccess, renderError } from "../views/responseView.js";
+import { persistUploadedFile } from "./uploadController.js";
 
 export const listJobs = async (req, res, next) => {
     try {
@@ -65,15 +66,35 @@ export const createApplication = async (req, res, next) => {
     try {
         const resumeFile = req.file || null;
         let resumeStorageKey = "";
+        let uploadedDoc = null;
+
         if (resumeFile && resumeFile.buffer) {
-            try {
-                resumeStorageKey = savePrivateResume(
-                    resumeFile.buffer,
-                    resumeFile.originalname || "resume.pdf",
-                    `job-${req.body?.jobId || "gen"}`
-                ) || "";
-            } catch (storageErr) {
-                console.error("[careerController] Failed to save private resume:", storageErr?.message || storageErr);
+            const isPdf =
+                path.extname(resumeFile.originalname || "").toLowerCase() === ".pdf" ||
+                String(resumeFile.mimetype || "").toLowerCase() === "application/pdf";
+
+            if (isPdf) {
+                try {
+                    uploadedDoc = await persistUploadedFile(req, resumeFile, {
+                        folderPath: "documents/resumes",
+                        developerSlug: "documents",
+                        projectSlug: "resumes",
+                    });
+                } catch (docErr) {
+                    console.error("[careerController] Failed to store PDF in documents storage:", docErr?.message || docErr);
+                }
+            }
+
+            if (!uploadedDoc) {
+                try {
+                    resumeStorageKey = savePrivateResume(
+                        resumeFile.buffer,
+                        resumeFile.originalname || "resume.pdf",
+                        `job-${req.body?.jobId || "gen"}`
+                    ) || "";
+                } catch (storageErr) {
+                    console.error("[careerController] Failed to save private resume:", storageErr?.message || storageErr);
+                }
             }
         }
 
@@ -81,9 +102,10 @@ export const createApplication = async (req, res, next) => {
             ...req.body,
             ...(resumeFile
                 ? {
-                    resumeName: resumeFile.originalname || "",
+                    resumeName: resumeFile.originalname || uploadedDoc?.name || "",
                     resumeSize: resumeFile.size || 0,
-                    resumeMimeType: resumeFile.mimetype || "",
+                    resumeMimeType: uploadedDoc?.mimeType || resumeFile.mimetype || "",
+                    ...(uploadedDoc?.url ? { resumeUrl: uploadedDoc.url, resumeMediaId: uploadedDoc.id } : {}),
                     ...(resumeStorageKey ? { resumeStorageKey } : {}),
                 }
                 : {}),
