@@ -7,20 +7,24 @@ import { useToast } from "../../../context/ToastContext";
 
 export default function SeoPageSpeedPage() {
     const { showToast } = useToast();
-    const [url, setUrl] = useState("https://puneproperty.ppiinfra.com/");
+    const [url, setUrl] = useState("https://punepropertyinvestor.com/");
     const [strategy, setStrategy] = useState("mobile");
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState(null);
+    const [errorMsg, setErrorMsg] = useState("");
 
     const handleCheck = async (e) => {
         e.preventDefault();
         setLoading(true);
+        setErrorMsg("");
         try {
             const res = await seoService.runPageSpeed({ url, strategy });
             setResult(res);
             if (!res.connected) showToast(res.message, "warning");
         } catch (err) {
-            showToast(err.message || "PageSpeed check failed", "error");
+            const msg = err.message || "PageSpeed check failed";
+            setErrorMsg(msg);
+            showToast(msg, "error");
         } finally {
             setLoading(false);
         }
@@ -45,6 +49,12 @@ export default function SeoPageSpeedPage() {
                     {loading ? "Running..." : "Run PageSpeed Check"}
                 </button>
             </form>
+
+            {errorMsg && (
+                <div className="seo-card" style={{ borderColor: "#fecaca", background: "#fef2f2", color: "#b91c1c", marginBottom: 16 }}>
+                    <strong>PageSpeed Check Error:</strong> {errorMsg}
+                </div>
+            )}
 
             {result && !result.connected && (
                 <div className="seo-card" style={{ borderColor: "#fde68a", background: "#fffbeb" }}>

@@ -185,8 +185,16 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
     endpoint.searchParams.append("category", "seo");
     endpoint.searchParams.set("key", apiKey);
 
-    const resp = await fetch(endpoint.toString());
-    const data = await resp.json();
+    const resp = await fetch(endpoint.toString(), {
+        signal: AbortSignal.timeout(85000),
+    });
+    const rawText = await resp.text();
+    let data = {};
+    try {
+        data = rawText ? JSON.parse(rawText) : {};
+    } catch {
+        data = {};
+    }
     if (!resp.ok) {
         throw new Error(data?.error?.message || `PageSpeed API error (${resp.status})`);
     }
