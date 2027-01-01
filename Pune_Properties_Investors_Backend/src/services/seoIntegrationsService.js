@@ -183,6 +183,8 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
     endpoint.searchParams.set("strategy", strategy);
     endpoint.searchParams.set("category", "performance");
     endpoint.searchParams.append("category", "seo");
+    endpoint.searchParams.append("category", "accessibility");
+    endpoint.searchParams.append("category", "best-practices");
     endpoint.searchParams.set("key", apiKey);
 
     const resp = await fetch(endpoint.toString(), {
@@ -203,6 +205,41 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
     const audits = lighthouse.audits || {};
     const fieldMetrics = data.loadingExperience?.metrics || null;
 
+    const cleanMd = (txt) => String(txt || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
+
+    const seoAuditRefs = lighthouse.categories?.seo?.auditRefs || [];
+    const failedSeoAudits = seoAuditRefs
+        .map((ref) => audits[ref.id])
+        .filter((a) => a && a.score !== null && a.score !== undefined && a.score < 1)
+        .map((a) => ({
+            id: a.id,
+            title: a.title,
+            description: cleanMd(a.description),
+            displayValue: a.displayValue || null,
+            score: a.score,
+        }));
+
+    const performanceOpportunities = Object.values(audits)
+        .filter(
+            (a) =>
+                a &&
+                a.score !== null &&
+                a.score < 0.9 &&
+                (a.details?.type === "opportunity" ||
+                    (a.details?.overallSavingsMs || 0) > 50 ||
+                    (a.details?.overallSavingsBytes || 0) > 10240)
+        )
+        .sort((a, b) => (b.details?.overallSavingsMs || 0) - (a.details?.overallSavingsMs || 0))
+        .slice(0, 8)
+        .map((a) => ({
+            id: a.id,
+            title: a.title,
+            description: cleanMd(a.description),
+            displayValue: a.displayValue || null,
+            savingsMs: Math.round(a.details?.overallSavingsMs || 0),
+            savingsKb: a.details?.overallSavingsBytes ? Math.round(a.details.overallSavingsBytes / 1024) : 0,
+        }));
+
     await query("UPDATE seo_integrations SET last_sync_at = CURRENT_TIMESTAMP, last_error = NULL WHERE provider = 'pagespeed'").catch(() => {});
 
     return {
@@ -212,10 +249,13 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
         labData: {
             performanceScore: Math.round((lighthouse.categories?.performance?.score || 0) * 100),
             seoScore: Math.round((lighthouse.categories?.seo?.score || 0) * 100),
+            accessibilityScore: Math.round((lighthouse.categories?.accessibility?.score || 0) * 100),
+            bestPracticesScore: Math.round((lighthouse.categories?.["best-practices"]?.score || 0) * 100),
             lcp: audits["largest-contentful-paint"]?.displayValue || null,
             cls: audits["cumulative-layout-shift"]?.displayValue || null,
             tbt: audits["total-blocking-time"]?.displayValue || null,
             fcp: audits["first-contentful-paint"]?.displayValue || null,
+            ttfb: audits["server-response-time"]?.displayValue || null,
         },
         fieldData: fieldMetrics
             ? {
@@ -224,6 +264,8 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
                   clsCategory: fieldMetrics.CUMULATIVE_LAYOUT_SHIFT_SCORE?.category || null,
               }
             : null,
+        failedSeoAudits,
+        performanceOpportunities,
     };
 }
 
