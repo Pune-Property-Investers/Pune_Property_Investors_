@@ -214,7 +214,7 @@ async function logEvent({ integrationId = null, applicationId = null, eventType,
             durationMs !== null ? Math.round(Number(durationMs)) : null,
             String(actor || "system").slice(0, 120),
         ]
-    ).catch(() => {});
+    ).catch(() => { });
 }
 
 async function ensureWorksheetHeaders(client, config) {
@@ -389,7 +389,7 @@ export const PropertyLeadsSheetsService = {
             return { connected: true, spreadsheetTitle: meta?.properties?.title || "", worksheetName: tab.properties.title, availableTabs, sheetUrl: googleSheetsClient.buildSpreadsheetUrl(config.spreadsheetId, tab.properties.sheetId) };
         } catch (err) {
             const safeMsg = googleSheetsClient.sanitizeErrorMessage(err);
-            await query("UPDATE google_sheets_integrations SET connection_status = 'error', last_connection_check_at = ?, last_connection_error = ? WHERE id = ?", [toMySqlDateTime(new Date()), safeMsg, config.id]).catch(() => {});
+            await query("UPDATE google_sheets_integrations SET connection_status = 'error', last_connection_check_at = ?, last_connection_error = ? WHERE id = ?", [toMySqlDateTime(new Date()), safeMsg, config.id]).catch(() => { });
             await logEvent({ integrationId: config.id, eventType: "test_connection", status: "failed", message: safeMsg, errorCode: googleSheetsClient.classifyGoogleSheetsError(err).code, durationMs: Date.now() - startedAt, actor });
             throw Object.assign(new Error(safeMsg), { statusCode: err?.statusCode || 400 });
         }
@@ -440,7 +440,7 @@ export const PropertyLeadsSheetsService = {
             );
             if (shouldAuto) {
                 setImmediate(() => {
-                    this.syncLeadById(String(lead.id), { actor: "auto_submit" }).catch(() => {});
+                    this.syncLeadById(String(lead.id), { actor: "auto_submit" }).catch(() => { });
                 });
             }
             return { queued: shouldAuto };
@@ -541,7 +541,7 @@ export const PropertyLeadsSheetsService = {
             }
             return { ran: true, processed: (due || []).length, synced, failed };
         } finally {
-            if (lockHeld) await query("SELECT RELEASE_LOCK('ppi_gsheets_leads_lock')").catch(() => {});
+            if (lockHeld) await query("SELECT RELEASE_LOCK('ppi_gsheets_leads_lock')").catch(() => { });
             inProcessSweepRunning = false;
         }
     },
