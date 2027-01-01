@@ -71,6 +71,15 @@ const budgetOptions = [
     { label: "Above ₹1.5 Cr", value: "Above 1.5 Crore" },
 ];
 
+const DEFAULT_TRUST_BADGES = [
+    { icon: ShieldCheck, strong: "Since 2022", text: "in Pune" },
+    { icon: Star, strong: "4.9/5", text: "Client Rating" },
+    { icon: CirclePercent, strong: "0%", text: "Brokerage" },
+    { icon: Users, strong: "20,000+", text: "Happy Families" },
+    { icon: Building2, strong: "200+", text: "Team Size" },
+    { icon: MapPin, strong: "30+", text: "Pune Localities" },
+];
+
 const searchTabs = [
     { key: "projects", label: "Projects", href: "/projects" },
     { key: "new-launches", label: "New Launches", href: "/new-launches" },
@@ -155,7 +164,7 @@ function HeroSection({ activeTab = "", onTabChange, previewData }) {
                 text: b.labelText || b.text,
             }));
         }
-        return [];
+        return DEFAULT_TRUST_BADGES;
     }, [dbHero?.trustBadges]);
 
     const heroEyebrow = previewData?.eyebrow ?? dbHero?.eyebrow ?? "YOUR PROPERTY PARTNER IN PUNE";
