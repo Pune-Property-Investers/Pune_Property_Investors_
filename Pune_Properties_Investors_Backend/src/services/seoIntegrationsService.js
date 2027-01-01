@@ -87,6 +87,7 @@ async function getGoogleAccessToken(clientEmail, privateKey, scope) {
             grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
             assertion,
         }),
+        signal: AbortSignal.timeout(20000),
     });
 
     const data = await resp.json();
@@ -131,6 +132,7 @@ export async function syncSearchConsole({ startDate, endDate }) {
                 dimensions: ["page", "query", "date", "device"],
                 rowLimit: 500,
             }),
+            signal: AbortSignal.timeout(20000),
         });
 
         const payload = await resp.json();
@@ -139,6 +141,12 @@ export async function syncSearchConsole({ startDate, endDate }) {
         }
 
         const gscRows = payload.rows || [];
+        if (gscRows.length > 0) {
+            await query(
+                `DELETE FROM seo_search_performance WHERE source = 'gsc' AND metric_date BETWEEN ? AND ?`,
+                [startDate, endDate]
+            ).catch(() => {});
+        }
         for (const r of gscRows) {
             const [fullUrl, queryText, metricDate, device] = r.keys || [];
             let pathOnly = fullUrl || "/";
