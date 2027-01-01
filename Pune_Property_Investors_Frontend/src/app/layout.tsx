@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Suspense } from "react";
 import { RouteSeo } from "../components/seo/PublishedSeoRenderer";
 import FestivalProvider from "../components/festival/FestivalProvider";
@@ -7,6 +8,8 @@ import "./globals.css";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://punepropertyinvestor.com").replace(/\/+$/, "");
+const rawGtmId = (process.env.NEXT_PUBLIC_GTM_ID || "GTM-TMRHMMNB").trim();
+const gtmId = /^GTM-[A-Z0-9]+$/i.test(rawGtmId) ? rawGtmId : "";
 
 export const viewport: Viewport = {
     width: "device-width",
@@ -105,6 +108,8 @@ export default function RootLayout({
             suppressHydrationWarning
         >
             <head>
+                <link rel="preconnect" href="https://www.googletagmanager.com" crossOrigin="anonymous" />
+                <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
                 <link rel="preconnect" href="https://play.gumlet.io" crossOrigin="anonymous" />
                 <link rel="dns-prefetch" href="https://play.gumlet.io" />
                 <link rel="preconnect" href="https://video.gumlet.io" crossOrigin="anonymous" />
@@ -146,6 +151,20 @@ export default function RootLayout({
                 <FestivalProvider>{children}</FestivalProvider>
                 <CacheAndServiceWorkerBootstrap />
                 <Suspense fallback={null}><RouteSeo /></Suspense>
+                {gtmId && (
+                    <>
+                        <Script id="google-tag-init" strategy="afterInteractive">
+                            {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+                        </Script>
+                        <Script
+                            id="google-tag-manager"
+                            strategy="afterInteractive"
+                            src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+                        />
+                    </>
+                )}
             </body>
         </html>
     );
