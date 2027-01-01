@@ -75,7 +75,23 @@ export async function saveIntegrationConfig(provider, config, userId) {
     const merged = { ...existing };
     for (const [k, v] of Object.entries(config || {})) {
         if (typeof v === "string" && v.startsWith("••••••••")) continue;
-        merged[k] = k === "privateKey" ? normalizePemPrivateKey(v) : v;
+        if (["privateKey", "apiKey", "clientSecret"].includes(k) && !String(v || "").trim()) continue;
+        if (k === "privateKey") {
+            const normalized = normalizePemPrivateKey(v);
+            try {
+                crypto.createPrivateKey({ key: normalized, format: "pem" });
+            } catch {
+                throw Object.assign(
+                    new Error(
+                        "Invalid Service Account Private Key. Please upload the Service Account .json file or paste the full private_key starting with -----BEGIN PRIVATE KEY-----."
+                    ),
+                    { statusCode: 400 }
+                );
+            }
+            merged[k] = normalized;
+        } else {
+            merged[k] = v;
+        }
     }
 
     const isConnected = Boolean(
