@@ -24,7 +24,8 @@ app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 25000);
 const UPLOAD_TIMEOUT_MS = Number(process.env.UPLOAD_TIMEOUT_MS || 120000);
 app.use((req, res, next) => {
-    const timeoutMs = req.path.startsWith("/api/uploads") ? UPLOAD_TIMEOUT_MS : API_TIMEOUT_MS;
+    const isLongRunning = req.path.startsWith("/api/uploads") || req.path.startsWith("/api/seo/pagespeed");
+    const timeoutMs = isLongRunning ? UPLOAD_TIMEOUT_MS : API_TIMEOUT_MS;
     res.setTimeout(timeoutMs, () => {
         if (!res.headersSent) {
             return renderError(res, "Request timed out", 504);

@@ -168,7 +168,11 @@ export const seoService = {
         return seoApiRequest("/seo/indexing");
     },
     async runPageSpeed(payload) {
-        return seoApiRequest("/seo/pagespeed", { method: "POST", body: JSON.stringify(payload) });
+        return seoApiRequest("/seo/pagespeed", {
+            method: "POST",
+            body: JSON.stringify(payload),
+            timeoutMs: 90000,
+        });
     },
 
     // Integrations & Analytics

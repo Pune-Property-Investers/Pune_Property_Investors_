@@ -14,6 +14,7 @@ export default function SeoAnalyticsPage() {
     const [perf, setPerf] = useState(null);
     const [leads, setLeads] = useState(null);
     const [syncing, setSyncing] = useState(false);
+    const [syncStatus, setSyncStatus] = useState(null);
 
     async function load() {
         try {
@@ -32,12 +33,30 @@ export default function SeoAnalyticsPage() {
 
     const handleSyncGsc = async () => {
         setSyncing(true);
+        setSyncStatus(null);
         try {
             const res = await seoService.syncGsc();
-            showToast(res.connected ? `Synced ${res.syncedRows || 0} GSC rows` : res.message, res.connected ? "success" : "warning");
+            if (!res?.connected) {
+                const msg = res?.message || "Google Search Console is not connected.";
+                setSyncStatus({ type: "warning", message: msg });
+                showToast(msg, "warning");
+            } else if (res?.error) {
+                setSyncStatus({ type: "error", message: res.error });
+                showToast(res.error, "error");
+            } else {
+                const count = Number(res?.syncedRows || 0);
+                const msg =
+                    count > 0
+                        ? `Synced ${count} GSC rows successfully.`
+                        : "Connected to Google Search Console, but Google returned 0 search rows for the last 28 days (new properties take 24–48h after verification, or confirm the Site URL in SEO Settings matches GSC).";
+                setSyncStatus({ type: count > 0 ? "success" : "info", message: msg });
+                showToast(count > 0 ? `Synced ${count} GSC rows` : "GSC connected — 0 rows returned", count > 0 ? "success" : "info");
+            }
             load();
         } catch (err) {
-            showToast(err.message || "GSC sync failed", "error");
+            const msg = err.message || "GSC sync failed";
+            setSyncStatus({ type: "error", message: msg });
+            showToast(msg, "error");
         } finally {
             setSyncing(false);
         }
@@ -55,7 +74,9 @@ export default function SeoAnalyticsPage() {
         a.click();
     };
 
-    const gscConnected = Boolean((perf?.integrations || []).find((i) => i.provider === "gsc" && i.isConnected));
+    const gscIntegration = (perf?.integrations || []).find((i) => i.provider === "gsc");
+    const gscConnected = Boolean(gscIntegration?.isConnected);
+    const activeError = syncStatus?.type === "error" ? syncStatus.message : gscIntegration?.lastError;
 
     return (
         <SeoWorkspaceShell>
@@ -84,6 +105,26 @@ export default function SeoAnalyticsPage() {
             {!gscConnected && (
                 <div className="seo-card" style={{ marginBottom: 18, borderColor: "#fde68a", background: "#fffbeb" }}>
                     <strong>Google Search Console Not Connected:</strong> Connect your GSC Service Account in SEO Settings to pull live clicks, impressions, CTR, and average search position.
+                </div>
+            )}
+
+            {activeError && (
+                <div className="seo-card" style={{ marginBottom: 18, borderColor: "#fecaca", background: "#fef2f2", color: "#b91c1c" }}>
+                    <strong>GSC Sync Error:</strong> {activeError}
+                </div>
+            )}
+
+            {syncStatus && syncStatus.type !== "error" && (
+                <div
+                    className="seo-card"
+                    style={{
+                        marginBottom: 18,
+                        borderColor: syncStatus.type === "success" ? "#bbf7d0" : "#bae6fd",
+                        background: syncStatus.type === "success" ? "#f0fdf4" : "#f0f9ff",
+                        color: syncStatus.type === "success" ? "#166534" : "#075985",
+                    }}
+                >
+                    {syncStatus.message}
                 </div>
             )}
 
