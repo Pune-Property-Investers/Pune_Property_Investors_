@@ -66,8 +66,8 @@ import {
 
 const router = Router();
 
-// Flip SEO_PANEL_ENABLED=true in environment (or change default below) to re-enable SEO Panel APIs
-const SEO_PANEL_ENABLED = process.env.SEO_PANEL_ENABLED === "true";
+// SEO Panel APIs are enabled (set SEO_PANEL_ENABLED=false in environment to disable)
+const SEO_PANEL_ENABLED = process.env.SEO_PANEL_ENABLED !== "false";
 
 const requireSeoPanelEnabled = (req, res, next) => {
     if (!SEO_PANEL_ENABLED) {
