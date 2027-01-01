@@ -30,6 +30,42 @@ export async function getIntegrationsStatus() {
     });
 }
 
+function normalizePemPrivateKey(raw) {
+    let val = String(raw || "").trim();
+    if (!val) return "";
+
+    // If user pasted the entire Google Service Account JSON file, extract private_key
+    if (val.startsWith("{")) {
+        try {
+            const parsed = JSON.parse(val);
+            if (parsed?.private_key) val = String(parsed.private_key).trim();
+        } catch {
+            // Fall through to string cleanup
+        }
+    }
+
+    // Strip surrounding quotes or trailing comma from JSON copy-paste
+    val = val.replace(/^["']+/, "").replace(/["',]+$/, "").trim();
+    val = val.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\r\n/g, "\n").trim();
+
+    // Re-wrap PEM body into clean 64-char lines if header/footer are present or missing
+    const match = val.match(/-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/);
+    if (match) {
+        const type = match[1].trim();
+        const b64 = match[2].replace(/\s+/g, "");
+        const lines = b64.match(/.{1,64}/g) || [];
+        return `-----BEGIN ${type}-----\n${lines.join("\n")}\n-----END ${type}-----\n`;
+    }
+
+    const stripped = val.replace(/\s+/g, "");
+    if (/^[A-Za-z0-9+/=]{64,}$/.test(stripped)) {
+        const lines = stripped.match(/.{1,64}/g) || [];
+        return `-----BEGIN PRIVATE KEY-----\n${lines.join("\n")}\n-----END PRIVATE KEY-----\n`;
+    }
+
+    return val;
+}
+
 export async function saveIntegrationConfig(provider, config, userId) {
     const existingRows = await query("SELECT config_json FROM seo_integrations WHERE provider = ? LIMIT 1", [provider]);
     const existing = existingRows?.[0]?.config_json
@@ -39,7 +75,7 @@ export async function saveIntegrationConfig(provider, config, userId) {
     const merged = { ...existing };
     for (const [k, v] of Object.entries(config || {})) {
         if (typeof v === "string" && v.startsWith("••••••••")) continue;
-        merged[k] = v;
+        merged[k] = k === "privateKey" ? normalizePemPrivateKey(v) : v;
     }
 
     const isConnected = Boolean(
@@ -76,8 +112,16 @@ async function getGoogleAccessToken(clientEmail, privateKey, scope) {
 
     const signer = crypto.createSign("RSA-SHA256");
     signer.update(`${header}.${claim}`);
-    const normalizedKey = String(privateKey).replace(/\\n/g, "\n");
-    const signature = signer.sign(normalizedKey, "base64url");
+    const normalizedKey = normalizePemPrivateKey(privateKey);
+    let keyObj;
+    try {
+        keyObj = crypto.createPrivateKey({ key: normalizedKey, format: "pem" });
+    } catch {
+        throw new Error(
+            "Invalid Service Account Private Key format. Paste the full private_key from your Google Service Account JSON (including -----BEGIN PRIVATE KEY----- and -----END PRIVATE KEY-----) in SEO Settings."
+        );
+    }
+    const signature = signer.sign(keyObj, "base64url");
     const assertion = `${header}.${claim}.${signature}`;
 
     const resp = await fetch("https://oauth2.googleapis.com/token", {
@@ -145,7 +189,7 @@ export async function syncSearchConsole({ startDate, endDate }) {
             await query(
                 `DELETE FROM seo_search_performance WHERE source = 'gsc' AND metric_date BETWEEN ? AND ?`,
                 [startDate, endDate]
-            ).catch(() => {});
+            ).catch(() => { });
         }
         for (const r of gscRows) {
             const [fullUrl, queryText, metricDate, device] = r.keys || [];
@@ -164,7 +208,7 @@ export async function syncSearchConsole({ startDate, endDate }) {
         await query("UPDATE seo_integrations SET last_sync_at = CURRENT_TIMESTAMP, last_error = NULL WHERE provider = 'gsc'");
         return { connected: true, syncedRows: gscRows.length };
     } catch (err) {
-        await query("UPDATE seo_integrations SET last_error = ? WHERE provider = 'gsc'", [err.message]).catch(() => {});
+        await query("UPDATE seo_integrations SET last_error = ? WHERE provider = 'gsc'", [err.message]).catch(() => { });
         return { connected: true, error: err.message };
     }
 }
@@ -248,7 +292,7 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
             savingsKb: a.details?.overallSavingsBytes ? Math.round(a.details.overallSavingsBytes / 1024) : 0,
         }));
 
-    await query("UPDATE seo_integrations SET last_sync_at = CURRENT_TIMESTAMP, last_error = NULL WHERE provider = 'pagespeed'").catch(() => {});
+    await query("UPDATE seo_integrations SET last_sync_at = CURRENT_TIMESTAMP, last_error = NULL WHERE provider = 'pagespeed'").catch(() => { });
 
     return {
         connected: true,
@@ -267,10 +311,10 @@ export async function runPageSpeedCheck({ url, strategy = "mobile" }) {
         },
         fieldData: fieldMetrics
             ? {
-                  lcpCategory: fieldMetrics.LARGEST_CONTENTFUL_PAINT_MS?.category || null,
-                  inpCategory: fieldMetrics.INTERACTION_TO_NEXT_PAINT?.category || null,
-                  clsCategory: fieldMetrics.CUMULATIVE_LAYOUT_SHIFT_SCORE?.category || null,
-              }
+                lcpCategory: fieldMetrics.LARGEST_CONTENTFUL_PAINT_MS?.category || null,
+                inpCategory: fieldMetrics.INTERACTION_TO_NEXT_PAINT?.category || null,
+                clsCategory: fieldMetrics.CUMULATIVE_LAYOUT_SHIFT_SCORE?.category || null,
+            }
             : null,
         failedSeoAudits,
         performanceOpportunities,
