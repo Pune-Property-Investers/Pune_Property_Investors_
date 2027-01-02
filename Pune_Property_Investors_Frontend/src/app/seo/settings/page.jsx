@@ -19,9 +19,41 @@ export default function SeoSettingsPage() {
     async function load() {
         try {
             const list = await seoService.listIntegrations();
-            setIntegrations(Array.isArray(list) ? list : []);
+            const arr = Array.isArray(list) ? list : [];
+            setIntegrations(arr);
+            const gscCfg = arr.find((i) => i.provider === "gsc")?.config;
+            if (gscCfg) {
+                setGscForm((prev) => ({
+                    ...prev,
+                    siteUrl: prev.siteUrl || gscCfg.siteUrl || "",
+                    clientEmail: prev.clientEmail || gscCfg.clientEmail || "",
+                }));
+            }
         } catch { /* ignore */ }
     }
+
+    const handleGscJsonUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!parsed?.client_email || !parsed?.private_key) {
+                showToast("Selected JSON file does not contain client_email and private_key.", "error");
+                return;
+            }
+            setGscForm((f) => ({
+                ...f,
+                clientEmail: parsed.client_email,
+                privateKey: parsed.private_key,
+            }));
+            showToast("Loaded Service Account email & private key from JSON. Click Save GSC Credentials.", "success");
+        } catch {
+            showToast("Invalid JSON file.", "error");
+        } finally {
+            e.target.value = "";
+        }
+    };
 
     useEffect(() => { load(); }, []);
 
@@ -59,15 +91,30 @@ export default function SeoSettingsPage() {
                 <div style={{ display: "grid", gap: 18, marginBottom: 22 }}>
                     <div className="seo-card">
                         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                            <h3 style={{ margin: 0 }}>Google Search Console (Service Account)</h3>
+                            <h3 style={{ margin: 0 }}>Google Search Console</h3>
                             <span className={`seo-badge ${integrations.find((i) => i.provider === "gsc")?.isConnected ? "seo-badge--success" : "seo-badge--warning"}`}>
-                                {integrations.find((i) => i.provider === "gsc")?.isConnected ? "Connected" : "Not Connected"}
+                                {integrations.find((i) => i.provider === "gsc")?.isConnected
+                                    ? integrations.find((i) => i.provider === "gsc")?.authMode === "oauth2"
+                                        ? "Connected (OAuth 2.0)"
+                                        : "Connected"
+                                    : "Not Connected"}
                             </span>
                         </div>
+                        {integrations.find((i) => i.provider === "gsc")?.authMode === "oauth2" && (
+                            <div style={{ fontSize: 13, color: "#166534", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "8px 12px", marginBottom: 10 }}>
+                                Authenticated via server-side OAuth 2.0 environment variables for <strong>{integrations.find((i) => i.provider === "gsc")?.config?.siteUrl}</strong>.
+                            </div>
+                        )}
                         <div style={{ display: "grid", gap: 10 }}>
-                            <input className="seo-input" placeholder="Verified Site URL (e.g., https://puneproperty.ppiinfra.com/)" value={gscForm.siteUrl} onChange={(e) => setGscForm((f) => ({ ...f, siteUrl: e.target.value }))} />
+                            <input className="seo-input" placeholder="Verified Site URL (e.g., https://punepropertyinvestor.com/)" value={gscForm.siteUrl} onChange={(e) => setGscForm((f) => ({ ...f, siteUrl: e.target.value }))} />
+                            <div>
+                                <label style={{ display: "block", fontSize: 12, color: "#64748b", marginBottom: 4 }}>
+                                    Upload Google Service Account JSON key file (recommended — auto-fills email &amp; private key):
+                                </label>
+                                <input type="file" accept=".json,application/json" onChange={handleGscJsonUpload} className="seo-input" style={{ padding: "6px 10px" }} />
+                            </div>
                             <input className="seo-input" placeholder="Service Account Client Email" value={gscForm.clientEmail} onChange={(e) => setGscForm((f) => ({ ...f, clientEmail: e.target.value }))} />
-                            <textarea className="seo-textarea" rows={3} placeholder="Service Account Private Key (stored server-side only)" value={gscForm.privateKey} onChange={(e) => setGscForm((f) => ({ ...f, privateKey: e.target.value }))} />
+                            <textarea className="seo-textarea" rows={3} placeholder="Service Account Private Key (-----BEGIN PRIVATE KEY----- ... -----END PRIVATE KEY-----)" value={gscForm.privateKey} onChange={(e) => setGscForm((f) => ({ ...f, privateKey: e.target.value }))} />
                             <button type="button" className="seo-btn seo-btn--primary" style={{ justifySelf: "start" }} onClick={() => saveProvider("gsc", gscForm)}>Save GSC Credentials</button>
                         </div>
                     </div>
