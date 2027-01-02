@@ -112,7 +112,7 @@
 }
 
 /* Bottom-Right Badge: Fast-Track Hotline */
-.contact-showcase__tag--bottom {
+contact-showcase__tag--bottom {
     position: absolute;
     bottom: 18px;
     right: 22px;
