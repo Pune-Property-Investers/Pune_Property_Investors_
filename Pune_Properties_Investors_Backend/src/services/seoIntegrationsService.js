@@ -6,22 +6,59 @@ function maskSecrets(config = {}) {
     const copy = { ...config };
     if (copy.privateKey) copy.privateKey = "•••••••• (configured)";
     if (copy.clientSecret) copy.clientSecret = "•••••••• (configured)";
+    if (copy.refreshToken) copy.refreshToken = "•••••••• (configured)";
     if (copy.apiKey) copy.apiKey = "•••••••• (configured)";
     return copy;
 }
 
+function getGscEnvOAuthConfig() {
+    const clientId = String(process.env.GSC_CLIENT_ID || "").trim();
+    const clientSecret = String(process.env.GSC_CLIENT_SECRET || "").trim();
+    const refreshToken = String(process.env.GSC_REFRESH_TOKEN || "").trim();
+    const siteUrl = String(process.env.GSC_SITE_URL || "").trim();
+    const hasOAuth = Boolean(clientId && clientSecret && refreshToken);
+    return { hasOAuth, clientId, clientSecret, refreshToken, siteUrl };
+}
+
+let gscOAuthTokenCache = {
+    accessToken: "",
+    expiresAtMs: 0,
+    cacheKey: "",
+};
+
 export async function getIntegrationsStatus() {
     const rows = await query("SELECT provider, is_connected, config_json, last_sync_at, last_error, updated_at FROM seo_integrations");
     const byProvider = new Map((rows || []).map((r) => [r.provider, r]));
+    const envGsc = getGscEnvOAuthConfig();
 
     return ["gsc", "ga4", "pagespeed"].map((provider) => {
         const row = byProvider.get(provider);
         const cfg = row?.config_json
             ? (typeof row.config_json === "string" ? JSON.parse(row.config_json) : row.config_json)
             : {};
+
+        if (provider === "gsc" && envGsc.hasOAuth) {
+            return {
+                provider,
+                isConnected: Boolean(envGsc.siteUrl || cfg.siteUrl),
+                authMode: "oauth2",
+                config: maskSecrets({
+                    ...cfg,
+                    siteUrl: envGsc.siteUrl || cfg.siteUrl || "",
+                    clientId: envGsc.clientId ? `${envGsc.clientId.slice(0, 12)}...` : "",
+                    clientSecret: "configured",
+                    refreshToken: "configured",
+                }),
+                lastSyncAt: row?.last_sync_at || null,
+                lastError: row?.last_error || null,
+                updatedAt: row?.updated_at || null,
+            };
+        }
+
         return {
             provider,
             isConnected: Boolean(row?.is_connected),
+            authMode: provider === "gsc" ? "service_account" : undefined,
             config: maskSecrets(cfg),
             lastSyncAt: row?.last_sync_at || null,
             lastError: row?.last_error || null,
@@ -158,46 +195,210 @@ async function getGoogleAccessToken(clientEmail, privateKey, scope) {
 }
 
 /**
+ * Exchanges an OAuth 2.0 refresh token for a fresh Google access token with in-memory caching.
+ */
+async function getGscOAuthAccessToken({ clientId, clientSecret, refreshToken }, forceRefresh = false) {
+    const cacheKey = `${clientId}:${refreshToken.slice(-8)}`;
+    if (
+        !forceRefresh &&
+        gscOAuthTokenCache.accessToken &&
+        gscOAuthTokenCache.cacheKey === cacheKey &&
+        Date.now() < gscOAuthTokenCache.expiresAtMs - 60_000
+    ) {
+        return gscOAuthTokenCache.accessToken;
+    }
+
+    const resp = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            client_id: clientId,
+            client_secret: clientSecret,
+            refresh_token: refreshToken,
+            grant_type: "refresh_token",
+        }),
+        signal: AbortSignal.timeout(20000),
+    });
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.access_token) {
+        gscOAuthTokenCache = { accessToken: "", expiresAtMs: 0, cacheKey: "" };
+        const errMsg = data.error_description || data.error || `OAuth token refresh failed (${resp.status})`;
+        throw Object.assign(new Error(`GSC OAuth2 token refresh error: ${errMsg}`), {
+            code: "GSC_OAUTH_REFRESH_FAILED",
+            status: resp.status,
+        });
+    }
+
+    const expiresInSec = Math.max(60, Number(data.expires_in) || 3600);
+    gscOAuthTokenCache = {
+        accessToken: data.access_token,
+        expiresAtMs: Date.now() + expiresInSec * 1000,
+        cacheKey,
+    };
+    return data.access_token;
+}
+
+function normalizeSiteUrlForMatch(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (s.startsWith("sc-domain:")) return s.toLowerCase().replace(/\/+$/, "");
+    return s.toLowerCase().replace(/\/+$/, "");
+}
+
+/**
+ * Validates that the authenticated Google account has verified access to targetSiteUrl via sites.list.
+ */
+async function validateGscSiteAccess(token, targetSiteUrl) {
+    const resp = await fetch("https://www.googleapis.com/webmasters/v3/sites", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(20000),
+    });
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+        throw Object.assign(new Error(data?.error?.message || `GSC sites.list returned ${resp.status}`), {
+            code: "GSC_SITES_LIST_FAILED",
+            status: resp.status,
+        });
+    }
+
+    const entries = Array.isArray(data.siteEntry) ? data.siteEntry : [];
+    const targetNorm = normalizeSiteUrlForMatch(targetSiteUrl);
+
+    let matched = entries.find((e) => e.siteUrl === targetSiteUrl);
+    if (!matched && targetNorm) {
+        matched = entries.find((e) => normalizeSiteUrlForMatch(e.siteUrl) === targetNorm);
+    }
+    if (!matched && targetNorm && !targetNorm.startsWith("sc-domain:")) {
+        try {
+            const host = new URL(targetSiteUrl).hostname.replace(/^www\./, "").toLowerCase();
+            matched = entries.find((e) => normalizeSiteUrlForMatch(e.siteUrl) === `sc-domain:${host}`);
+        } catch { /* ignore */ }
+    }
+
+    if (!matched) {
+        const available = entries.map((e) => `${e.siteUrl} (${e.permissionLevel})`).join(", ") || "none";
+        throw Object.assign(
+            new Error(`GSC property '${targetSiteUrl}' not found in your Search Console account. Accessible sites: ${available}`),
+            { code: "GSC_SITE_NOT_FOUND", status: 403 }
+        );
+    }
+
+    if (matched.permissionLevel === "siteUnverifiedUser") {
+        throw Object.assign(
+            new Error(`GSC property '${matched.siteUrl}' is unverified (permissionLevel: siteUnverifiedUser).`),
+            { code: "GSC_SITE_UNVERIFIED", status: 403 }
+        );
+    }
+
+    return {
+        siteUrl: matched.siteUrl,
+        permissionLevel: matched.permissionLevel,
+    };
+}
+
+/**
  * Synchronizes real Google Search Console search analytics into seo_search_performance.
- * Never fabricates metrics if GSC is not configured.
+ * Prefers OAuth 2.0 backend environment variables (GSC_CLIENT_ID, GSC_CLIENT_SECRET, GSC_REFRESH_TOKEN, GSC_SITE_URL)
+ * and falls back to Service Account config in seo_integrations if present.
  */
 export async function syncSearchConsole({ startDate, endDate }) {
-    const rows = await query("SELECT is_connected, config_json FROM seo_integrations WHERE provider = 'gsc' LIMIT 1");
+    const startedAt = Date.now();
+    const envGsc = getGscEnvOAuthConfig();
+    const rows = await query("SELECT is_connected, config_json FROM seo_integrations WHERE provider = 'gsc' LIMIT 1").catch(() => []);
     const integration = rows?.[0];
-    if (!integration || !integration.is_connected) {
+    const dbCfg = integration?.config_json
+        ? (typeof integration.config_json === "string" ? JSON.parse(integration.config_json) : integration.config_json)
+        : {};
+
+    const useOAuth = envGsc.hasOAuth;
+    const siteUrl = useOAuth ? (envGsc.siteUrl || dbCfg.siteUrl || "") : (dbCfg.siteUrl || "");
+    const authMode = useOAuth ? "oauth2" : "service_account";
+
+    if (!useOAuth && (!integration || !integration.is_connected)) {
         return {
             connected: false,
-            message: "Google Search Console is not connected. Configure a verified property and Service Account credentials in SEO Settings.",
+            message: "Google Search Console is not connected. Configure GSC_CLIENT_ID, GSC_CLIENT_SECRET, GSC_REFRESH_TOKEN, and GSC_SITE_URL in backend environment variables (or Service Account in SEO Settings).",
         };
     }
 
-    const cfg = typeof integration.config_json === "string" ? JSON.parse(integration.config_json) : integration.config_json;
+    if (!siteUrl) {
+        return {
+            connected: false,
+            message: "GSC_SITE_URL is not configured.",
+        };
+    }
+
+    const recordSyncState = async (lastError) => {
+        await query(
+            `INSERT INTO seo_integrations (provider, is_connected, config_json, last_sync_at, last_error)
+             VALUES ('gsc', 1, ?, ${lastError ? "NULL" : "CURRENT_TIMESTAMP"}, ?)
+             ON DUPLICATE KEY UPDATE
+               is_connected = 1,
+               last_sync_at = ${lastError ? "last_sync_at" : "CURRENT_TIMESTAMP"},
+               last_error = ?`,
+            [JSON.stringify({ authMode, siteUrl }), lastError || null, lastError || null]
+        ).catch(() => {});
+    };
+
     try {
-        const token = await getGoogleAccessToken(
-            cfg.clientEmail,
-            cfg.privateKey,
-            "https://www.googleapis.com/auth/webmasters.readonly"
-        );
+        const obtainToken = async (forceRefresh = false) => {
+            if (useOAuth) {
+                return getGscOAuthAccessToken(envGsc, forceRefresh);
+            }
+            return getGoogleAccessToken(
+                dbCfg.clientEmail,
+                dbCfg.privateKey,
+                "https://www.googleapis.com/auth/webmasters.readonly"
+            );
+        };
 
-        const apiUrl = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(cfg.siteUrl)}/searchAnalytics/query`;
-        const resp = await fetch(apiUrl, {
-            method: "POST",
-            headers: {
-                Authorization: `Bearer ${token}`,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-                startDate,
-                endDate,
-                dimensions: ["page", "query", "date", "device"],
-                rowLimit: 500,
-            }),
-            signal: AbortSignal.timeout(20000),
-        });
+        let token = await obtainToken(false);
+        let validated;
+        try {
+            validated = await validateGscSiteAccess(token, siteUrl);
+        } catch (err) {
+            if (useOAuth && err?.status === 401) {
+                token = await obtainToken(true);
+                validated = await validateGscSiteAccess(token, siteUrl);
+            } else {
+                throw err;
+            }
+        }
 
-        const payload = await resp.json();
+        const queryAnalytics = async (accessToken) => {
+            const apiUrl = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(validated.siteUrl)}/searchAnalytics/query`;
+            const resp = await fetch(apiUrl, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    startDate,
+                    endDate,
+                    dimensions: ["page", "query", "date", "device"],
+                    rowLimit: 1000,
+                }),
+                signal: AbortSignal.timeout(25000),
+            });
+            const payload = await resp.json().catch(() => ({}));
+            return { resp, payload };
+        };
+
+        let { resp, payload } = await queryAnalytics(token);
+        if (useOAuth && resp.status === 401) {
+            token = await obtainToken(true);
+            ({ resp, payload } = await queryAnalytics(token));
+        }
+
         if (!resp.ok) {
-            throw new Error(payload?.error?.message || `GSC API returned ${resp.status}`);
+            throw Object.assign(
+                new Error(payload?.error?.message || `GSC searchAnalytics.query returned ${resp.status}`),
+                { code: "GSC_QUERY_FAILED", status: resp.status }
+            );
         }
 
         const gscRows = payload.rows || [];
@@ -205,7 +406,7 @@ export async function syncSearchConsole({ startDate, endDate }) {
             await query(
                 `DELETE FROM seo_search_performance WHERE source = 'gsc' AND metric_date BETWEEN ? AND ?`,
                 [startDate, endDate]
-            ).catch(() => { });
+            ).catch(() => {});
         }
         for (const r of gscRows) {
             const [fullUrl, queryText, metricDate, device] = r.keys || [];
@@ -221,11 +422,52 @@ export async function syncSearchConsole({ startDate, endDate }) {
             );
         }
 
-        await query("UPDATE seo_integrations SET last_sync_at = CURRENT_TIMESTAMP, last_error = NULL WHERE provider = 'gsc'");
-        return { connected: true, syncedRows: gscRows.length };
+        const durationMs = Date.now() - startedAt;
+        await recordSyncState(null);
+        console.info(
+            JSON.stringify({
+                level: "info",
+                event: "gsc_sync_success",
+                authMode,
+                siteUrl: validated.siteUrl,
+                permissionLevel: validated.permissionLevel,
+                startDate,
+                endDate,
+                syncedRows: gscRows.length,
+                durationMs,
+            })
+        );
+        return {
+            connected: true,
+            authMode,
+            siteUrl: validated.siteUrl,
+            permissionLevel: validated.permissionLevel,
+            syncedRows: gscRows.length,
+            durationMs,
+        };
     } catch (err) {
-        await query("UPDATE seo_integrations SET last_error = ? WHERE provider = 'gsc'", [err.message]).catch(() => { });
-        return { connected: true, error: err.message };
+        const durationMs = Date.now() - startedAt;
+        await recordSyncState(err.message);
+        console.error(
+            JSON.stringify({
+                level: "error",
+                event: "gsc_sync_error",
+                authMode,
+                siteUrl,
+                startDate,
+                endDate,
+                code: err.code || "GSC_SYNC_ERROR",
+                status: err.status || null,
+                message: err.message,
+                durationMs,
+            })
+        );
+        return {
+            connected: true,
+            authMode,
+            error: err.message,
+            code: err.code || "GSC_SYNC_ERROR",
+        };
     }
 }
 

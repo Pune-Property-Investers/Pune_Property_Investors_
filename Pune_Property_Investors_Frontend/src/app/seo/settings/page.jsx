@@ -91,11 +91,20 @@ export default function SeoSettingsPage() {
                 <div style={{ display: "grid", gap: 18, marginBottom: 22 }}>
                     <div className="seo-card">
                         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                            <h3 style={{ margin: 0 }}>Google Search Console (Service Account)</h3>
+                            <h3 style={{ margin: 0 }}>Google Search Console</h3>
                             <span className={`seo-badge ${integrations.find((i) => i.provider === "gsc")?.isConnected ? "seo-badge--success" : "seo-badge--warning"}`}>
-                                {integrations.find((i) => i.provider === "gsc")?.isConnected ? "Connected" : "Not Connected"}
+                                {integrations.find((i) => i.provider === "gsc")?.isConnected
+                                    ? integrations.find((i) => i.provider === "gsc")?.authMode === "oauth2"
+                                        ? "Connected (OAuth 2.0)"
+                                        : "Connected"
+                                    : "Not Connected"}
                             </span>
                         </div>
+                        {integrations.find((i) => i.provider === "gsc")?.authMode === "oauth2" && (
+                            <div style={{ fontSize: 13, color: "#166534", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, padding: "8px 12px", marginBottom: 10 }}>
+                                Authenticated via server-side OAuth 2.0 environment variables for <strong>{integrations.find((i) => i.provider === "gsc")?.config?.siteUrl}</strong>.
+                            </div>
+                        )}
                         <div style={{ display: "grid", gap: 10 }}>
                             <input className="seo-input" placeholder="Verified Site URL (e.g., https://punepropertyinvestor.com/)" value={gscForm.siteUrl} onChange={(e) => setGscForm((f) => ({ ...f, siteUrl: e.target.value }))} />
                             <div>

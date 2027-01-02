@@ -141,7 +141,7 @@ export default function SeoAnalyticsPage() {
                 </div>
             )}
 
-            <div className="seo-table-wrap">
+            <div className="seo-table-wrap" style={{ marginBottom: 20 }}>
                 <table className="seo-table">
                     <thead><tr><th>Page URL</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg Position</th></tr></thead>
                     <tbody>
@@ -155,6 +155,27 @@ export default function SeoAnalyticsPage() {
                                     <td>{p.impressions}</td>
                                     <td>{(Number(p.ctr || 0) * 100).toFixed(2)}%</td>
                                     <td>{Number(p.position || 0).toFixed(1)}</td>
+                                </tr>
+                            ))
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="seo-table-wrap">
+                <table className="seo-table">
+                    <thead><tr><th>Search Keyword (Query)</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg Position</th></tr></thead>
+                    <tbody>
+                        {(perf?.queries || []).length === 0 ? (
+                            <tr><td colSpan={5} style={{ color: "#64748b" }}>No Search Console keyword rows synced yet.</td></tr>
+                        ) : (
+                            perf.queries.map((q, i) => (
+                                <tr key={i}>
+                                    <td>{q.query_text}</td>
+                                    <td>{q.clicks}</td>
+                                    <td>{q.impressions}</td>
+                                    <td>{(Number(q.ctr || 0) * 100).toFixed(2)}%</td>
+                                    <td>{Number(q.position || 0).toFixed(1)}</td>
                                 </tr>
                             ))
                         )}
