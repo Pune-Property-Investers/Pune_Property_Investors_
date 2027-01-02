@@ -464,6 +464,7 @@ async function ensureWorksheetHeaders(client, config) {
 
     const sheetId = targetSheet.properties.sheetId;
     const sheetTitle = targetSheet.properties.title;
+    const rowCount = Number(targetSheet.properties?.gridProperties?.rowCount) || null;
     const headerRowNum = Math.max(1, Number(config.headerRow) || 1);
     const headerRows = await client.getValues(config.spreadsheetId, sheetTitle, `A${headerRowNum}:AZ${headerRowNum}`);
     const existingHeaders = Array.isArray(headerRows?.[0])
@@ -493,6 +494,7 @@ async function ensureWorksheetHeaders(client, config) {
             spreadsheetTitle: metadata?.properties?.title || "",
             sheetId,
             sheetTitle,
+            rowCount,
             headers: DEFAULT_HEADERS,
             idColIndex: 0,
             initializedNew: true,
@@ -509,6 +511,7 @@ async function ensureWorksheetHeaders(client, config) {
         spreadsheetTitle: metadata?.properties?.title || "",
         sheetId,
         sheetTitle,
+        rowCount,
         headers: existingHeaders,
         idColIndex,
         initializedNew: false,
@@ -604,8 +607,16 @@ export async function syncRecordWithClient({
     }
 
     const rowValues = buildSheetRowValues(normalized, wsInfo.headers, config.columnMapping);
-    const appendRes = await client.appendRow(config.spreadsheetId, wsInfo.sheetTitle, rowValues, "A", "USER_ENTERED");
-    const rowNumber = extractAppendedRowNumber(appendRes);
+    const appendRes = typeof client.appendToNextEmptyRow === "function"
+        ? await client.appendToNextEmptyRow(config.spreadsheetId, wsInfo.sheetTitle, rowValues, {
+            sheetId: wsInfo.sheetId,
+            gridRowCount: wsInfo.rowCount,
+            startCol: "A",
+            dataStartRow: Math.max(2, Number(config.dataStartRow) || 2),
+            valueInputOption: "USER_ENTERED",
+        })
+        : await client.appendRow(config.spreadsheetId, wsInfo.sheetTitle, rowValues, "A", "USER_ENTERED");
+    const rowNumber = appendRes?.rowNumber || extractAppendedRowNumber(appendRes);
 
     return {
         skippedDuplicate: false,
@@ -614,6 +625,43 @@ export async function syncRecordWithClient({
         sheetTitle: wsInfo.sheetTitle,
         durationMs: Date.now() - startedAt,
     };
+}
+
+/**
+ * Finds and deletes a job application row strictly by Application ID (never by stale row number).
+ */
+export async function deleteApplicationRowWithClient({ client = googleSheetsClient, config, applicationId }) {
+    if (!config?.spreadsheetId || !applicationId) return { deleted: false, reason: "missing_config" };
+    const creds = client.getServiceAccountCredentials();
+    if (!creds.configured) return { deleted: false, reason: "missing_credentials" };
+
+    const metadata = await client.getSpreadsheetMetadata(config.spreadsheetId);
+    const sheets = Array.isArray(metadata?.sheets) ? metadata.sheets : [];
+    const targetSheet = sheets.find(
+        (s) => String(s?.properties?.title || "").trim().toLowerCase() === String(config.worksheetName || "").trim().toLowerCase()
+    );
+    if (!targetSheet) return { deleted: false, reason: "worksheet_not_found" };
+
+    const sheetId = targetSheet.properties.sheetId;
+    const sheetTitle = targetSheet.properties.title;
+    const headerRowNum = Math.max(1, Number(config.headerRow) || 1);
+    const headerRows = await client.getValues(config.spreadsheetId, sheetTitle, `A${headerRowNum}:AZ${headerRowNum}`);
+    const existingHeaders = Array.isArray(headerRows?.[0]) ? headerRows[0].map((h) => String(h ?? "").trim()) : [];
+    const configuredIdHeader = String(config.columnMapping?.applicationId || "Application ID").trim().toLowerCase();
+    const idColIndex = existingHeaders.findIndex((h) => {
+        const low = h.toLowerCase();
+        return low === configuredIdHeader || low === "application id" || low === "app id";
+    });
+    if (idColIndex < 0) return { deleted: false, reason: "id_column_not_found" };
+
+    const canonical = getCanonicalApplicationId({ id: applicationId });
+    const rowNumber =
+        (await findExistingRowByApplicationId(client, config, sheetTitle, idColIndex, canonical)) ||
+        (canonical !== String(applicationId) ? await findExistingRowByApplicationId(client, config, sheetTitle, idColIndex, String(applicationId)) : null);
+
+    if (!rowNumber || rowNumber < 2) return { deleted: false, reason: "not_found" };
+    await client.deleteRow(config.spreadsheetId, sheetId, rowNumber);
+    return { deleted: true, rowNumber, sheetTitle };
 }
 
 export const GoogleSheetsSyncService = {
@@ -1425,5 +1473,50 @@ export const GoogleSheetsSyncService = {
             actor: r.actor,
             createdAt: r.created_at,
         }));
+    },
+
+    async deleteApplicationFromSheet(applicationId, { actor = "admin_delete" } = {}) {
+        if (!isDBConnected() || !applicationId) return { deleted: false };
+        const strId = String(applicationId);
+        let config = null;
+        try {
+            config = await this.getConfig();
+            await query(
+                "DELETE FROM google_sheets_sync_jobs WHERE integration_id = ? AND application_id = ?",
+                [config.id, strId]
+            ).catch(() => {});
+
+            if (!config.spreadsheetId || !config.isEnabled) {
+                return { deleted: false, reason: "disabled" };
+            }
+
+            const res = await deleteApplicationRowWithClient({ config, applicationId: strId });
+            await logEvent({
+                integrationId: config.id,
+                applicationId: strId,
+                eventType: "sync_deleted",
+                status: res.deleted ? "success" : "info",
+                message: res.deleted
+                    ? `Removed deleted application from row ${res.rowNumber} in "${res.sheetTitle}"`
+                    : `Cleared sync job; application not in sheet (${res.reason})`,
+                sheetRowNumber: res.rowNumber || null,
+                actor,
+            });
+            return res;
+        } catch (err) {
+            const safeMsg = googleSheetsClient.sanitizeErrorMessage(err);
+            console.warn("[googleSheetsSyncService] deleteApplicationFromSheet warning:", safeMsg);
+            if (config?.id) {
+                await logEvent({
+                    integrationId: config.id,
+                    applicationId: strId,
+                    eventType: "sync_delete_failed",
+                    status: "warning",
+                    message: safeMsg,
+                    actor,
+                });
+            }
+            return { deleted: false, error: safeMsg };
+        }
     },
 };

@@ -419,6 +419,74 @@ export const googleSheetsClient = {
         );
     },
 
+    /**
+     * Finds the true next completely empty row (checking all columns, not just col A)
+     * and writes strictly into that row so existing/manual/partially-edited rows are never overwritten.
+     */
+    async appendToNextEmptyRow(
+        spreadsheetId,
+        worksheetName,
+        values,
+        { sheetId = null, gridRowCount = null, startCol = "A", dataStartRow = 2, valueInputOption = "USER_ENTERED" } = {}
+    ) {
+        const endCol = columnIndexToLetter(Math.max(0, values.length - 1));
+        const scanEndCol = columnIndexToLetter(Math.max(values.length - 1, 25)); // Scan at least A..Z
+        const safeStartRow = Math.max(2, Number(dataStartRow) || 2);
+        const existingRows = await this.getValues(spreadsheetId, worksheetName, `${startCol}${safeStartRow}:${scanEndCol}50000`);
+
+        let lastOccupiedOffset = -1;
+        for (let i = existingRows.length - 1; i >= 0; i--) {
+            const row = existingRows[i];
+            if (Array.isArray(row) && row.some((cell) => String(cell ?? "").trim().length > 0)) {
+                lastOccupiedOffset = i;
+                break;
+            }
+        }
+
+        const targetRow = lastOccupiedOffset >= 0 ? safeStartRow + lastOccupiedOffset + 1 : safeStartRow;
+
+        // Expand sheet grid if we would write past the bottom row
+        if (sheetId !== null && sheetId !== undefined && Number(gridRowCount) > 0 && targetRow > Number(gridRowCount)) {
+            await this.batchUpdate(spreadsheetId, [{
+                appendDimension: {
+                    sheetId,
+                    dimension: "ROWS",
+                    length: Math.max(100, targetRow - Number(gridRowCount) + 50),
+                },
+            }]);
+        }
+
+        const rangeA1 = `${startCol}${targetRow}:${endCol}${targetRow}`;
+        await this.updateValues(spreadsheetId, worksheetName, rangeA1, [values], valueInputOption);
+        return {
+            updates: {
+                updatedRange: `${escapeSheetTitleForRange(worksheetName)}!${rangeA1}`,
+            },
+            rowNumber: targetRow,
+        };
+    },
+
+    /**
+     * Deletes a single data row (1-based). Refuses to delete header row (row 1).
+     */
+    async deleteRow(spreadsheetId, sheetId, rowNumber) {
+        const target = Number(rowNumber);
+        if (sheetId === null || sheetId === undefined || !Number.isInteger(target) || target < 2) {
+            return false;
+        }
+        await this.batchUpdate(spreadsheetId, [{
+            deleteDimension: {
+                range: {
+                    sheetId,
+                    dimension: "ROWS",
+                    startIndex: target - 1,
+                    endIndex: target,
+                },
+            },
+        }]);
+        return true;
+    },
+
     async batchUpdate(spreadsheetId, requests) {
         if (!Array.isArray(requests) || requests.length === 0) return null;
         return sheetsRequest(

@@ -7,6 +7,7 @@ import {
     sanitizeErrorMessage,
     classifyGoogleSheetsError,
     columnIndexToLetter,
+    googleSheetsClient,
 } from "../src/services/googleSheetsClient.js";
 import {
     DEFAULT_HEADERS,
@@ -17,7 +18,14 @@ import {
     normalizeApplicationRecord,
     buildSheetRowValues,
     syncRecordWithClient,
+    deleteApplicationRowWithClient,
 } from "../src/services/googleSheetsSyncService.js";
+import {
+    LEAD_COLUMN_MAPPING,
+    LEAD_HEADERS,
+    syncLeadWithClient,
+    deleteLeadRowWithClient,
+} from "../src/services/propertyLeadsSheetsService.js";
 import {
     savePrivateResume,
     resolvePrivateResumePath,
@@ -228,4 +236,138 @@ test("privateResumeStorage stores privately, blocks path traversal, and sanitize
     assert.equal(getSafeDownloadFilename("../../evil name?.pdf"), "evil name_.pdf");
     // Clean up test file
     fs.unlinkSync(resolved);
+});
+
+test("appendToNextEmptyRow detects occupied trailing columns, expands grid, and never overwrites existing rows", async () => {
+    const grid = [
+        [...LEAD_HEADERS],
+        ["PPI-LEAD-1", "01/01/2027", "10:00:00", "Contact"],
+        // Row 3 has only a manual Sales Remark in column P (index 15) — MUST be treated as occupied!
+        ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "Manual remark only"],
+    ];
+    let expandedBy = 0;
+
+    const fakeClient = {
+        getValues: async (_id, _tab, range) => {
+            if (range.startsWith("A2:")) return grid.slice(1);
+            return [];
+        },
+        updateValues: async (_id, _tab, rangeA1, values) => {
+            const match = rangeA1.match(/A(\d+):/);
+            const rowIdx = Number(match[1]) - 1;
+            grid[rowIdx] = values[0];
+        },
+        batchUpdate: async (_id, reqs) => {
+            for (const r of reqs) {
+                if (r.appendDimension) expandedBy += r.appendDimension.length;
+            }
+        },
+    };
+
+    const res = await googleSheetsClient.appendToNextEmptyRow.call(
+        fakeClient,
+        "1MockSpreadsheetId1234567890",
+        "Property Leads",
+        ["PPI-LEAD-2", "02/01/2027"],
+        { sheetId: 10, gridRowCount: 3, startCol: "A", dataStartRow: 2 }
+    );
+
+    assert.equal(res.rowNumber, 4);
+    assert.ok(expandedBy >= 1);
+    assert.equal(grid[2][15], "Manual remark only"); // Row 3 preserved untouched!
+    assert.equal(grid[3][0], "PPI-LEAD-2"); // Placed strictly in row 4!
+});
+
+test("deleteLeadRowWithClient & deleteApplicationRowWithClient delete by ID and allow clean re-sync into next empty row", async () => {
+    const rows = [
+        ["PPI-LEAD-10", "Old Buyer"],
+        ["PPI-LEAD-99", "Test Buyer To Delete"],
+        ["PPI-LEAD-11", "Real Buyer"],
+    ];
+
+    const mockClient = {
+        columnIndexToLetter,
+        sanitizeSheetCell,
+        getServiceAccountCredentials: () => ({ configured: true, email: "bot@example.com", privateKey: "mock" }),
+        async getSpreadsheetMetadata() {
+            return {
+                properties: { title: "Sales Sheet" },
+                sheets: [{ properties: { sheetId: 77, title: "Property Leads", gridProperties: { rowCount: 100 } } }],
+            };
+        },
+        async getValues(_id, _tab, range) {
+            if (range.startsWith("A1:AZ1")) return [LEAD_HEADERS];
+            return rows.map((r) => [...r]);
+        },
+        async updateValues(_id, _tab, rangeA1, values) {
+            const match = rangeA1.match(/A(\d+):/);
+            const idx = Number(match[1]) - 2;
+            rows[idx] = values[0];
+        },
+        async deleteRow(_id, sheetId, rowNumber) {
+            assert.equal(sheetId, 77);
+            assert.ok(rowNumber >= 2);
+            rows.splice(rowNumber - 2, 1);
+            return true;
+        },
+        async appendToNextEmptyRow(spreadsheetId, worksheetName, values, opts) {
+            return googleSheetsClient.appendToNextEmptyRow.call(this, spreadsheetId, worksheetName, values, opts);
+        },
+        async batchUpdate() {},
+    };
+
+    const config = {
+        spreadsheetId: "1MockSpreadsheetId1234567890",
+        worksheetName: "Property Leads",
+        headerRow: 1,
+        dataStartRow: 2,
+        timezone: "Asia/Kolkata",
+        columnMapping: LEAD_COLUMN_MAPPING,
+    };
+
+    // Delete lead 99 (located at row 3 in the middle!)
+    const delRes = await deleteLeadRowWithClient({ client: mockClient, config, leadId: "99" });
+    assert.equal(delRes.deleted, true);
+    assert.equal(delRes.rowNumber, 3);
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0][0], "PPI-LEAD-10");
+    assert.equal(rows[1][0], "PPI-LEAD-11");
+
+    // Re-syncing ID 99 now succeeds and goes into row 4 (next empty row) without collision!
+    const resync = await syncLeadWithClient({
+        client: mockClient,
+        config,
+        lead: { id: "99", name: "New Buyer After Delete", phone: "9876543210", status: "New" },
+    });
+    assert.equal(resync.skippedDuplicate, false);
+    assert.equal(resync.rowNumber, 4);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[2][0], "PPI-LEAD-99");
+
+    // Job Application delete refuses non-existent ID cleanly
+    const appRows = [["PPI-APP-00004", "Test App"]];
+    const appClient = {
+        ...mockClient,
+        async getSpreadsheetMetadata() {
+            return {
+                properties: { title: "HR Sheet" },
+                sheets: [{ properties: { sheetId: 88, title: "Job Applications", gridProperties: { rowCount: 100 } } }],
+            };
+        },
+        async getValues(_id, _tab, range) {
+            if (range.startsWith("A1:AZ1")) return [DEFAULT_HEADERS];
+            return appRows.map((r) => [...r]);
+        },
+        async deleteRow(_id, _sheetId, rowNumber) {
+            appRows.splice(rowNumber - 2, 1);
+            return true;
+        },
+    };
+    const appConfig = { ...config, worksheetName: "Job Applications", columnMapping: DEFAULT_COLUMN_MAPPING };
+    const missing = await deleteApplicationRowWithClient({ client: appClient, config: appConfig, applicationId: "999" });
+    assert.equal(missing.deleted, false);
+    const removed = await deleteApplicationRowWithClient({ client: appClient, config: appConfig, applicationId: "4" });
+    assert.equal(removed.deleted, true);
+    assert.equal(removed.rowNumber, 2);
+    assert.equal(appRows.length, 0);
 });

@@ -136,7 +136,21 @@ export const CareerModel = {
 
     async createApplication(payload) {
         const current = await this.listApplications();
-        const nextId = current.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0) + 1;
+        const activeMax = current.reduce((m, a) => Math.max(m, Number(a.id) || 0), 0);
+        const [trashRows, syncRows] = await Promise.all([
+            query(
+                "SELECT MAX(CAST(original_id AS UNSIGNED)) AS max_id FROM trash_bin WHERE module_key = 'career_applications' AND original_id REGEXP '^[0-9]+$'"
+            ).catch(() => []),
+            query(
+                `SELECT MAX(CAST(application_id AS UNSIGNED)) AS max_id
+                 FROM google_sheets_sync_jobs
+                 WHERE integration_id = (SELECT id FROM google_sheets_integrations WHERE integration_key = 'job_applications' LIMIT 1)
+                 AND application_id REGEXP '^[0-9]+$'`
+            ).catch(() => []),
+        ]);
+        const trashMax = Number(trashRows?.[0]?.max_id || 0);
+        const syncMax = Number(syncRows?.[0]?.max_id || 0);
+        const nextId = Math.max(activeMax, trashMax, syncMax) + 1;
         const created = { id: nextId, ...payload, createdAt: new Date().toISOString() };
         const updated = [created, ...current];
         await query(
