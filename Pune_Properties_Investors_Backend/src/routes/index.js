@@ -193,7 +193,22 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
             if (!val) return "";
             const d = new Date(val);
             if (Number.isNaN(d.getTime())) return String(val);
-            return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+            return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+        };
+
+        const formatDateTime = (val) => {
+            if (!val) return "";
+            const d = new Date(val);
+            if (Number.isNaN(d.getTime())) return String(val);
+            return d.toLocaleString("en-IN", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+                timeZone: "Asia/Kolkata",
+            });
         };
 
         const recentLeads = (recentLeadsRows || []).map((l) => ({
@@ -237,7 +252,7 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
                 id: `adm-${row.id}`,
                 action: row.action,
                 actor: roleLabel ? `${row.actor_name} (${roleLabel})` : row.actor_name,
-                time: formatDate(row.created_at),
+                time: formatDateTime(row.created_at),
                 sortTs: new Date(row.created_at || 0).getTime(),
             };
         });
@@ -250,14 +265,14 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
                         id: `art-${a.id}`,
                         action: `${a.status === "Draft" ? "Drafted" : "Published"} insight: ${a.title}`,
                         actor: a.author || "PPI Editorial",
-                        time: formatDate(a.created_at),
+                        time: formatDateTime(a.created_at),
                         sortTs: new Date(a.created_at || 0).getTime(),
                     })),
                     ...(recentPropsRows || []).slice(0, 3).map((p) => ({
                         id: `prop-${p.id}`,
                         action: `Updated property: ${p.title}`,
                         actor: p.developer || "Inventory",
-                        time: formatDate(p.updated_at || p.created_at),
+                        time: formatDateTime(p.updated_at || p.created_at),
                         sortTs: new Date(p.updated_at || p.created_at || 0).getTime(),
                     })),
                 ];
@@ -268,7 +283,7 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
                 id: `lead-${l.id}`,
                 action: `New enquiry from ${l.name || "Visitor"}${l.property_title ? ` for ${l.property_title}` : ""}`,
                 actor: "CRM Leads",
-                time: formatDate(l.created_at),
+                time: formatDateTime(l.created_at),
                 sortTs: new Date(l.created_at || 0).getTime(),
             })),
             ...legacyFallbackActivities,
