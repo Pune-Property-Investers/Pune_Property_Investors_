@@ -41,8 +41,7 @@ const NAV_GROUPS = [
     {
         title: "Overview",
         items: [
-            { label: "Dashboard", href: "/seo/dashboard", icon: LayoutDashboard, perm: "seo.dashboard.view" },
-            { label: "My Tasks", href: "/seo/tasks", icon: CheckSquare, perm: "seo.tasks.view" },
+            { label: "Dashboard", href: "/seo/dashboard", icon: LayoutDashboard, perm: "seo.dashboard.view", superAdminOnly: true },
             { label: "Notifications", href: "/seo/notifications", icon: Bell },
         ],
     },
@@ -88,7 +87,6 @@ const NAV_GROUPS = [
         title: "Management",
         items: [
             { label: "Team Performance", href: "/seo/team", icon: Users, perm: "seo.team.view", superAdminOnly: true },
-            { label: "Content Approvals", href: "/seo/approvals", icon: CheckCircle2, perm: "seo.pages.approve", superAdminOnly: true },
             { label: "Revision History", href: "/seo/revisions", icon: History, perm: "seo.pages.view", superAdminOnly: true },
             { label: "Activity Logs", href: "/seo/activity", icon: Activity, perm: "seo.pages.view", superAdminOnly: true },
             { label: "Settings", href: "/seo/settings", icon: Settings, perm: "seo.pages.view", superAdminOnly: true },
@@ -97,8 +95,10 @@ const NAV_GROUPS = [
 ];
 
 const SUPER_ADMIN_ONLY_ROUTES = [
+    "/seo/dashboard",
     "/seo/team",
     "/seo/approvals",
+    "/seo/tasks",
     "/seo/revisions",
     "/seo/activity",
     "/seo/settings",
@@ -124,7 +124,7 @@ export default function SeoWorkspaceShell({ children }) {
         if (!loading && isAuthenticated && !isSuperAdmin) {
             const normalized = pathname.replace(/\/+$/, "");
             if (SUPER_ADMIN_ONLY_ROUTES.some((r) => normalized === r || normalized.startsWith(`${r}/`))) {
-                router.replace("/seo/tasks");
+                router.replace(isSuperAdmin ? "/seo/dashboard" : "/seo/properties");
             }
         }
     }, [loading, isAuthenticated, isSuperAdmin, pathname, router]);
@@ -145,7 +145,7 @@ export default function SeoWorkspaceShell({ children }) {
         <div className="seo-shell">
             <aside className={`seo-sidebar ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-mobile-open" : ""}`}>
                 <div className="seo-sidebar__brand">
-                    <Link href="/seo/dashboard" className="seo-sidebar__logo">
+                    <Link href={isSuperAdmin ? "/seo/dashboard" : "/seo/properties"} className="seo-sidebar__logo">
                         <TrendingUp size={20} color="#60a5fa" />
                         {!collapsed && <span>PPI SEO Workspace</span>}
                     </Link>

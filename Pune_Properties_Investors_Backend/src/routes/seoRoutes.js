@@ -97,7 +97,7 @@ router.get("/auth/me", seoGetMe);
 router.post("/auth/logout", seoLogout);
 router.post("/auth/change-password", seoChangePassword);
 
-router.get("/dashboard", requireSeoPermission("seo.dashboard.view"), getSeoDashboard);
+router.get("/dashboard", requireSuperAdmin, getSeoDashboard);
 
 // Page Registry & Properties
 router.post("/pages/sync", requireSeoPermission("seo.pages.view"), syncRegistry);
@@ -110,7 +110,7 @@ router.get("/pages/:id/metadata", requireSeoPermission("seo.pages.view"), getPag
 router.patch("/pages/:id/draft", requireSeoPermission("seo.pages.edit_draft"), savePageDraft);
 router.post("/pages/:id/submit", requireSeoPermission("seo.pages.submit"), submitPageForApproval);
 router.post("/pages/:id/approve", requireSuperAdmin, approvePage);
-router.post("/pages/:id/publish", requireSuperAdmin, publishPage);
+router.post("/pages/:id/publish", requireSeoPermission("seo.pages.publish"), publishPage);
 router.get("/pages/:id/revisions", requireSuperAdmin, listPageRevisions);
 router.post("/pages/:id/restore", requireSuperAdmin, restorePageRevision);
 

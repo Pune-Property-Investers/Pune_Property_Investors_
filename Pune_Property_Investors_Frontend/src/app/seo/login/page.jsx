@@ -12,7 +12,7 @@ function SeoLoginForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const resetTokenParam = searchParams.get("resetToken") || "";
-    const { login, isAuthenticated, sessionExpired } = useSeoAuth();
+    const { login, isAuthenticated, sessionExpired, user } = useSeoAuth();
     const { showToast } = useToast();
 
     const [mode, setMode] = useState(resetTokenParam ? "reset" : "login");
@@ -28,9 +28,10 @@ function SeoLoginForm() {
 
     useEffect(() => {
         if (isAuthenticated) {
-            router.replace("/seo/dashboard");
+            const isSuper = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
+            router.replace(isSuper ? "/seo/dashboard" : "/seo/properties");
         }
-    }, [isAuthenticated, router]);
+    }, [isAuthenticated, user, router]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -44,11 +45,8 @@ function SeoLoginForm() {
         try {
             const res = await login({ email: email.trim(), password, remember });
             showToast("Signed in to PPI SEO Workspace.", "success");
-            if (res?.user?.role === "SEO_EXECUTIVE") {
-                router.replace("/seo/tasks");
-            } else {
-                router.replace("/seo/dashboard");
-            }
+            const isSuper = String(res?.user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
+            router.replace(isSuper ? "/seo/dashboard" : "/seo/properties");
         } catch (err) {
             setErrorMsg(err?.message || "Invalid credentials.");
         } finally {

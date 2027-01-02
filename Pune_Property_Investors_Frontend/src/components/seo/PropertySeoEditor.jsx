@@ -211,11 +211,6 @@ export default function PropertySeoEditor({ propertyId, onBack }) {
                     <button type="button" onClick={handleSaveDraft} className="seo-btn seo-btn--outline" disabled={saving}>
                         <Save size={15} /> {saving ? "Saving..." : "Save Draft"}
                     </button>
-                    {hasPermission("seo.pages.submit") && (
-                        <button type="button" onClick={handleSubmit} className="seo-btn seo-btn--primary">
-                            <Send size={15} /> Submit for Approval
-                        </button>
-                    )}
                     {hasPermission("seo.pages.publish") && (
                         <button type="button" onClick={handlePublish} className="seo-btn seo-btn--success">
                             <CheckCircle2 size={15} /> Publish Live
