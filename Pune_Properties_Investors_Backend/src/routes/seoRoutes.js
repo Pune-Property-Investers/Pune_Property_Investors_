@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { verifyToken, requireSeoWorkspace, requireSeoPermission } from "../middlewares/authMiddleware.js";
+import { verifyToken, requireSeoWorkspace, requireSeoPermission, requireSuperAdmin } from "../middlewares/authMiddleware.js";
 import {
     seoLogin,
     seoGetMe,
@@ -109,10 +109,10 @@ router.get("/properties/:id", requireSeoPermission("seo.pages.view"), getSeoProp
 router.get("/pages/:id/metadata", requireSeoPermission("seo.pages.view"), getPageMetadata);
 router.patch("/pages/:id/draft", requireSeoPermission("seo.pages.edit_draft"), savePageDraft);
 router.post("/pages/:id/submit", requireSeoPermission("seo.pages.submit"), submitPageForApproval);
-router.post("/pages/:id/approve", requireSeoPermission("seo.pages.approve"), approvePage);
+router.post("/pages/:id/approve", requireSuperAdmin, approvePage);
 router.post("/pages/:id/publish", requireSeoPermission("seo.pages.publish"), publishPage);
-router.get("/pages/:id/revisions", requireSeoPermission("seo.pages.view"), listPageRevisions);
-router.post("/pages/:id/restore", requireSeoPermission("seo.pages.restore_revision"), restorePageRevision);
+router.get("/pages/:id/revisions", requireSuperAdmin, listPageRevisions);
+router.post("/pages/:id/restore", requireSuperAdmin, restorePageRevision);
 
 // Keywords
 router.get("/keywords", requireSeoPermission("seo.keywords.manage"), listKeywords);
@@ -136,16 +136,16 @@ router.post("/media", requireSeoPermission("seo.media.edit"), upsertSeoMedia);
 router.post("/audits", requireSeoPermission("seo.audits.run"), triggerAudit);
 router.get("/audits", requireSeoPermission("seo.audits.view"), listAudits);
 router.patch("/audit-issues/:id", requireSeoPermission("seo.audits.view"), updateAuditIssue);
-router.get("/redirects", requireSeoPermission("seo.redirects.manage"), listRedirects);
-router.post("/redirects", requireSeoPermission("seo.redirects.manage"), createRedirect);
-router.delete("/redirects/:id", requireSeoPermission("seo.redirects.manage"), deleteRedirect);
+router.get("/redirects", requireSuperAdmin, listRedirects);
+router.post("/redirects", requireSuperAdmin, createRedirect);
+router.delete("/redirects/:id", requireSuperAdmin, deleteRedirect);
 router.get("/indexing", requireSeoPermission("seo.pages.view"), getIndexingOverview);
 router.post("/pagespeed", requireSeoPermission("seo.audits.view"), runPageSpeed);
 
 // Integrations & Analytics
 router.get("/integrations", requireSeoPermission("seo.analytics.view"), listIntegrations);
-router.put("/integrations/:provider", requireSeoPermission("seo.integrations.manage"), updateIntegration);
-router.post("/integrations/gsc/sync", requireSeoPermission("seo.integrations.manage"), syncGsc);
+router.put("/integrations/:provider", requireSuperAdmin, updateIntegration);
+router.post("/integrations/gsc/sync", requireSuperAdmin, syncGsc);
 router.get("/performance", requireSeoPermission("seo.analytics.view"), getPerformanceReport);
 router.get("/leads-report", requireSeoPermission("seo.leads_aggregate.view"), getOrganicLeadsReport);
 
@@ -153,11 +153,11 @@ router.get("/leads-report", requireSeoPermission("seo.leads_aggregate.view"), ge
 router.get("/tasks", requireSeoPermission("seo.tasks.view"), listTasks);
 router.post("/tasks", requireSeoPermission("seo.tasks.manage"), createTask);
 router.patch("/tasks/:id", requireSeoPermission("seo.tasks.view"), updateTask);
-router.get("/team-performance", requireSeoPermission("seo.team.view"), getTeamPerformance);
+router.get("/team-performance", requireSuperAdmin, getTeamPerformance);
 router.get("/notifications", listNotifications);
 router.patch("/notifications/:id/read", markNotificationRead);
-router.get("/activity", requireSeoPermission("seo.pages.view"), listActivityLogs);
-router.get("/settings", requireSeoPermission("seo.pages.view"), getSeoSettings);
-router.put("/settings", requireSeoPermission("seo.robots.manage"), saveSeoSettings);
+router.get("/activity", requireSuperAdmin, listActivityLogs);
+router.get("/settings", requireSuperAdmin, getSeoSettings);
+router.put("/settings", requireSuperAdmin, saveSeoSettings);
 
 export default router;

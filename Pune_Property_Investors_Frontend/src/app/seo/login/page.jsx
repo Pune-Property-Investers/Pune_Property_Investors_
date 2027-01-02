@@ -12,7 +12,7 @@ function SeoLoginForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const resetTokenParam = searchParams.get("resetToken") || "";
-    const { login, isAuthenticated, sessionExpired } = useSeoAuth();
+    const { login, isAuthenticated, sessionExpired, user } = useSeoAuth();
     const { showToast } = useToast();
 
     const [mode, setMode] = useState(resetTokenParam ? "reset" : "login");
@@ -44,11 +44,7 @@ function SeoLoginForm() {
         try {
             const res = await login({ email: email.trim(), password, remember });
             showToast("Signed in to PPI SEO Workspace.", "success");
-            if (res?.user?.role === "SEO_EXECUTIVE") {
-                router.replace("/seo/tasks");
-            } else {
-                router.replace("/seo/dashboard");
-            }
+            router.replace("/seo/dashboard");
         } catch (err) {
             setErrorMsg(err?.message || "Invalid credentials.");
         } finally {

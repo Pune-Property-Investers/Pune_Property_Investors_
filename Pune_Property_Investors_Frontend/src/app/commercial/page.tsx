@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import BuyProperties from "../../components/pages/BuyProperties";
+import { resolvePublishedMetadata } from "../../lib/seoResolver";
 
-export const metadata: Metadata = {
+const BASE_COMMERCIAL_METADATA: Metadata = {
     title: "Commercial Properties in Pune | Office Spaces & Showrooms For Sale/Lease",
     description:
         "Explore Grade-A commercial office spaces, retail showrooms, and IT park developments in Kharadi, Hinjewadi, and Baner with high rental yields.",
@@ -27,6 +28,10 @@ export const metadata: Metadata = {
         type: "website",
     },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+    return resolvePublishedMetadata("/commercial", BASE_COMMERCIAL_METADATA);
+}
 
 export default function CommercialPage() {
     return (
