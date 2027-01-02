@@ -73,8 +73,8 @@ const NAV_GROUPS = [
             { label: "Technical SEO Audit", href: "/seo/audits", icon: ShieldAlert, perm: "seo.audits.view" },
             { label: "PageSpeed Monitor", href: "/seo/pagespeed", icon: Gauge, perm: "seo.audits.view" },
             { label: "Indexing Monitor", href: "/seo/indexing", icon: SearchCheck, perm: "seo.pages.view" },
-            { label: "Redirect Manager", href: "/seo/redirects", icon: ArrowLeftRight, perm: "seo.redirects.manage" },
-            { label: "Sitemap Manager", href: "/seo/sitemap", icon: Network, perm: "seo.sitemap.manage" },
+            { label: "Redirect Manager", href: "/seo/redirects", icon: ArrowLeftRight, perm: "seo.redirects.manage", superAdminOnly: true },
+            { label: "Sitemap Manager", href: "/seo/sitemap", icon: Network, perm: "seo.sitemap.manage", superAdminOnly: true },
             { label: "Schema Manager", href: "/seo/schema", icon: Code2, perm: "seo.schema.manage" },
         ],
     },
@@ -87,19 +87,30 @@ const NAV_GROUPS = [
     {
         title: "Management",
         items: [
-            { label: "Team Performance", href: "/seo/team", icon: Users, perm: "seo.team.view" },
-            { label: "Content Approvals", href: "/seo/approvals", icon: CheckCircle2, perm: "seo.pages.approve" },
-            { label: "Revision History", href: "/seo/revisions", icon: History, perm: "seo.pages.view" },
-            { label: "Activity Logs", href: "/seo/activity", icon: Activity, perm: "seo.pages.view" },
-            { label: "Settings", href: "/seo/settings", icon: Settings, perm: "seo.pages.view" },
+            { label: "Team Performance", href: "/seo/team", icon: Users, perm: "seo.team.view", superAdminOnly: true },
+            { label: "Content Approvals", href: "/seo/approvals", icon: CheckCircle2, perm: "seo.pages.approve", superAdminOnly: true },
+            { label: "Revision History", href: "/seo/revisions", icon: History, perm: "seo.pages.view", superAdminOnly: true },
+            { label: "Activity Logs", href: "/seo/activity", icon: Activity, perm: "seo.pages.view", superAdminOnly: true },
+            { label: "Settings", href: "/seo/settings", icon: Settings, perm: "seo.pages.view", superAdminOnly: true },
         ],
     },
+];
+
+const SUPER_ADMIN_ONLY_ROUTES = [
+    "/seo/team",
+    "/seo/approvals",
+    "/seo/revisions",
+    "/seo/activity",
+    "/seo/settings",
+    "/seo/redirects",
+    "/seo/sitemap",
 ];
 
 export default function SeoWorkspaceShell({ children }) {
     const pathname = usePathname() || "";
     const router = useRouter();
     const { user, loading, isAuthenticated, logout, hasPermission } = useSeoAuth();
+    const isSuperAdmin = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const [collapsed, setCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -108,6 +119,15 @@ export default function SeoWorkspaceShell({ children }) {
             router.replace("/seo/login");
         }
     }, [loading, isAuthenticated, router]);
+
+    useEffect(() => {
+        if (!loading && isAuthenticated && !isSuperAdmin) {
+            const normalized = pathname.replace(/\/+$/, "");
+            if (SUPER_ADMIN_ONLY_ROUTES.some((r) => normalized === r || normalized.startsWith(`${r}/`))) {
+                router.replace("/seo/tasks");
+            }
+        }
+    }, [loading, isAuthenticated, isSuperAdmin, pathname, router]);
 
     useEffect(() => {
         setMobileOpen(false);
@@ -141,7 +161,9 @@ export default function SeoWorkspaceShell({ children }) {
 
                 <nav style={{ flex: 1, paddingBottom: 24 }}>
                     {NAV_GROUPS.map((group) => {
-                        const visibleItems = group.items.filter((it) => !it.perm || hasPermission(it.perm));
+                        const visibleItems = group.items.filter(
+                            (it) => (!it.superAdminOnly || isSuperAdmin) && (!it.perm || hasPermission(it.perm))
+                        );
                         if (visibleItems.length === 0) return null;
                         return (
                             <div key={group.title} className="seo-sidebar__group">

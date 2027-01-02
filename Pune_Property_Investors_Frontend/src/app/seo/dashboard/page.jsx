@@ -128,20 +128,22 @@ export default function SeoDashboardPage() {
         const canActivity = hasPermission("seo.activity.view");
 
         Promise.all([
-            canPages ? seoService.listPages().catch(() => []) : Promise.resolve([]),
+            canPages ? seoService.listPages({ limit: 500 }).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
             canMedia ? seoService.listMedia().catch(() => []) : Promise.resolve([]),
             canTasks ? seoService.listTasks(!canAllTasks).catch(() => []) : Promise.resolve([]),
-            canAudits ? seoService.listAudits().catch(() => []) : Promise.resolve([]),
+            canAudits ? seoService.listAudits().catch(() => ({ issues: [] })) : Promise.resolve({ issues: [] }),
             canAudits ? seoService.getIndexing().catch(() => []) : Promise.resolve([]),
             seoService.getPerformance(effectiveDays).catch(() => null),
             canTeam ? seoService.getTeamPerformance().catch(() => []) : Promise.resolve([]),
             canActivity ? seoService.listActivity().catch(() => []) : Promise.resolve([]),
         ]).then(([pgs, med, tsk, aud, idx, perf, tm, act]) => {
             if (seq !== loadSeqRef.current) return;
-            setPages(Array.isArray(pgs) ? pgs : []);
+            const pageItems = Array.isArray(pgs) ? pgs : Array.isArray(pgs?.items) ? pgs.items : [];
+            const auditIssues = Array.isArray(aud) ? aud : Array.isArray(aud?.issues) ? aud.issues : [];
+            setPages(pageItems);
             setMediaAssets(Array.isArray(med) ? med : []);
             setTasks(Array.isArray(tsk) ? tsk : []);
-            setAudits(Array.isArray(aud) ? aud : []);
+            setAudits(auditIssues);
             setIndexing(Array.isArray(idx) ? idx : []);
             setPerfDaily(Array.isArray(perf?.daily) ? perf.daily : []);
             setTeamPerf(Array.isArray(tm) ? tm : []);
