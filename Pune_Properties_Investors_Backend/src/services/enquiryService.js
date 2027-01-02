@@ -57,6 +57,9 @@ export const EnquiryService = {
 
     async deleteEnquiry(id) {
         const success = await EnquiryRepository.delete(id);
+        if (success) {
+            PropertyLeadsSheetsService.deleteLeadFromSheet(id, { actor: "admin_delete" }).catch(() => {});
+        }
         return { success, id };
     }
 };

@@ -233,6 +233,7 @@ async function ensureWorksheetHeaders(client, config) {
 
     const sheetId = targetSheet.properties.sheetId;
     const sheetTitle = targetSheet.properties.title;
+    const rowCount = Number(targetSheet.properties?.gridProperties?.rowCount) || null;
     const headerRowNum = Math.max(1, Number(config.headerRow) || 1);
     const headerRows = await client.getValues(config.spreadsheetId, sheetTitle, `A${headerRowNum}:AZ${headerRowNum}`);
     const existingHeaders = Array.isArray(headerRows?.[0]) ? headerRows[0].map((h) => String(h ?? "").trim()) : [];
@@ -265,11 +266,11 @@ async function ensureWorksheetHeaders(client, config) {
         } catch {
             // Formatting failure shouldn't block data sync
         }
-        return { spreadsheetTitle: metadata?.properties?.title || "", sheetId, sheetTitle, headers: LEAD_HEADERS, idColIndex: 0, initializedNew: true };
+        return { spreadsheetTitle: metadata?.properties?.title || "", sheetId, sheetTitle, rowCount, headers: LEAD_HEADERS, idColIndex: 0, initializedNew: true };
     }
 
     const idColIndex = existingHeaders.findIndex((h) => h.toLowerCase() === "lead id");
-    return { spreadsheetTitle: metadata?.properties?.title || "", sheetId, sheetTitle, headers: existingHeaders, idColIndex, initializedNew: false };
+    return { spreadsheetTitle: metadata?.properties?.title || "", sheetId, sheetTitle, rowCount, headers: existingHeaders, idColIndex, initializedNew: false };
 }
 
 async function findExistingRowByLeadId(client, config, sheetTitle, idColIndex, leadId) {
@@ -307,15 +308,56 @@ export async function syncLeadWithClient({ client = googleSheetsClient, config, 
     }
 
     const rowValues = buildLeadSheetRow(normalized, wsInfo.headers, config.columnMapping);
-    const appendRes = await client.appendRow(config.spreadsheetId, wsInfo.sheetTitle, rowValues, "A", "USER_ENTERED");
+    const appendRes = typeof client.appendToNextEmptyRow === "function"
+        ? await client.appendToNextEmptyRow(config.spreadsheetId, wsInfo.sheetTitle, rowValues, {
+            sheetId: wsInfo.sheetId,
+            gridRowCount: wsInfo.rowCount,
+            startCol: "A",
+            dataStartRow: Math.max(2, Number(config.dataStartRow) || 2),
+            valueInputOption: "USER_ENTERED",
+        })
+        : await client.appendRow(config.spreadsheetId, wsInfo.sheetTitle, rowValues, "A", "USER_ENTERED");
     const match = (appendRes?.updates?.updatedRange || "").match(/![A-Z]+(\d+)(?::[A-Z]+\d+)?$/i);
     return {
         skippedDuplicate: false,
-        rowNumber: match ? Number(match[1]) : null,
+        rowNumber: appendRes?.rowNumber || (match ? Number(match[1]) : null),
         sheetId: wsInfo.sheetId,
         sheetTitle: wsInfo.sheetTitle,
         durationMs: Date.now() - startedAt,
     };
+}
+
+/**
+ * Finds and deletes a lead row strictly by Lead ID (never by stale row number).
+ */
+export async function deleteLeadRowWithClient({ client = googleSheetsClient, config, leadId }) {
+    if (!config?.spreadsheetId || !leadId) return { deleted: false, reason: "missing_config" };
+    const creds = client.getServiceAccountCredentials();
+    if (!creds.configured) return { deleted: false, reason: "missing_credentials" };
+
+    const metadata = await client.getSpreadsheetMetadata(config.spreadsheetId);
+    const sheets = Array.isArray(metadata?.sheets) ? metadata.sheets : [];
+    const targetSheet = sheets.find(
+        (s) => String(s?.properties?.title || "").trim().toLowerCase() === String(config.worksheetName || "").trim().toLowerCase()
+    );
+    if (!targetSheet) return { deleted: false, reason: "worksheet_not_found" };
+
+    const sheetId = targetSheet.properties.sheetId;
+    const sheetTitle = targetSheet.properties.title;
+    const headerRowNum = Math.max(1, Number(config.headerRow) || 1);
+    const headerRows = await client.getValues(config.spreadsheetId, sheetTitle, `A${headerRowNum}:AZ${headerRowNum}`);
+    const existingHeaders = Array.isArray(headerRows?.[0]) ? headerRows[0].map((h) => String(h ?? "").trim()) : [];
+    const idColIndex = existingHeaders.findIndex((h) => h.toLowerCase() === "lead id");
+    if (idColIndex < 0) return { deleted: false, reason: "id_column_not_found" };
+
+    const canonical = getCanonicalLeadId({ id: leadId });
+    const rowNumber =
+        (await findExistingRowByLeadId(client, config, sheetTitle, idColIndex, canonical)) ||
+        (canonical !== String(leadId) ? await findExistingRowByLeadId(client, config, sheetTitle, idColIndex, String(leadId)) : null);
+
+    if (!rowNumber || rowNumber < 2) return { deleted: false, reason: "not_found" };
+    await client.deleteRow(config.spreadsheetId, sheetId, rowNumber);
+    return { deleted: true, rowNumber, sheetTitle };
 }
 
 export const PropertyLeadsSheetsService = {
@@ -620,6 +662,51 @@ export const PropertyLeadsSheetsService = {
         params.push(Math.max(1, Math.min(200, Number(limit) || 50)));
         const rows = await query(`SELECT id, application_id, event_type, status, message, sheet_row_number, actor, created_at FROM google_sheets_sync_logs WHERE ${where} ORDER BY created_at DESC LIMIT ?`, params).catch(() => []);
         return (rows || []).map((r) => ({ id: r.id, leadId: r.application_id, eventType: r.event_type, status: r.status, message: r.message, sheetRowNumber: r.sheet_row_number, actor: r.actor, createdAt: r.created_at }));
+    },
+
+    async deleteLeadFromSheet(leadId, { actor = "admin_delete" } = {}) {
+        if (!isDBConnected() || !leadId) return { deleted: false };
+        const strId = String(leadId);
+        let config = null;
+        try {
+            config = await this.getConfig();
+            await query(
+                "DELETE FROM google_sheets_sync_jobs WHERE integration_id = ? AND application_id = ?",
+                [config.id, strId]
+            ).catch(() => { });
+
+            if (!config.spreadsheetId || !config.isEnabled) {
+                return { deleted: false, reason: "disabled" };
+            }
+
+            const res = await deleteLeadRowWithClient({ config, leadId: strId });
+            await logEvent({
+                integrationId: config.id,
+                applicationId: strId,
+                eventType: "sync_deleted",
+                status: res.deleted ? "success" : "info",
+                message: res.deleted
+                    ? `Removed deleted lead from row ${res.rowNumber} in "${res.sheetTitle}"`
+                    : `Cleared sync job; lead not in sheet (${res.reason})`,
+                sheetRowNumber: res.rowNumber || null,
+                actor,
+            });
+            return res;
+        } catch (err) {
+            const safeMsg = googleSheetsClient.sanitizeErrorMessage(err);
+            console.warn("[propertyLeadsSheetsService] deleteLeadFromSheet warning:", safeMsg);
+            if (config?.id) {
+                await logEvent({
+                    integrationId: config.id,
+                    applicationId: strId,
+                    eventType: "sync_delete_failed",
+                    status: "warning",
+                    message: safeMsg,
+                    actor,
+                });
+            }
+            return { deleted: false, error: safeMsg };
+        }
     },
 };
 

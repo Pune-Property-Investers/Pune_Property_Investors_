@@ -3,6 +3,8 @@ import path from "path";
 import { query, withTransaction } from "../config/db.js";
 import { cache } from "../utils/cache.js";
 import { MEDIA_STORAGE_DIR, deleteTrashedFile, restoreStoredFileFromTrash, safeUnlinkStoredFile } from "../config/mediaStorage.js";
+import { PropertyLeadsSheetsService } from "./propertyLeadsSheetsService.js";
+import { GoogleSheetsSyncService } from "./googleSheetsSyncService.js";
 
 export const TRASH_RETENTION_DAYS = 15;
 
@@ -529,6 +531,12 @@ export const TrashService = {
 
         if (result) {
             cache.invalidate();
+            const actorLabel = actor?.email || actor?.name || "admin_delete";
+            if (meta.key === "leads") {
+                PropertyLeadsSheetsService.deleteLeadFromSheet(result.originalId, { actor: actorLabel }).catch(() => {});
+            } else if (meta.key === "career_applications") {
+                GoogleSheetsSyncService.deleteApplicationFromSheet(result.originalId, { actor: actorLabel }).catch(() => {});
+            }
         }
         return result;
     },
@@ -788,6 +796,17 @@ export const TrashService = {
         });
 
         cache.invalidate();
+        if (restored?.moduleKey === "leads" && restored?.payload?.row) {
+            PropertyLeadsSheetsService.enqueueLeadSync({
+                ...restored.payload.row,
+                id: String(restored.originalId),
+            }).catch(() => {});
+        } else if (restored?.moduleKey === "career_applications" && restored?.payload?.row) {
+            GoogleSheetsSyncService.enqueueApplicationSync({
+                ...restored.payload.row,
+                id: restored.originalId,
+            }).catch(() => {});
+        }
         return restored;
     },
 
