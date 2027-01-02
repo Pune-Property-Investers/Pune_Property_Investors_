@@ -12,6 +12,7 @@ import {
     Plus,
     ArrowUpRight,
     Clock,
+    Download,
 } from "lucide-react";
 import StatCard from "../../../components/admin/common/StatCard";
 import StatusBadge from "../../../components/admin/common/StatusBadge";
@@ -29,6 +30,23 @@ export default function AdminDashboardPage() {
             .replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
     const [overview, setOverview] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [activityMonth, setActivityMonth] = useState(() => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    });
+    const [downloadingCsv, setDownloadingCsv] = useState(false);
+
+    const handleDownloadMonthlyCsv = async () => {
+        if (downloadingCsv) return;
+        setDownloadingCsv(true);
+        try {
+            await contentService.downloadDashboardActivitiesCsv({ month: activityMonth });
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setDownloadingCsv(false);
+        }
+    };
 
     useEffect(() => {
         if (authLoading) return;
@@ -165,8 +183,41 @@ export default function AdminDashboardPage() {
 
                 {/* Recent Activities */}
                 <div className="admin-card">
-                    <div className="admin-card__header">
+                    <div className="admin-card__header" style={{ flexWrap: "wrap", gap: 8 }}>
                         <h2 className="admin-card__title">Recent Activities</h2>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <input
+                                type="month"
+                                value={activityMonth}
+                                onChange={(e) => setActivityMonth(e.target.value)}
+                                aria-label="Select month for CSV report"
+                                style={{
+                                    height: 30,
+                                    padding: "0 8px",
+                                    fontSize: 12,
+                                    borderRadius: 8,
+                                    border: "1px solid #cbd5e1",
+                                    background: "#fff",
+                                    color: "#0f172a",
+                                }}
+                            />
+                            <button
+                                type="button"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                                onClick={handleDownloadMonthlyCsv}
+                                disabled={downloadingCsv}
+                                title="Download Monthly Activity Report (CSV)"
+                            >
+                                <Download size={13} />
+                                {downloadingCsv ? "Exporting..." : "CSV Report"}
+                            </button>
+                            <Link
+                                href="/admin/activities"
+                                className="admin-btn admin-btn--outline admin-btn--sm"
+                            >
+                                See all <ArrowUpRight size={13} />
+                            </Link>
+                        </div>
                     </div>
                     <div className="admin-card__body" style={{ padding: "10px 20px" }}>
                         {(overview?.activities || []).length === 0 && (

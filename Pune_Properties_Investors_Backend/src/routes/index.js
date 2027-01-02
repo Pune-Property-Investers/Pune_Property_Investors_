@@ -36,7 +36,7 @@ import v2Routes from "./v2Routes.js";
 import { renderSuccess } from "../views/responseView.js";
 import { isDBConnected, pingDB, query } from "../config/db.js";
 import { verifyToken, requireAdmin, requireSuperAdmin } from "../middlewares/authMiddleware.js";
-import { adminActivityLogger } from "../middlewares/adminActivityLogger.js";
+import { adminActivityLogger, enrichActivityRows } from "../middlewares/adminActivityLogger.js";
 
 const apiRouter = Router();
 
@@ -171,7 +171,7 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
                  LIMIT 5`
             ).catch(() => []),
             query(
-                `SELECT id, actor_name, actor_email, actor_role, action, created_at
+                `SELECT id, actor_name, actor_email, actor_role, method, path, resource, action, created_at
                  FROM admin_activity_logs
                  ORDER BY created_at DESC, id DESC
                  LIMIT 10`
@@ -229,7 +229,9 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
                 .replace(/\b\w/g, (c) => c.toUpperCase());
         };
 
-        const loggedAdminActivities = (adminActivityRows || []).map((row) => {
+        const enrichedAdminRows = await enrichActivityRows(adminActivityRows || []);
+
+        const loggedAdminActivities = enrichedAdminRows.map((row) => {
             const roleLabel = formatRole(row.actor_role);
             return {
                 id: `adm-${row.id}`,
@@ -297,6 +299,102 @@ apiRouter.get("/dashboard/overview", verifyToken, requireSuperAdmin, async (req,
             recentProperties,
             activities: activityItems,
         }, "Dashboard overview retrieved successfully");
+    } catch (err) {
+        next(err);
+    }
+});
+
+// Full Activity Logs & Monthly CSV Report (Super Admin only)
+apiRouter.get("/dashboard/activities", verifyToken, requireSuperAdmin, async (req, res, next) => {
+    try {
+        if (!isDBConnected()) {
+            return renderSuccess(res, { items: [], total: 0, page: 1, limit: 50 }, "Database offline");
+        }
+
+        const month = String(req.query.month || "").trim();
+        const search = String(req.query.search || "").trim();
+        const format = String(req.query.format || "").trim().toLowerCase();
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = format === "csv" ? 5000 : Math.min(200, Math.max(10, Number(req.query.limit) || 50));
+        const offset = (page - 1) * limit;
+
+        const where = [];
+        const params = [];
+
+        if (/^\d{4}-\d{2}$/.test(month)) {
+            const [y, m] = month.split("-").map(Number);
+            const start = `${month}-01 00:00:00`;
+            const nextDate = new Date(Date.UTC(y, m, 1));
+            const nextMonth = `${nextDate.getUTCFullYear()}-${String(nextDate.getUTCMonth() + 1).padStart(2, "0")}-01 00:00:00`;
+            where.push("created_at >= ? AND created_at < ?");
+            params.push(start, nextMonth);
+        }
+
+        if (search) {
+            const like = `%${search}%`;
+            where.push("(actor_name LIKE ? OR actor_email LIKE ? OR action LIKE ? OR resource LIKE ? OR path LIKE ?)");
+            params.push(like, like, like, like, like);
+        }
+
+        const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+
+        const [countRows, rawRows] = await Promise.all([
+            query(`SELECT COUNT(*) AS c FROM admin_activity_logs ${whereSql}`, params),
+            query(
+                `SELECT id, actor_id, actor_name, actor_email, actor_role, method, path, resource, action, created_at
+                 FROM admin_activity_logs
+                 ${whereSql}
+                 ORDER BY created_at DESC, id DESC
+                 LIMIT ${limit} OFFSET ${format === "csv" ? 0 : offset}`,
+                params
+            ),
+        ]);
+
+        const items = await enrichActivityRows(rawRows || []);
+        const total = Number(countRows?.[0]?.c || 0);
+
+        if (format === "csv") {
+            const csvEscape = (val) => {
+                const s = String(val ?? "");
+                const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+                return `"${safe.replace(/"/g, '""')}"`;
+            };
+
+            const header = ["Date & Time", "Admin Name", "Admin Email", "Role", "Action & Changes", "Resource", "Method", "Path"].join(",");
+            const lines = items.map((row) => {
+                const dt = row.created_at
+                    ? new Date(row.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+                    : "";
+                return [
+                    csvEscape(dt),
+                    csvEscape(row.actor_name),
+                    csvEscape(row.actor_email || ""),
+                    csvEscape(row.actor_role || ""),
+                    csvEscape(row.action),
+                    csvEscape(row.resource || ""),
+                    csvEscape(row.method || ""),
+                    csvEscape(row.path || ""),
+                ].join(",");
+            });
+
+            const csvContent = [header, ...lines].join("\r\n");
+            const fileLabel = /^\d{4}-\d{2}$/.test(month) ? month : "all";
+            res.setHeader("Content-Type", "text/csv; charset=utf-8");
+            res.setHeader("Content-Disposition", `attachment; filename="admin-activity-report-${fileLabel}.csv"`);
+            return res.status(200).send(csvContent);
+        }
+
+        return renderSuccess(
+            res,
+            {
+                items,
+                total,
+                page,
+                limit,
+                totalPages: Math.max(1, Math.ceil(total / limit)),
+            },
+            "Activity logs retrieved"
+        );
     } catch (err) {
         next(err);
     }

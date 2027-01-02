@@ -1,4 +1,4 @@
-import { apiRequest } from "./api";
+import { apiRequest, buildApiUrl } from "./api";
 
 export const contentService = {
     async getHomepage() {
@@ -136,5 +136,46 @@ export const contentService = {
 
     async getDashboardOverview() {
         return apiRequest("/dashboard/overview");
+    },
+
+    async getDashboardActivities(params = {}) {
+        const qs = new URLSearchParams();
+        if (params.month) qs.set("month", params.month);
+        if (params.search) qs.set("search", params.search);
+        if (params.page) qs.set("page", String(params.page));
+        if (params.limit) qs.set("limit", String(params.limit));
+        const queryStr = qs.toString();
+        return apiRequest(`/dashboard/activities${queryStr ? `?${queryStr}` : ""}`);
+    },
+
+    async downloadDashboardActivitiesCsv({ month = "", search = "" } = {}) {
+        const qs = new URLSearchParams({ format: "csv" });
+        if (month) qs.set("month", month);
+        if (search) qs.set("search", search);
+
+        const token =
+            typeof window !== "undefined"
+                ? window.localStorage.getItem("ppi_admin_token") || window.sessionStorage.getItem("ppi_admin_token")
+                : null;
+
+        const res = await fetch(buildApiUrl(`/dashboard/activities?${qs.toString()}`), {
+            method: "GET",
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            credentials: "include",
+        });
+
+        if (!res.ok) {
+            throw new Error("Failed to download activity CSV report");
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `admin-activity-report-${month || "all"}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
     },
 };
