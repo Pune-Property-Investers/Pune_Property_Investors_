@@ -28,10 +28,9 @@ function SeoLoginForm() {
 
     useEffect(() => {
         if (isAuthenticated) {
-            const isSuper = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
-            router.replace(isSuper ? "/seo/dashboard" : "/seo/properties");
+            router.replace("/seo/dashboard");
         }
-    }, [isAuthenticated, user, router]);
+    }, [isAuthenticated, router]);
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -45,8 +44,7 @@ function SeoLoginForm() {
         try {
             const res = await login({ email: email.trim(), password, remember });
             showToast("Signed in to PPI SEO Workspace.", "success");
-            const isSuper = String(res?.user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_") === "SUPER_ADMIN";
-            router.replace(isSuper ? "/seo/dashboard" : "/seo/properties");
+            router.replace("/seo/dashboard");
         } catch (err) {
             setErrorMsg(err?.message || "Invalid credentials.");
         } finally {

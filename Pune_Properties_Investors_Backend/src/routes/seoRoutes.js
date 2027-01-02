@@ -97,7 +97,7 @@ router.get("/auth/me", seoGetMe);
 router.post("/auth/logout", seoLogout);
 router.post("/auth/change-password", seoChangePassword);
 
-router.get("/dashboard", requireSuperAdmin, getSeoDashboard);
+router.get("/dashboard", requireSeoPermission("seo.dashboard.view"), getSeoDashboard);
 
 // Page Registry & Properties
 router.post("/pages/sync", requireSeoPermission("seo.pages.view"), syncRegistry);

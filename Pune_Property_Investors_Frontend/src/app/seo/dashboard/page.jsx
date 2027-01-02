@@ -176,7 +176,8 @@ export default function SeoDashboardPage() {
 
     const ov = dashboardData?.overview || {};
     const gsc = dashboardData?.searchConsole || {};
-    const roleNorm = String(user?.role || "").toUpperCase();
+    const roleNorm = String(user?.role || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+    const isSuperAdmin = roleNorm === "SUPER_ADMIN";
     const isExecutive = roleNorm === "SEO_EXECUTIVE";
 
     // Section 13: Accurate CTR = (Total Clicks / Total Impressions) * 100
@@ -612,13 +613,20 @@ export default function SeoDashboardPage() {
                                             </div>
                                         </div>
                                         <div className="seo-db-progress-track">
-                                            <div
-                                                className="seo-db-progress-fill"
-                                                style={{
-                                                    width: `${m.completionPct}%`,
-                                                    background: m.completionPct >= 80 ? "#16a34a" : m.completionPct >= 40 ? "#2563eb" : "#d97706",
-                                                }}
-                                            />
+                                            {(() => {
+                                                const barVal = m.completionPct > 0 ? m.completionPct : (m.avgHealth ?? 0);
+                                                const barColor =
+                                                    barVal >= 80 ? "#16a34a" : barVal >= 50 ? "#2563eb" : barVal > 0 ? "#d97706" : "#e2e8f0";
+                                                return (
+                                                    <div
+                                                        className="seo-db-progress-fill"
+                                                        style={{
+                                                            width: `${Math.max(0, Math.min(100, barVal))}%`,
+                                                            background: barColor,
+                                                        }}
+                                                    />
+                                                );
+                                            })()}
                                         </div>
                                     </div>
                                 ))}
@@ -669,7 +677,8 @@ export default function SeoDashboardPage() {
                     </div>
                 </div>
 
-                {/* ROW 6: Task Management Overview (6) & Team Productivity (6) */}
+                {/* ROW 6: Task Management Overview (6) & Team Productivity (6) — Super Admin Only */}
+                {isSuperAdmin && (
                 <div className="seo-db-grid-12">
                     <div className="seo-db-card seo-db-col-6">
                         <div className="seo-db-card-header">
@@ -776,6 +785,7 @@ export default function SeoDashboardPage() {
                         )}
                     </div>
                 </div>
+                )}
 
                 {/* ROW 7: Technical SEO Monitoring (6) & Location SEO Readiness (6) */}
                 <div className="seo-db-grid-12">
@@ -866,7 +876,8 @@ export default function SeoDashboardPage() {
                     </div>
                 </div>
 
-                {/* ROW 8: Recent SEO Activity Timeline (12) */}
+                {/* ROW 8: Recent SEO Activity Timeline (12) — Super Admin Only */}
+                {isSuperAdmin && (
                 <div className="seo-db-grid-12">
                     <div className="seo-db-card seo-db-col-12">
                         <div className="seo-db-card-header">
@@ -902,6 +913,7 @@ export default function SeoDashboardPage() {
                         )}
                     </div>
                 </div>
+                )}
             </div>
         </SeoWorkspaceShell>
     );

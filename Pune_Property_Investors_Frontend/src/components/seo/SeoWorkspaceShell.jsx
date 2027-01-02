@@ -41,7 +41,7 @@ const NAV_GROUPS = [
     {
         title: "Overview",
         items: [
-            { label: "Dashboard", href: "/seo/dashboard", icon: LayoutDashboard, perm: "seo.dashboard.view", superAdminOnly: true },
+            { label: "Dashboard", href: "/seo/dashboard", icon: LayoutDashboard, perm: "seo.dashboard.view" },
             { label: "Notifications", href: "/seo/notifications", icon: Bell },
         ],
     },
@@ -95,7 +95,6 @@ const NAV_GROUPS = [
 ];
 
 const SUPER_ADMIN_ONLY_ROUTES = [
-    "/seo/dashboard",
     "/seo/team",
     "/seo/approvals",
     "/seo/tasks",
@@ -145,7 +144,7 @@ export default function SeoWorkspaceShell({ children }) {
         <div className="seo-shell">
             <aside className={`seo-sidebar ${collapsed ? "is-collapsed" : ""} ${mobileOpen ? "is-mobile-open" : ""}`}>
                 <div className="seo-sidebar__brand">
-                    <Link href={isSuperAdmin ? "/seo/dashboard" : "/seo/properties"} className="seo-sidebar__logo">
+                    <Link href="/seo/dashboard" className="seo-sidebar__logo">
                         <TrendingUp size={20} color="#60a5fa" />
                         {!collapsed && <span>PPI SEO Workspace</span>}
                     </Link>
