@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import BuyProperties from "../../components/pages/BuyProperties";
+import { resolvePublishedMetadata } from "../../lib/seoResolver";
 
-export const metadata: Metadata = {
+const BASE_PLOTS_METADATA: Metadata = {
     title: "NA Villa Plots & Gated Land for Sale in Pune | Clear Title Land",
     description:
         "Clear title, PMRDA-sanctioned residential NA villa plots in luxury gated communities with clubhouse amenities around Hinjewadi, Wagholi, and Pune.",
@@ -27,6 +28,10 @@ export const metadata: Metadata = {
         type: "website",
     },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+    return resolvePublishedMetadata("/plots", BASE_PLOTS_METADATA);
+}
 
 export default function PlotsPage() {
     return (

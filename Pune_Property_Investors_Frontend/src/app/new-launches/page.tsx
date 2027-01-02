@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import BuyProperties from "../../components/pages/BuyProperties";
+import { resolvePublishedMetadata } from "../../lib/seoResolver";
 
-export const metadata: Metadata = {
+const BASE_NEW_LAUNCHES_METADATA: Metadata = {
     title: "New Launch Residential Projects in Pune | Early Bird Launch Offers",
     description:
         "Get early-access pricing and zero brokerage on the newest residential project launches by premier developers across East & West Pune.",
@@ -27,6 +28,10 @@ export const metadata: Metadata = {
         type: "website",
     },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+    return resolvePublishedMetadata("/new-launches", BASE_NEW_LAUNCHES_METADATA);
+}
 
 export default function NewLaunchesPage() {
     return (

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import PlaceholderPage from "../../components/common/PlaceholderPage";
+import { resolvePublishedMetadata } from "../../lib/seoResolver";
 
-export const metadata: Metadata = {
+const BASE_INVESTMENT_METADATA: Metadata = {
     title: "High-Yield Real Estate Investment Opportunities in Pune | PPI Advisory",
     description:
         "Data-backed real estate investments with attractive rental yields and capital appreciation in Pune's fastest growing IT and infrastructure corridors.",
@@ -25,6 +26,10 @@ export const metadata: Metadata = {
         type: "website",
     },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+    return resolvePublishedMetadata("/investment", BASE_INVESTMENT_METADATA);
+}
 
 export default function InvestmentPage() {
     return (

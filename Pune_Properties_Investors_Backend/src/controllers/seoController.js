@@ -826,9 +826,10 @@ export const resolvePublicSeo = async (req, res) => {
         const page = rows[0];
         const metadata = safeParseJson(page.published_data, {});
         const sections = safeParseJson(page.published_sections, {});
-        const [faqs, links] = await Promise.all([
+        const [faqs, links, keywords] = await Promise.all([
             query("SELECT question, answer FROM seo_faqs WHERE page_id = ? AND is_published = 1 ORDER BY display_order ASC", [page.id]),
             query("SELECT target_url, anchor_text, link_type FROM seo_internal_links WHERE source_page_id = ? AND status = 'approved'", [page.id]),
+            query("SELECT keyword_text, role FROM seo_keywords WHERE target_page_id = ? ORDER BY id ASC", [page.id]),
         ]);
 
         let resource = null;
@@ -853,6 +854,7 @@ export const resolvePublicSeo = async (req, res) => {
             sections,
             faqs: faqs || [],
             internalLinks: links || [],
+            keywords: (keywords || []).map((k) => k.keyword_text).filter(Boolean),
             jsonLd,
         }, "Published SEO resolved");
     } catch (err) {
